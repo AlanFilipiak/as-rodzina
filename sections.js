@@ -70,23 +70,80 @@ TABS.dash.r = function () {
   // sekcje
   const shop = live('shop').filter(x => !x.done).length, low = live('stock').filter(kitLow).length, ward = live('wardrobe').filter(w => w.status === 'brakuje').length;
   const trip = live('trips').filter(t => t.start && toDate(t.start) - now > -(+t.days || 1) * 864e5).sort((a, b) => a.start.localeCompare(b.start))[0];
-  const T = (ic, c, t, sub, on, al) => `<button class="sec-t" style="--c:${c}" onclick="${on}"><span class="si">${ic}</span><b>${t}</b><span class="${al ? 'al' : ''}">${sub}</span></button>`;
-  h += `<div class="secs">
-  ${T('🩺', '#e5484d', 'Zdrowie', sick.length ? 'chorują: ' + sick.length : ps.length + ' ' + plural(ps.length, 'osoba', 'osoby', 'osób'), "go('kids')", sick.length)}
-  ${T('🛒', '#2f9e78', 'Zakupy', shop ? shop + ' do kupienia' : 'lista pusta', "go('shop')")}
-  ${T('🧳', '#2563eb', 'Wyjazdy', trip ? esc(trip.name) : 'brak planów', "go('pack')")}
-  ${T('🧰', '#d97706', 'Apteczka', low ? 'do uzupełnienia: ' + low : 'w porządku', "openP({t:'stock'})", low)}
-  ${T('🎒', '#7c3aed', 'Szkoła i przedszkole', sn ? esc(sn.title || sn.kind) + ' · ' + esc(fmtD(sn.dt.slice(0, 10))) : 'nic w planie', "openP({t:'school'})")}
-  ${T('👕', '#db2777', 'Szafa i rozmiary', ward ? 'brakuje: ' + ward : 'rozmiary dzieci', "openP({t:'wardrobe'})")}
-  ${T('📄', '#0891b2', 'Dokumenty i terminy', tsn.length ? 'kończy się: ' + tsn.length : 'wszystko ważne', "openP({t:'terms'})", tsn.length)}
-  ${T('💰', '#16a34a', 'Wydatki na dzieci', zl(monthSum(today().slice(0, 7))) + ' w tym mies.', "openP({t:'exp'})")}
-  ${T('📞', '#64748b', 'Kontakty i opiekunka', live('contacts').length + ' ' + plural(live('contacts').length, 'kontakt', 'kontakty', 'kontaktów'), "openP({t:'contacts'})")}
-  ${T('💉', '#0e7490', 'Szczepienia', 'kalendarz szczepień', "openP({t:'vacc'})")}
-  </div>`;
+  const sub = {
+    health: [sick.length ? 'chorują: ' + sick.length : ps.length + ' ' + plural(ps.length, 'osoba', 'osoby', 'osób'), sick.length],
+    shop: [shop ? shop + ' do kupienia' : 'lista pusta'],
+    pack: [trip ? esc(trip.name) : 'brak planów'],
+    stock: [low ? 'do uzupełnienia: ' + low : 'w porządku', low],
+    school: [sn ? esc(sn.title || sn.kind) + ' · ' + esc(fmtD(sn.dt.slice(0, 10))) : 'nic w planie'],
+    wardrobe: [ward ? 'brakuje: ' + ward : 'rozmiary dzieci'],
+    terms: [tsn.length ? 'kończy się: ' + tsn.length : 'wszystko ważne', tsn.length],
+    exp: [zl(monthSum(today().slice(0, 7))) + ' w tym mies.'],
+    contacts: [live('contacts').length + ' ' + plural(live('contacts').length, 'kontakt', 'kontakty', 'kontaktów')],
+    vacc: ['kalendarz szczepień']
+  };
+  h += `<div class="secs" id="secs">${tilesOn().map(t => `<button class="sec-t" data-k="${t.k}" style="--c:${t.c}" onclick="${t.on}"><span class="si">${t.ic}</span><b>${t.t}</b><span class="${sub[t.k][1] ? 'al' : ''}">${sub[t.k][0]}</span></button>`).join('')}</div>
+  <div style="text-align:center;margin:-6px 0 14px"><button class="b sm" onclick="tilesDlg()">⚙ Kafelki – kolejność i widoczność</button><div class="mut" style="font-size:12px;margin-top:4px">Przytrzymaj kafelek i przeciągnij, żeby zmienić miejsce</div></div>`;
   const bd = bdayRows(); if (bd) h += `<div class="card"><h2>Urodziny</h2><div class="list">${bd}</div></div>`;
   if (!ps.length) h += `<div class="card empty">Zacznij od dodania rodziny: <button class="b pri" onclick="editChild()">＋ Osoba</button></div>`;
   return h;
 };
+// ---------- kafelki pulpitu: kolejność (przeciąganie) i widoczność; zapis w ustawieniach tego urządzenia ----------
+const TILES = [
+  { k: 'health', ic: '🩺', c: '#e5484d', t: 'Zdrowie', on: "go('kids')" },
+  { k: 'shop', ic: '🛒', c: '#2f9e78', t: 'Zakupy', on: "go('shop')" },
+  { k: 'pack', ic: '🧳', c: '#2563eb', t: 'Wyjazdy', on: "go('pack')" },
+  { k: 'stock', ic: '🧰', c: '#d97706', t: 'Apteczka', on: "openP({t:'stock'})" },
+  { k: 'school', ic: '🎒', c: '#7c3aed', t: 'Szkoła i przedszkole', on: "openP({t:'school'})" },
+  { k: 'wardrobe', ic: '👕', c: '#db2777', t: 'Szafa i rozmiary', on: "openP({t:'wardrobe'})" },
+  { k: 'terms', ic: '📄', c: '#0891b2', t: 'Dokumenty i terminy', on: "openP({t:'terms'})" },
+  { k: 'exp', ic: '💰', c: '#16a34a', t: 'Wydatki na dzieci', on: "openP({t:'exp'})" },
+  { k: 'contacts', ic: '📞', c: '#64748b', t: 'Kontakty i opiekunka', on: "openP({t:'contacts'})" },
+  { k: 'vacc', ic: '💉', c: '#0e7490', t: 'Szczepienia', on: "openP({t:'vacc'})" }
+];
+function tilesAll() { const o = (S.tiles && S.tiles.order) || []; return TILES.slice().sort((a, b) => { const i = o.indexOf(a.k), j = o.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }); }
+function tilesOn() { const hd = (S.tiles && S.tiles.hide) || []; return tilesAll().filter(t => !hd.includes(t.k)); }
+function tilesSave(order, hide) { S.tiles = { order, hide: hide || (S.tiles && S.tiles.hide) || [] }; saveAll(); }
+function tilesDlg() {
+  const hd = (S.tiles && S.tiles.hide) || [];
+  sheet(`<h2>⚙ Kafelki na pulpicie</h2><p class="mut">Zaznacz, co ma być widać. Strzałkami (albo przeciągając kafelek na pulpicie) zmienisz kolejność.</p><div class="list" id="tlL">${tilesAll().map(t => `<div class="it" data-k="${t.k}"><label class="row grow" style="margin:0;color:var(--tx);font-size:15px"><input type="checkbox"${hd.includes(t.k) ? '' : ' checked'}> ${t.ic} ${esc(t.t)}</label><button class="b sm" data-m="-1">↑</button><button class="b sm" data-m="1">↓</button></div>`).join('')}</div>
+  <div class="btns" style="margin-top:14px"><button class="b" id="tlR">Przywróć domyślne</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="tlOk">Zapisz</button></div>`);
+  $('#tlL').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const r = b.closest('.it'), m = +b.dataset.m; if (m < 0 && r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); if (m > 0 && r.nextElementSibling) r.parentNode.insertBefore(r.nextElementSibling, r); };
+  $('#tlR').onclick = () => { S.tiles = null; saveAll(); closeSheet(); render(); };
+  $('#tlOk').onclick = () => { const rs = $$('#tlL .it'), on = rs.filter(r => $('input', r).checked); if (!on.length) { toast('Zostaw choć jeden kafelek'); return; } tilesSave(rs.map(r => r.dataset.k), rs.filter(r => !$('input', r).checked).map(r => r.dataset.k)); closeSheet(); render(); };
+}
+document.head.insertAdjacentHTML('beforeend', `<style>.sec-t{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.sec-t.drag{position:relative;z-index:5;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.35);transform-origin:center;transition:none}.secs.dragging .sec-t:not(.drag){transition:transform .15s}.secs.dragging .sec-t.drag{opacity:.95}</style>`);
+(function () {
+  let st = null, tm = 0, eat = false;
+  const pos = e => [e.pageX, e.pageY];
+  const place = (x, y) => { const el = st.el; el.style.transform = 'none'; const r = el.getBoundingClientRect(); el.style.transform = `translate(${x - st.x0 + st.rx - (r.left + scrollX)}px,${y - st.y0 + st.ry - (r.top + scrollY)}px) scale(1.04)`; };
+  const end = () => {
+    clearTimeout(tm); if (!st) return;
+    const s = st; st = null; if (!s.on) return;
+    const box = s.el.parentNode; s.el.classList.remove('drag'); s.el.style.transform = ''; box.classList.remove('dragging');
+    const vis = $$('.sec-t', box).map(x => x.dataset.k), hid = tilesAll().map(t => t.k).filter(k => !vis.includes(k));
+    tilesSave(vis.concat(hid)); eat = true; setTimeout(() => { eat = false; }, 400); render();
+  };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest('#secs .sec-t'); if (!el || (e.button && e.button !== 0)) return;
+    const [x, y] = pos(e), r = el.getBoundingClientRect();
+    st = { el, x0: x, y0: y, rx: r.left + scrollX, ry: r.top + scrollY, on: false };
+    tm = setTimeout(() => { if (!st) return; st.on = true; el.classList.add('drag'); el.parentNode.classList.add('dragging'); place(st.x0, st.y0); if (navigator.vibrate) navigator.vibrate(25); }, 380);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!st) return; const [x, y] = pos(e);
+    if (!st.on) { if (Math.abs(x - st.x0) + Math.abs(y - st.y0) > 10) { clearTimeout(tm); st = null; } return; }
+    if (e.clientY < 70) scrollBy(0, -12); else if (e.clientY > innerHeight - 90) scrollBy(0, 12);
+    const over = document.elementFromPoint(e.clientX, e.clientY), t = over && over.closest('#secs .sec-t');
+    if (t && t !== st.el) { const ts = $$('#secs .sec-t'); st.el.parentNode.insertBefore(st.el, ts.indexOf(t) > ts.indexOf(st.el) ? t.nextSibling : t); }
+    place(x, y);
+  });
+  document.addEventListener('touchmove', e => { if (st && st.on) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('#secs .sec-t')) e.preventDefault(); });
+  document.addEventListener('click', e => { if (eat && e.target.closest('#secs')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
 dashTemp = function () { pickPerson('Temperatura – kto?', id => tempDlg(id)); };
 const pickPerson0 = pickPerson;
 pickPerson = function (title, cb) { const ks = kids(); if (ks.length === 1) { cb(ks[0].id); return; } pickPerson0(title, cb); };

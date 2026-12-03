@@ -11,18 +11,41 @@ const KIT = {
 const kitCat = s => s.cat || (medBy(s.name) ? 'Leki' : (Object.keys(KIT).find(c => KIT[c].includes(s.name)) || 'Inne'));
 const kitLow = s => (s.n !== '' && s.n != null && s.min !== '' && s.min != null && +s.n <= +s.min) || s.qty === 'mało' || s.qty === 'brak' || +s.n === 0 && s.n !== '' && s.n != null;
 
+// miejsca: domyślne + wszystkie już wpisane (synchronizują się razem z apteczką)
+const KIT_PLACES = ['Szuflada 1', 'Szuflada 2', 'Szuflada 3', 'Apteczka turystyczna'];
+const kitPlaces = () => { const o = KIT_PLACES.slice(); live('stock').forEach(s => { const w = (s.where || '').trim(); if (w && !o.some(x => x.toLowerCase() === w.toLowerCase())) o.push(w); }); return o; };
+// które pola ilości widać przy danym rodzaju (sprzęt: żadne, płyny: tylko „ile zostało”)
+const KIT_FIELDS = { 'Sprzęt': [], 'Płyny i środki': ['qty'] };
+const kitShows = (cat, k) => (KIT_FIELDS[cat] || ['n', 'unit', 'min', 'qty']).includes(k);
+let kitWhereF = '';
+
 stockEdit = function (id, preset) {
-  const s = id ? byId('stock', id) : Object.assign({ qty: 'pełne', n: '', unit: 'szt.', min: '' }, preset || {});
+  const s = id ? byId('stock', id) : Object.assign({ qty: '', n: '', unit: 'szt.', min: '', where: kitWhereF }, preset || {});
   if (!s.cat) s.cat = kitCat(s);
   form(id ? s.name : 'Do apteczki', [
     { k: 'name', l: 'Co', req: 1, list: medsAll().map(m => m.n).concat(...Object.values(KIT)) },
     { k: 'cat', l: 'Rodzaj', t: 'sel', o: KIT_CATS.map(c => [c[0], c[1] + ' ' + c[0]]) },
+    { k: 'where', l: 'Gdzie leży', t: 'chips', single: 1, o: kitPlaces(), extra: '＋ inne miejsce (wpisz)' },
     { k: 'n', l: 'Ile sztuk / opakowań (puste = nie liczę)', t: 'number' }, { k: 'unit', l: 'Jednostka', t: 'sel', o: ['szt.', 'op.', 'ml', 'rolki', 'pary', 'saszetki'] },
-    { k: 'min', l: 'Przypomnij o zakupie, gdy zostanie (szt.)', t: 'number' },
-    { k: 'qty', l: 'Albo: ile zostało (dla płynów, syropów)', t: 'sel', o: [['', '—']].concat(STQ) },
-    { k: 'exp', l: 'Data ważności', t: 'date' }, { k: 'where', l: 'Gdzie leży', ph: 'np. szafka w łazience, samochód' }, { k: 'note', l: 'Uwagi', ph: 'np. po otwarciu ważny 6 mies.' }
-  ], s, v => { const r = put('stock', Object.assign(s, v)); if (kitLow(r) && confirm('„' + r.name + '” się kończy. Dodać do listy zakupów (Apteka)?')) toShop(r.id); },
-    id ? { del: () => del('stock', id), delMsg: 'Usunąć z apteczki?' } : {});
+    { k: 'min', l: 'Przypomnij o zakupie, gdy zostanie', t: 'number' },
+    { k: 'qty', l: 'Ile zostało (płyny, syropy)', t: 'sel', o: [['', '—']].concat(STQ) },
+    { k: 'exp', l: 'Data ważności', t: 'date' }, { k: 'note', l: 'Uwagi', ph: 'np. po otwarciu ważny 6 mies.' }
+  ], s, v => {
+    const x = $('#f_where_x').value.trim(); if (x) v.where = x;
+    ['n', 'min', 'qty'].forEach(k => { if (!kitShows(v.cat, k)) v[k] = ''; });
+    const r = put('stock', Object.assign(s, v)); if (kitLow(r) && confirm('„' + r.name + '” się kończy. Dodać do listy zakupów (Apteka)?')) toShop(r.id);
+  }, id ? { del: () => del('stock', id), delMsg: 'Usunąć z apteczki?' } : {});
+  const box = k => $('#f_' + k).closest('label');
+  const upd = () => {
+    const c = $('#f_cat').value;
+    ['n', 'unit', 'min', 'qty'].forEach(k => { box(k).style.display = kitShows(c, k) ? '' : 'none'; });
+    box('min').firstChild.textContent = 'Przypomnij o zakupie, gdy zostanie (' + ($('#f_unit').value || 'szt.') + ')';
+  };
+  $('#f_cat').onchange = upd; $('#f_unit').onchange = upd;
+  $('#f_name').addEventListener('change', () => { if (id) return; const n = $('#f_name').value; const c = medBy(n) ? 'Leki' : Object.keys(KIT).find(k => KIT[k].includes(n)); if (c) { $('#f_cat').value = c; upd(); } });
+  $('#f_where').addEventListener('click', e => { if (e.target.closest('.chip')) $('#f_where_x').value = ''; });
+  $('#f_where_x').oninput = () => { if ($('#f_where_x').value) $$('#f_where .chip').forEach(c => c.classList.remove('on')); };
+  upd();
 };
 function kitAdj(id, d) {
   const s = byId('stock', id), n = Math.max(0, (+s.n || 0) + d); s.n = n; put('stock', s);
@@ -41,12 +64,14 @@ pStock = function () {
   let h = `<div class="card hero-s"><div class="row"><div class="grow"><b style="font-size:18px">Apteczka domowa</b><div class="mut">${st.length} pozycji · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div></div>
   <div class="btns"><button class="b pri" onclick="stockEdit()">＋ Dodaj</button><button class="b" onclick="kitPreset()">🧰 Gotowa lista</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
   if (!st.length) return h + '<div class="card empty">Apteczka jest pusta. Zacznij od „Gotowa lista” – zaznaczysz plastry, bandaże, termometr i resztę jednym ruchem.</div>';
+  const pl = kitPlaces().filter(p => st.some(s => (s.where || '').toLowerCase() === p.toLowerCase())), wf = kitWhereF.toLowerCase();
+  if (pl.length) h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '📍 ' + p])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
   KIT_CATS.forEach(([c, ic]) => {
-    const l = st.filter(s => kitCat(s) === c).sort((a, b) => (kitLow(b) - kitLow(a)) || (stockStat(a)[1] - stockStat(b)[1]) || a.name.localeCompare(b.name, 'pl'));
+    const l = st.filter(s => kitCat(s) === c && (!wf || (s.where || '').toLowerCase() === wf)).sort((a, b) => (kitLow(b) - kitLow(a)) || (stockStat(a)[1] - stockStat(b)[1]) || a.name.localeCompare(b.name, 'pl'));
     if (!l.length) return;
     h += `<div class="card"><h2>${ic} ${c} <span class="mut" style="font-weight:500">(${l.length})</span></h2><div class="list">${l.map(s => {
       const cnt = s.n !== '' && s.n != null;
-      return `<div class="it"><div class="grow" onclick="stockEdit('${s.id}')"><b>${esc(s.name)}</b> ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), !cnt && s.qty, s.where].filter(Boolean).join(' · '))}</div></div>
+      return `<div class="it"><div class="grow" onclick="stockEdit('${s.id}')"><b>${esc(s.name)}</b> ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), !cnt && kitShows(c, 'qty') && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))}</div></div>
       ${cnt ? `<button class="b sm" onclick="kitAdj('${s.id}',-1)">−</button><b style="min-width:44px;text-align:center">${esc(fmtN(s.n))} <span class="mut" style="font-size:11px">${esc(s.unit || '')}</span></b><button class="b sm" onclick="kitAdj('${s.id}',1)">＋</button>` : ''}<button class="b sm" title="Na zakupy" onclick="toShop('${s.id}')">🛒</button></div>`;
     }).join('')}</div></div>`;
   });
