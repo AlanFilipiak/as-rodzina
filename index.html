@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AS Rodzina</title>
-<meta name="theme-color" content="#1e4d78">
+<meta name="theme-color" content="#f3f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -81,14 +81,15 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 </style>
 </head>
 <body>
-<header><button id="back" onclick="App.back()">‹</button><h1 id="title">AS Rodzina</h1><div id="dot" title="Synchronizacja"></div></header>
+<header><button id="back" onclick="App.back()" aria-label="Wstecz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="logo">AS</div><div class="ttl"><h1 id="title">AS Rodzina</h1><div id="sub"></div></div><div id="dot" title="Synchronizacja"></div><button id="theme" aria-label="Motyw"></button></header>
+<div id="people"></div>
 <div id="main"></div>
 <nav id="nav">
-<button data-t="kids"><b>👪</b>Rodzina</button>
-<button data-t="meds"><b>💊</b>Leki</button>
-<button data-t="shop"><b>🛒</b>Zakupy</button>
-<button data-t="pack"><b>🎒</b>Pakowanie</button>
-<button data-t="more"><b>⚙️</b>Więcej</button>
+<button data-t="dash"><b><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg></b>Pulpit</button>
+<button data-t="shop"><b><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg><i id="shopBadge"></i></b>Zakupy</button>
+<button data-t="kids"><b><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 13 3-7H21"/></svg></b>Zdrowie</button>
+<button data-t="meds"><b><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></b>Opieka</button>
+<button data-t="more"><b><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></b>Więcej</button>
 </nav>
 <div id="ov"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -97,6 +98,9 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 <script src="body.js"></script>
 <script src="health.js"></script>
 <script src="vitals.js"></script>
+<script src="care.js"></script>
+<script src="kit.js"></script>
+<script src="ui.js"></script>
 <script src="updates.js"></script>
 </body>
 </html>

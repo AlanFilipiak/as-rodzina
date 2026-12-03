@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.6';
+const WEB_VER = '1.8';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -442,7 +442,7 @@ function vShop() {
   <datalist id="dlProd">${Object.values(pm).map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div>`;
   h += `<div class="chips">${chips.map(c => `<button class="chip${c[0] === shopF ? ' on' : ''}" onclick="shopF=${esc(JSON.stringify(c[0]))};render()">${esc(c[1])}</button>`).join('')}</div>`;
   const vis = todo.filter(x => shopF === '*' || (x.shop || '') === shopF).sort(shopSort);
-  const row = x => `<div class="it ${x.done ? 'done' : ''}"><button class="ck ${x.done ? 'on' : ''}" onclick="shopTog('${x.id}')">${x.done ? '✓' : ''}</button><div class="grow nm" onclick="editShop('${x.id}')">${esc(x.name)}${x.qty ? ` <span class="mut">· ${esc(x.qty)}</span>` : ''}${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}</div>${shopF === '*' && x.shop ? `<span class="tag">${esc(x.shop)}</span>` : ''}${x.by ? `<span class="mut" style="font-size:11px">${esc(x.by)}</span>` : ''}</div>`;
+  const row = x => `<div class="it sitem ${x.done ? 'done' : ''}"><button class="ck rnd ${x.done ? 'on' : ''}" onclick="shopTog('${x.id}')">${x.done ? '✓' : ''}</button><div class="grow" onclick="editShop('${x.id}')"><div class="nm">${esc(x.name)}</div><div class="meta"><span class="ctag" style="--c:${catColor(x.cat)}">${esc(x.cat || 'Inne')}</span>${x.qty ? `<span>${esc(x.qty)}</span>` : ''}${x.by ? `<span>• ${esc(x.by)}</span>` : ''}${shopF === '*' && x.shop ? `<span>• ${esc(x.shop)}</span>` : ''}</div>${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}</div></div>`;
   h += '<div class="card list">';
   if (!vis.length) h += '<div class="empty">Lista jest pusta. Dodaj produkt albo wybierz z katalogu 📋</div>';
   else if (shopF === '*') {
@@ -525,7 +525,7 @@ function editTrip(id) {
     v.days = Math.max(1, Math.round(+v.days || 1));
     const kk = v.kids.map(i => byId('children', i)).filter(Boolean).map(k => { const a = ageOf(k.birth); return { id: k.id, name: k.name, age: a ? a.yf : 6 }; });
     v.meds = v.kids.map(i => byId('children', i)).filter(k => k && k.meds).map(k => k.name + ': ' + k.meds);
-    const o = Object.assign(id ? t : {}, v); o.items = genPack(o, kk);
+    const o = Object.assign(id ? t : {}, v); if (id) o.gone = (o.gone || []).concat((o.items || []).map(i => i.id)); o.items = genPack(o, kk).map(i => Object.assign(i, { id: 'g' + uid() + i.id }));
     put('trips', o); if (!id) setTimeout(() => openP({ t: 'trip', id: o.id }), 0);
   }, id ? { del: () => del('trips', id), delMsg: 'Usunąć wyjazd?' } : {});
 }
@@ -550,18 +550,18 @@ function pTrip(id) {
   h += `<div class="btns"><button class="b" onclick="editTrip('${id}')">⚙ Zmień parametry</button><button class="b" onclick="packReset('${id}')">↺ Odznacz wszystko</button></div>`;
   return h;
 }
-function packTog(tid, iid) { const t = byId('trips', tid), x = t.items.find(i => i.id === iid); x.d = x.d ? 0 : 1; put('trips', t); render(); }
-function packReset(tid) { if (!confirm('Odznaczyć wszystkie rzeczy?')) return; const t = byId('trips', tid); t.items.forEach(i => i.d = 0); put('trips', t); render(); }
+function packTog(tid, iid) { const t = byId('trips', tid), x = t.items.find(i => i.id === iid); x.d = x.d ? 0 : 1; x.t = Date.now(); put('trips', t); render(); }
+function packReset(tid) { if (!confirm('Odznaczyć wszystkie rzeczy?')) return; const t = byId('trips', tid); t.items.forEach(i => { i.d = 0; i.t = Date.now(); }); put('trips', t); render(); }
 function addPackItem(tid, o) {
   const t = byId('trips', tid);
   form('Nowa rzecz – ' + ownerName(t, o), [{ k: 'n', l: 'Co', req: 1 }, { k: 'q', l: 'Ile', t: 'number', def: 1 }, { k: 'e', l: 'Obrazek (emoji)', ph: 'np. 🧸' }, { k: 'l', l: 'Objętość 1 szt. (litry, orientacyjnie)', t: 'number', def: 0.5 }, { k: 'cat', l: 'Grupa', def: 'Własne' }],
-    {}, v => { t.items.push({ id: 'u' + uid(), o, cat: v.cat || 'Własne', n: v.n, e: v.e || '📦', q: Math.max(1, Math.round(+v.q || 1)), l: +v.l || 0, d: 0 }); put('trips', t); });
+    {}, v => { t.items.push({ id: 'u' + uid(), o, cat: v.cat || 'Własne', n: v.n, e: v.e || '📦', q: Math.max(1, Math.round(+v.q || 1)), l: +v.l || 0, d: 0, t: Date.now() }); put('trips', t); });
 }
 function editPackItem(tid, iid) {
   const t = byId('trips', tid), x = t.items.find(i => i.id === iid);
   form(x.n, [{ k: 'n', l: 'Co', req: 1 }, { k: 'q', l: 'Ile', t: 'number' }, { k: 'e', l: 'Obrazek (emoji)' }, { k: 'l', l: 'Objętość 1 szt. (litry)', t: 'number' }, { k: 'w', l: 'Na sobie (nie liczyć do bagażu)', t: 'chk' }],
-    x, v => { Object.assign(x, v, { q: Math.max(0, Math.round(+v.q || 0)), l: +v.l || 0, w: v.w ? 1 : 0 }); put('trips', t); },
-    { del: () => { t.items = t.items.filter(i => i.id !== iid); put('trips', t); } });
+    x, v => { Object.assign(x, v, { q: Math.max(0, Math.round(+v.q || 0)), l: +v.l || 0, w: v.w ? 1 : 0, t: Date.now() }); put('trips', t); },
+    { del: () => { t.items = t.items.filter(i => i.id !== iid); t.gone = (t.gone || []).concat([iid]); put('trips', t); } });
 }
 function pKid(tid, o) {
   const t = byId('trips', tid); if (!t) { pages.pop(); return ''; }
@@ -671,6 +671,9 @@ function startTab() {
   const t = N.startTab();
   if (t.startsWith('setup:')) { const [u, k] = t.slice(6).split('\n'); applyCfg(u, k); go('more'); return; }
   if (t === 'meds') { closeSheet(); go('meds'); }
+  const m = t.match(/^(flow|temp|dose):(.+)$/);
+  if (m) { closeSheet(); if (m[1] === 'flow') { tab = 'kids'; pages = [{ t: 'flow', id: m[2] }]; render(); } else { go('kids'); if (m[1] === 'temp') tempDlg(m[2]); else doseDlg({ child: m[2] }); } }
+  if (t === 'dash') { closeSheet(); go('dash'); }
   if (t === 'shop' || t === 'add') { closeSheet(); go('shop'); if (t === 'add') setTimeout(() => $('#aName') && $('#aName').focus(), 200); }
 }
 window.App = {
