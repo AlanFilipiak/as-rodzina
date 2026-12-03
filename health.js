@@ -367,10 +367,12 @@ function doseDlg(o) {
   <input id="d_why" placeholder="inne objawy z ręki (po przecinku)" value="${esc(dSyms.filter(x => !DOSE_SYMS.includes(x)).join(', '))}">
   <div id="d_tempbox" style="display:${dSyms.includes('gorączka') ? 'block' : 'none'}"><label>🌡 Temperatura (°C) – trafi do monitoringu<input id="d_temp" inputmode="decimal" placeholder="np. 38,6" value="${esc(fmtN(dTemp))}"></label></div>
   <div id="d_warn" class="warn"></div>
+  <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="d_rem"${d.remAt ? ' checked' : ''}> ⏰ Przypomnij o następnej dawce za <input id="d_remh" inputmode="decimal" style="width:64px;margin:0 6px" value="${esc(d.remAt ? fmtN(Math.round((toDate(d.remAt) - toDate(d.dt)) / 36e5 * 10) / 10) : '')}"> h</label>
   <div class="btns" style="margin-top:12px">${ex ? '<button class="b danger" id="d_del">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="d_save">Zapisz</button></div>`);
   const med = () => $('#d_med').value === '__new' ? $('#d_new').value.trim() : $('#d_med').value;
   const upd = () => { const w = doseInfo($('#d_child').value, med(), $('#d_dt').value || nowLocal(), d.id); $('#d_warn').innerHTML = w.html || 'Wybierz lek.'; $('#d_warn').classList.toggle('bad', w.bad); return w; };
   const fill = () => {
+    const mm = medBy(med()); if (mm && !$('#d_remh').value) { const sub = String(mm.s || mm.n).toLowerCase(); const g = +mm.gap || Math.max(0, ...medsAll().filter(x => String(x.s || x.n).toLowerCase() === sub).map(x => +x.gap || 0)); if (g) $('#d_remh').value = fmtN(g); }
     $('#d_new').style.display = $('#d_med').value === '__new' ? 'block' : 'none';
     const m = medBy(med()); if (m && m.mu && !ex) $('#d_unit').value = m.mu;
     const last = live('doses').filter(x => x.child === $('#d_child').value && x.med === med()).sort((a, b) => b.dt.localeCompare(a.dt))[0];
@@ -391,7 +393,10 @@ function doseDlg(o) {
     const syms = $$('#d_whyc .chip.on').map(x => x.dataset.v).concat($('#d_why').value.split(',').map(x => x.trim()).filter(Boolean));
     const temp = syms.includes('gorączka') ? num($('#d_temp').value) : '';
     if (temp !== '' && (temp < 34 || temp > 43)) { toast('Sprawdź temperaturę (34–43 °C)'); return; }
-    const r = put('doses', Object.assign(ex || {}, { child: $('#d_child').value, med: name, sub: String((medBy(name) || {}).s || name).toLowerCase(), amt, unit: $('#d_unit').value, dt: $('#d_dt').value || nowLocal(), syms, why: syms.join(', ') }));
+    const dtv = $('#d_dt').value || nowLocal(), rh = num($('#d_remh').value), rem = $('#d_rem').checked && rh > 0 ? msToLocal(toDate(dtv).getTime() + rh * 36e5) : '';
+    if ($('#d_rem').checked && !(rh > 0)) { toast('Wpisz, za ile godzin przypomnieć'); return; }
+    const r = put('doses', Object.assign(ex || {}, { child: $('#d_child').value, med: name, sub: String((medBy(name) || {}).s || name).toLowerCase(), amt, unit: $('#d_unit').value, dt: dtv, syms, why: syms.join(', '), remAt: rem }));
+    if (rem) { if (N && N.notifPerm) N.notifPerm(); reAlarms(); if (!N) setTimeout(() => calEvent({ id: 'r' + r.id, title: '💊 ' + kidName(r.child) + ': można podać ' + name, desc: 'Poprzednio ' + fmtN(amt) + ' ' + r.unit + ' o ' + dtv.slice(11, 16), start: toDate(rem).getTime(), min: 10 }), 300); }
     if (temp !== '' || tRec) {
       if (temp === '' && tRec) del('symptoms', tRec.id);
       else put('symptoms', Object.assign(tRec || { kind: 'sym', region: '', rl: 'Ogólne', dose: r.id }, { child: r.child, dt: r.dt, temp, sym: syms.filter(x => x !== 'zalecenie lekarza').map(x => x[0].toUpperCase() + x.slice(1)), note: 'przy podaniu: ' + name }));
@@ -434,7 +439,8 @@ function courseDlg(id, child) {
     { k: 'child', l: 'Kto', t: 'sel', o: ks.map(k => [k.id, k.name]) }, { k: 'med', l: 'Lek', req: 1, list: medsAll().map(m => m.n) },
     { k: 'amt', l: 'Dawka (wg zalecenia lekarza)', t: 'number', req: 1 }, { k: 'unit', l: 'Jednostka', t: 'sel', o: UNITS },
     { k: 'times', l: 'Godziny podania (po przecinku)', ph: '08:00, 20:00', req: 1 }, { k: 'start', l: 'Początek kursu', t: 'datetime-local', req: 1 },
-    { k: 'days', l: 'Ile dni', t: 'number', req: 1 }, { k: 'note', l: 'Uwagi (np. po jedzeniu, przechowywać w lodówce)', t: 'area', r: 2 }
+    { k: 'days', l: 'Ile dni', t: 'number', req: 1 }, { k: 'how', l: 'Jak podawać', t: 'sel', o: [['', '— dowolnie —'], 'na czczo', 'przed posiłkiem', 'w trakcie posiłku', 'po posiłku', 'przed snem'] },
+    { k: 'pre', l: 'Przypomnienie ile minut wcześniej (np. 30 przy „na czczo”)', t: 'number' }, { k: 'note', l: 'Uwagi (np. przechowywać w lodówce)', t: 'area', r: 2 }
   ], val, v => {
     const times = v.times.split(/[,; ]+/).map(x => x.trim().replace('.', ':')).filter(Boolean).map(x => { const [h, m] = x.split(':'); return pad(+h % 24) + ':' + pad(+(m || 0)); });
     if (!times.length) { toast('Wpisz godziny'); return false; }
@@ -457,7 +463,7 @@ function slotTog(cid, k) {
 function pCourse(id) {
   const c = byId('courses', id); if (!c || c.del) { pages.pop(); setTimeout(render, 0); return ''; }
   const sl = slots(c), dn = sl.filter(k => isDone(c, k)).length, now = Date.now();
-  let h = `<div class="card"><div class="row"><div class="grow"><div class="big">${esc(c.med)} · ${esc(fmtN(c.amt))} ${esc(c.unit)}</div><div class="mut">${esc(kidName(c.child))} · ${esc((c.times || []).join(', '))} · ${c.days} dni${c.stop ? ' · zakończony ' + esc(fmtD(c.stop)) : ''}</div>${c.note ? `<div class="mut">${esc(c.note)}</div>` : ''}</div><button class="b sm" onclick="courseDlg('${id}')">Edytuj</button></div>
+  let h = `<div class="card"><div class="row"><div class="grow"><div class="big">${esc(c.med)} · ${esc(fmtN(c.amt))} ${esc(c.unit)}</div><div class="mut">${esc(kidName(c.child))} · ${esc((c.times || []).join(', '))} · ${c.days} dni${c.how ? ' · <b style="color:var(--warn)">' + esc(c.how) + '</b>' : ''}${c.stop ? ' · zakończony ' + esc(fmtD(c.stop)) : ''}</div>${c.note ? `<div class="mut">${esc(c.note)}</div>` : ''}</div><button class="b sm" onclick="courseDlg('${id}')">Edytuj</button></div>
   <div class="bar" style="margin-top:10px"><i style="width:${sl.length ? dn / sl.length * 100 : 0}%"></i></div><div class="mut">Podano ${dn} z ${sl.length}</div></div><div class="card">`;
   let day = '';
   sl.forEach(k => {
@@ -479,12 +485,14 @@ function icsFile(name, evs) {
 }
 function courseIcs(id) {
   const c = byId('courses', id), now = Date.now();
-  icsFile('kurs.ics', slots(c).filter(k => !isDone(c, k) && toDate(k).getTime() > now).map(k => { const s = toDate(k); return { uid: id + k.replace(/\W/g, ''), s, e: new Date(s.getTime() + 10 * 60000), t: '💊 ' + kidName(c.child) + ': ' + c.med + ' ' + fmtN(c.amt) + ' ' + c.unit, d: c.note || '', a: 0 }; }));
+  icsFile('kurs.ics', slots(c).filter(k => !isDone(c, k) && toDate(k).getTime() > now).map(k => { const s = toDate(k); return { uid: id + k.replace(/\W/g, ''), s, e: new Date(s.getTime() + 10 * 60000), t: '💊 ' + kidName(c.child) + ': ' + c.med + ' ' + fmtN(c.amt) + ' ' + c.unit + (c.how ? ' (' + c.how + ')' : ''), d: c.note || '', a: +c.pre || 0 }; }));
 }
 function reAlarms() {
   if (!N || !N.setAlarms) return;
   const now = Date.now(), L = [];
-  live('courses').filter(c => !c.stop).forEach(c => slots(c).forEach(k => { const t = toDate(k).getTime(); if (!isDone(c, k) && t > now && t < now + 7 * 864e5) L.push({ id: c.id + k, t, ti: '💊 ' + kidName(c.child), tx: c.med + ' ' + fmtN(c.amt) + ' ' + c.unit + ' (kurs)' }); }));
+  live('courses').filter(c => !c.stop).forEach(c => slots(c).forEach(k => { const t = toDate(k).getTime(); const tt = t - (+c.pre || 0) * 6e4; if (!isDone(c, k) && t > now && tt < now + 7 * 864e5) L.push({ id: c.id + k, t: Math.max(tt, now + 3e4), ti: '💊 ' + kidName(c.child) + ' – ' + k.slice(11), tx: c.med + ' ' + fmtN(c.amt) + ' ' + c.unit + (c.how ? ' · ' + c.how.toUpperCase() : '') + (c.note ? ' · ' + c.note : '') }); }));
+  // przypomnienie o następnej dawce (zaznaczone przy podaniu)
+  live('doses').filter(d => d.remAt && toDate(d.remAt).getTime() > now).forEach(d => { if (live('doses').some(x => x.child === d.child && subOf(x) === subOf(d) && x.dt > d.dt)) return; L.push({ id: 'r' + d.id, t: toDate(d.remAt).getTime(), ti: '💊 ' + kidName(d.child) + ' – można podać', tx: d.med + ' · poprzednio ' + fmtN(d.amt) + ' ' + d.unit + ' o ' + d.dt.slice(11, 16) }); });
   live('vaccines').filter(v => v.next && !v.nextDone).forEach(v => { const t = toDate(v.next + 'T09:00').getTime(); if (t > now && t < now + 60 * 864e5) L.push({ id: 'v' + v.id, t, ti: '💉 Szczepienie', tx: kidName(v.child) + ': ' + (v.vac || (v.against || []).join(', ')) }); });
   L.sort((a, b) => a.t - b.t);
   try { N.setAlarms(JSON.stringify(L.slice(0, 60))); } catch (e) { }
