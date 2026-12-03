@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.8';
+const WEB_VER = '1.9';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -21,7 +21,7 @@ const ST = {
   get(k, def) { try { const v = N ? N.load(k) : localStorage.getItem('rd_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { const s = JSON.stringify(v); try { N ? N.save(k, s) : localStorage.setItem('rd_' + k, s); } catch (e) { } }
 };
-const COLS = ['vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family'];
+const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family'];
 const PAGES = {}, TABS = {};
 let D = ST.get('data', {}); COLS.forEach(c => { if (!Array.isArray(D[c])) D[c] = []; });
 let S = Object.assign({ me: '', url: '', key: '', rev: 0, calId: '', calKw: 'lekarz, wizyta, przychodnia, pediatra, szczepienie, dentysta, bilans', remind: 60, lastSync: 0, syncErr: '' }, ST.get('set', {}));
@@ -659,7 +659,7 @@ function render() {
     else if (PAGES[p.t]) { h = PAGES[p.t].r(p); title = PAGES[p.t].title(p); }
   } else {
     if (TABS[tab]) { h = TABS[tab].r(); title = TABS[tab].title; }
-    else { h = tab === 'kids' ? vKids() : tab === 'shop' ? vShop() : tab === 'pack' ? vPack() : vMore(); title = { kids: 'Rodzina', shop: 'Zakupy', pack: 'Pakowanie', more: 'Więcej' }[tab]; }
+    else { h = tab === 'kids' ? vKids() : tab === 'shop' ? vShop() : tab === 'pack' ? vPack() : vMore(); title = { kids: 'Rodzina', shop: 'Zakupy', pack: 'Wyjazdy', more: 'Więcej' }[tab]; }
   }
   $('#title').textContent = title; $('#main').innerHTML = h;
   if (!p && tab === 'shop') bindShop();

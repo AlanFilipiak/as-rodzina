@@ -88,12 +88,11 @@ applyTheme();
 
 // ---------- osoby u góry ----------
 const ini = n => (n || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-const curP = () => { const k = S.person && byId('children', S.person); return k && !k.del ? k : null; };
+const curP = () => { const k = S.person && byId('children', S.person); return k && !k.del ? k : (kids()[0] || null); };
 function setPerson(id) { S.person = id; saveAll(); pages = []; render(); window.scrollTo(0, 0); }
 function peopleBar() {
   const ks = kids(), cur = curP();
-  return `<button class="pchip${!cur ? ' on' : ''}" onclick="setPerson('')"><span class="pa" style="background:#1f2937">🏠</span>Wszyscy</button>` +
-    ks.map(k => `<button class="pchip${cur && cur.id === k.id ? ' on' : ''}" onclick="setPerson('${k.id}')"><span class="pa" style="background:${k.color || COLORS[0]}">${esc(ini(k.name))}</span>${esc(k.name)}</button>`).join('');
+  return ks.map(k => `<button class="pchip${cur && cur.id === k.id ? ' on' : ''}" onclick="setPerson('${k.id}')"><span class="pa" style="background:${k.color || COLORS[0]}">${esc(ini(k.name))}</span>${esc(k.name)}</button>`).join('') + `<button class="pchip" onclick="editChild()"><span class="pa" style="background:var(--pri)">＋</span>Osoba</button>`;
 }
 const DAYS = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
 const dateLine = () => { const d = new Date(); return DAYS[d.getDay()] + ', ' + d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }); };
@@ -250,7 +249,7 @@ render = function () {
   const p = pages[pages.length - 1];
   document.body.classList.toggle('sub', !!p);
   if (!p) { $('#title').textContent = 'AS Rodzina'; $('#sub').textContent = dateLine(); } else $('#sub').textContent = '';
-  $('#people').innerHTML = !p && ['dash', 'kids', 'meds'].includes(tab) && kids().length ? peopleBar() : '';
+  $('#people').innerHTML = !p && ['kids', 'meds'].includes(tab) && kids().length ? peopleBar() : '';
   const b = $('#shopBadge'); if (b) { const n = live('shop').filter(x => !x.done).length; b.textContent = n ? n : ''; }
   clearTimeout(pwT); pwT = setTimeout(pushPeople, 800);
 };
