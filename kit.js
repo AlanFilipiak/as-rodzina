@@ -33,11 +33,17 @@ stockStat = function (s) {
 const KIT_UFAM = { 'tabl.': 'p', 'kapsułka': 'p', 'czopek': 'p', 'saszetka': 'p', 'ml': 'ml' };
 const kUnitFam = u => ({ 'tabl.': 'p', 'kaps.': 'p', 'szt.': 'p', 'czopki': 'p', 'saszetki': 'p', 'ml': 'ml' })[u] || '';
 function kitUseDose(d) {
-  const fam = KIT_UFAM[d.unit], amt = +d.amt; if (!fam || !(amt > 0)) return;
+  const fam = KIT_UFAM[d.unit] || 'x', amt = +d.amt;
   const m = kNorm(d.med), w = m.split(' ')[0];
   const c = live('stock').filter(s => s.n !== '' && s.n != null && +s.n > 0 && kUnitFam(s.unit) === fam && (() => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); })())
     .sort((a, b) => (stockStat(a)[1] < 0) - (stockStat(b)[1] < 0) || stockStat(a)[1] - stockStat(b)[1]);
-  if (!c.length) return;
+  if (!c.length) {
+    // leku nie ma w apteczce – zapytaj, czy dodać
+    const any = live('stock').some(s => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); });
+    if (!any && !d.course) setTimeout(() => { if (confirm('„' + d.med + '” nie ma w apteczce. Dodać?')) stockEdit(null, { name: d.med, cat: 'Leki', unit: { 'tabl.': 'tabl.', 'kapsułka': 'kaps.', 'czopek': 'czopki', 'saszetka': 'saszetki', 'ml': 'ml' }[d.unit] || 'op.', grp: '' }); }, 700);
+    return;
+  }
+  if (fam === 'x' || !(amt > 0)) return;
   const s = c[0]; s.n = Math.max(0, Math.round((+s.n - amt) * 100) / 100); put('stock', s);
   setTimeout(() => toast('Apteczka: ' + s.name + ' – zostało ' + fmtN(s.n) + ' ' + s.unit + (kitLow(s) ? ' (kończy się)' : '')), 900);
 }
@@ -377,7 +383,7 @@ function invImport() {
   sheet(`<h2>📥 Wczytaj gotową listę</h2><p class="mut">Wklej tabelę skopiowaną z Arkusza Google (razem z nagłówkami) albo wybierz plik CSV (Arkusz → Plik → Pobierz → CSV). Działa też prosty format: „Szuflada 1:”, potem „Nazwa; ilość; jednostka; data; kategoria”.</p><textarea id="ii" rows="14" placeholder="Szuflada 1:&#10;Apap dla dzieci; 2; op.; 2027-05; Leki&#10;Sól fizjologiczna (ampułki); 30; szt.; ; Płyny i środki"></textarea>
   <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="iiRep" checked> Zastąp całą obecną apteczkę (usuwa stare i puste pozycje)</label>
   <div class="btns"><button class="b" id="iiF">📂 Z pliku</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="iiOk">Wczytaj</button></div>`);
-  $('#iiF').onclick = async () => { const fs = await pickFiles('.json,.txt,application/json,text/plain', false); if (fs.length) $('#ii').value = await fs[0].text(); };
+  $('#iiF').onclick = async () => { const fs = await pickFiles('.csv,.tsv,.txt,.json,text/csv,text/plain,application/json', false); if (fs.length) $('#ii').value = await fs[0].text(); };
   $('#iiOk').onclick = () => {
     let where = '', cnt = 0; let R = [];
     const raw = $('#ii').value.trim();
