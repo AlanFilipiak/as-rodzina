@@ -18,6 +18,44 @@ const kitPlaces = () => { const o = KIT_PLACES.slice(); live('stock').forEach(s 
 const KIT_FIELDS = { 'Sprzęt': [], 'Płyny i środki': ['qty'] };
 const kitShows = (cat, k) => (KIT_FIELDS[cat] || ['n', 'unit', 'min', 'qty']).includes(k);
 let kitWhereF = '';
+const KIT_UNITS = ['szt.', 'tabl.', 'kaps.', 'saszetki', 'czopki', 'ml', 'g', 'op.', 'tubki', 'ampułki', 'rolki', 'pary', 'listki'];
+const KIT_MED_F = ['grp', 'rx', 'use', 'adult', 'child', 'kg', 'avoid'];
+const KIT_GRP = ['Gorączka i ból', 'Kaszel i gardło', 'Nos i zatoki', 'Alergia', 'Antybiotyki i przeciwwirusowe', 'Brzuch i trawienie', 'Układ moczowy', 'Skóra, rany i oparzenia', 'Mięśnie, stawy i stłuczenia', 'Oczy i uszy', 'Inhalacje', 'Sterydy i leki stałe', 'Witaminy i suplementy', 'Inne'];
+// przeterminowane: wykrzyknik, chyba że data jest celowo ignorowana
+const stockStat0 = stockStat;
+stockStat = function (s) {
+  const r = stockStat0(s);
+  if (s.expOk && r[1] < 30) return ['<span class="tag">⏸ data pominięta</span>', 9e15];
+  if (r[1] < 0) return ['<span class="tag red">❗ po terminie</span>', r[1]];
+  return r;
+};
+// odliczanie z apteczki po podaniu leku (tabletki, saszetki, czopki, ml)
+const KIT_UFAM = { 'tabl.': 'p', 'kapsułka': 'p', 'czopek': 'p', 'saszetka': 'p', 'ml': 'ml' };
+const kUnitFam = u => ({ 'tabl.': 'p', 'kaps.': 'p', 'szt.': 'p', 'czopki': 'p', 'saszetki': 'p', 'ml': 'ml' })[u] || '';
+function kitUseDose(d) {
+  const fam = KIT_UFAM[d.unit], amt = +d.amt; if (!fam || !(amt > 0)) return;
+  const m = kNorm(d.med), w = m.split(' ')[0];
+  const c = live('stock').filter(s => s.n !== '' && s.n != null && +s.n > 0 && kUnitFam(s.unit) === fam && (() => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); })())
+    .sort((a, b) => (stockStat(a)[1] < 0) - (stockStat(b)[1] < 0) || stockStat(a)[1] - stockStat(b)[1]);
+  if (!c.length) return;
+  const s = c[0]; s.n = Math.max(0, Math.round((+s.n - amt) * 100) / 100); put('stock', s);
+  setTimeout(() => toast('Apteczka: ' + s.name + ' – zostało ' + fmtN(s.n) + ' ' + s.unit + (kitLow(s) ? ' (kończy się)' : '')), 900);
+}
+window.kitUseDose = kitUseDose;
+function kitInfo(id) {
+  const s = byId('stock', id); if (!s) return;
+  const st = stockStat(s), row = (l, v) => v ? `<div style="margin:10px 0"><div class="mut" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">${l}</div><div style="white-space:pre-wrap">${esc(v)}</div></div>` : '';
+  sheet(`<h2 style="margin-bottom:4px">${esc(s.name)}</h2><div class="row" style="flex-wrap:wrap;gap:6px">${s.rx ? `<span class="tag ${s.rx === 'Rx' ? 'red' : ''}">${s.rx === 'Rx' ? '℞ na receptę' : s.rx === 'OTC' ? 'bez recepty' : esc(s.rx)}</span>` : ''}${s.grp ? `<span class="tag">${esc(s.grp)}</span>` : ''}${st[0]}${s.where ? `<span class="tag">📍 ${esc(s.where)}</span>` : ''}</div>
+  ${row('Na co', s.use)}
+  <div class="grid2">${row('Ilość', [s.n !== '' && s.n != null ? fmtN(s.n) + ' ' + (s.unit || '') : '', s.qty].filter(Boolean).join(' · '))}${row('Ważne do', s.exp ? fmtD(s.exp) : '')}</div>
+  ${row('Dorośli', s.adult)}${row('Dzieci', s.child)}${row('Na kg masy ciała', s.kg)}${row('⚠️ Nie łączyć z', s.avoid)}${row('Uwagi', s.note)}
+  ${s.exp && stockStat0(s)[1] < 0 ? `<label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="ki_ok"${s.expOk ? ' checked' : ''}> Ignoruj datę ważności</label>` : ''}
+  <p class="mut" style="font-size:12px">Dawkowanie orientacyjne wg ulotek – przy dzieciach zawsze sprawdź ulotkę lub zapytaj lekarza/farmaceutę.</p>
+  <div class="btns"><button class="b" id="ki_ed">✏️ Edytuj</button><span style="flex:1"></span>${s.n !== '' && s.n != null ? `<button class="b" id="ki_m">− 1 ${esc(s.unit || '')}</button>` : ''}<button class="b pri" onclick="closeSheet()">OK</button></div>`);
+  if ($('#ki_ok')) $('#ki_ok').onchange = e => { s.expOk = e.target.checked ? 1 : 0; put('stock', s); render(); kitInfo(id); };
+  $('#ki_ed').onclick = () => { closeSheet(); stockEdit(id); };
+  if ($('#ki_m')) $('#ki_m').onclick = () => { closeSheet(); kitAdj(id, -1); };
+}
 
 stockEdit = function (id, preset) {
   const s = id ? byId('stock', id) : Object.assign({ qty: '', n: '', unit: 'szt.', min: '', where: kitWhereF }, preset || {});
@@ -26,11 +64,16 @@ stockEdit = function (id, preset) {
     { k: 'name', l: 'Co', req: 1, list: medsAll().map(m => m.n).concat(...Object.values(KIT)) },
     { k: 'cat', l: 'Rodzaj', t: 'sel', o: KIT_CATS.map(c => [c[0], c[1] + ' ' + c[0]]) },
     { k: 'where', l: 'Gdzie leży', t: 'chips', single: 1, o: kitPlaces(), extra: '＋ inne miejsce (wpisz)' },
-    { k: 'n', l: 'Ile sztuk / opakowań (puste = nie liczę)', t: 'number' }, { k: 'unit', l: 'Jednostka', t: 'sel', o: ['szt.', 'op.', 'ml', 'rolki', 'pary', 'saszetki'] },
+    { k: 'n', l: 'Ile sztuk / opakowań (puste = nie liczę)', t: 'number' }, { k: 'unit', l: 'Jednostka', t: 'sel', o: KIT_UNITS },
     { k: 'min', l: 'Przypomnij o zakupie, gdy zostanie', t: 'number' },
     { k: 'qty', l: 'Ile zostało (płyny, syropy)', t: 'sel', o: [['', '—']].concat(STQ) },
-    { k: 'exp', l: 'Data ważności', t: 'date' }, { k: 'note', l: 'Uwagi', ph: 'np. po otwarciu ważny 6 mies.' }
+    { k: 'exp', l: 'Data ważności', t: 'date' }, { k: 'expOk', l: 'Ignoruj datę ważności (np. „to się nie psuje”)', t: 'chk' },
+    { k: 'grp', l: 'Grupa leku', list: KIT_GRP }, { k: 'rx', l: 'Dostępność', t: 'sel', o: [['', '—'], ['Rx', 'Rx – na receptę'], ['OTC', 'OTC – bez recepty'], ['supl.', 'Suplement / wyrób medyczny']] },
+    { k: 'use', l: 'Na co', ph: 'jedno zdanie' }, { k: 'adult', l: 'Dorośli – dawkowanie', t: 'area', r: 2 }, { k: 'child', l: 'Dzieci – dawkowanie', t: 'area', r: 2 },
+    { k: 'kg', l: 'Na kg masy ciała', t: 'area', r: 2 }, { k: 'avoid', l: 'Nie łączyć z', t: 'area', r: 2 },
+    { k: 'note', l: 'Uwagi', ph: 'np. po otwarciu ważny 6 mies.' }
   ], s, v => {
+    ['expOk'].forEach(k => { v[k] = v[k] ? 1 : 0; });
     const x = $('#f_where_x').value.trim(); if (x) v.where = x;
     ['n', 'min', 'qty'].forEach(k => { if (!kitShows(v.cat, k)) v[k] = ''; });
     const r = put('stock', Object.assign(s, v)); if (kitLow(r) && confirm('„' + r.name + '” się kończy. Dodać do listy zakupów (Apteka)?')) toShop(r.id);
@@ -39,6 +82,7 @@ stockEdit = function (id, preset) {
   const upd = () => {
     const c = $('#f_cat').value;
     ['n', 'unit', 'min', 'qty'].forEach(k => { box(k).style.display = kitShows(c, k) ? '' : 'none'; });
+    KIT_MED_F.forEach(k => { const b = $('#f_' + k); if (b) b.closest('label').style.display = c === 'Leki' ? '' : 'none'; });
     box('min').firstChild.textContent = 'Przypomnij o zakupie, gdy zostanie (' + ($('#f_unit').value || 'szt.') + ')';
   };
   $('#f_cat').onchange = upd; $('#f_unit').onchange = upd;
@@ -69,9 +113,13 @@ pStock = function () {
   KIT_CATS.forEach(([c, ic]) => {
     const l = st.filter(s => kitCat(s) === c && (!wf || (s.where || '').toLowerCase() === wf)).sort((a, b) => (kitLow(b) - kitLow(a)) || (stockStat(a)[1] - stockStat(b)[1]) || a.name.localeCompare(b.name, 'pl'));
     if (!l.length) return;
+    if (c === 'Leki') l.sort((a, b) => ((KIT_GRP.indexOf(a.grp || 'Inne') + 99) % 99) - ((KIT_GRP.indexOf(b.grp || 'Inne') + 99) % 99) || a.name.localeCompare(b.name, 'pl'));
+    let lastG = null;
     h += `<div class="card"><h2>${ic} ${c} <span class="mut" style="font-weight:500">(${l.length})</span></h2><div class="list">${l.map(s => {
+      const gh = c === 'Leki' && l.some(x => x.grp) && (s.grp || 'Inne') !== lastG ? `<div class="grp" style="margin-top:8px">${esc(lastG = s.grp || 'Inne')}</div>` : '';
       const cnt = s.n !== '' && s.n != null;
-      return `<div class="it"><div class="grow" onclick="stockEdit('${s.id}')"><b>${esc(s.name)}</b> ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), !cnt && kitShows(c, 'qty') && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))}</div></div>
+      const info = s.use || s.adult || s.child || s.avoid;
+      return gh + `<div class="it"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}${s.use ? `<div style="font-size:13px;margin-top:2px">${esc(s.use)}</div>` : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), (!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))}</div></div>
       ${cnt ? `<button class="b sm" onclick="kitAdj('${s.id}',-1)">−</button><b style="min-width:44px;text-align:center">${esc(fmtN(s.n))} <span class="mut" style="font-size:11px">${esc(s.unit || '')}</span></b><button class="b sm" onclick="kitAdj('${s.id}',1)">＋</button>` : ''}<button class="b sm" title="Na zakupy" onclick="toShop('${s.id}')">🛒</button></div>`;
     }).join('')}</div></div>`;
   });
@@ -297,16 +345,50 @@ function invParseDate(d) {
   d = (d || '').trim(); let m;
   if ((m = d.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/))) return m[3] ? d : m[1] + '-' + m[2] + '-' + String(new Date(+m[1], +m[2], 0).getDate()).padStart(2, '0');
   if ((m = d.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/))) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  if ((m = d.match(/^(\d{4})$/))) return m[1] + '-12-31';
   if ((m = d.match(/^(\d{1,2})[./](\d{4})$/))) return m[2] + '-' + m[1].padStart(2, '0') + '-' + String(new Date(+m[2], +m[1], 0).getDate()).padStart(2, '0');
   return '';
 }
+// tabela z Arkusza Google (wklejona albo plik CSV/TSV) – nagłówki po polsku, puste komórki pomijane
+const KIT_COLS = [['name', /^nazwa/], ['cat', /^rodzaj|^kategoria/], ['grp', /^grupa/], ['where', /^szuflada|^miejsce|^gdzie/], ['n', /^ilo/], ['unit', /^jedn/], ['qty', /^stan|zosta/], ['exp', /^wa[żz]n|^data/], ['expOk', /^ignoruj/], ['rx', /^recept|^dost[ęe]p/], ['use', /^na co/], ['adult', /^doro/], ['child', /^dzieci/], ['kg', /kg/], ['avoid', /łącz|lacz|interak/], ['note', /^uwag/]];
+function kitRows(t) {
+  const d = (t.split('\n')[0].match(/\t/) ? '\t' : t.split('\n')[0].split(';').length > t.split('\n')[0].split(',').length ? ';' : ','), R = []; let row = [], c = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"' && c === '') q = true; else if (ch === d) { row.push(c); c = ''; } else if (ch === '\n') { row.push(c); R.push(row); row = []; c = ''; } else if (ch !== '\r') c += ch;
+  }
+  row.push(c); R.push(row); return R.filter(r => r.some(x => x.trim()));
+}
+function kitTable(t) {
+  const rows = kitRows(t), hd = rows.shift().map(h => h.trim().toLowerCase()), map = hd.map(h => (KIT_COLS.find(([, re]) => re.test(h)) || [])[0]);
+  return rows.map(r => {
+    const o = { min: 0, qty: '', n: '' };
+    r.forEach((v, i) => { v = v.trim(); const k = map[i]; if (!k || !v) return; o[k] = v; });
+    if (!o.name) return null;
+    if (o.n !== '') { const x = +String(o.n).replace(',', '.'); if (isNaN(x)) { o.qty = o.qty || o.n; o.n = ''; } else o.n = x; }
+    if (o.exp) o.exp = invParseDate(o.exp);
+    o.expOk = /^(1|tak|x|true|✓)$/i.test(o.expOk || '') ? 1 : 0;
+    if (o.cat && !KIT_CATS.some(k => k[0] === o.cat)) o.cat = 'Inne';
+    return o;
+  }).filter(Boolean);
+}
 function invImport() {
-  sheet(`<h2>📥 Wczytaj gotową listę</h2><p class="mut">Wklej listę od Claude. Format: linia „Szuflada 1:”, potem „Nazwa; ilość; jednostka; data; kategoria”.</p><textarea id="ii" rows="14" placeholder="Szuflada 1:&#10;Apap dla dzieci; 2; op.; 2027-05; Leki&#10;Sól fizjologiczna (ampułki); 30; szt.; ; Płyny i środki"></textarea>
+  sheet(`<h2>📥 Wczytaj gotową listę</h2><p class="mut">Wklej tabelę skopiowaną z Arkusza Google (razem z nagłówkami) albo wybierz plik CSV (Arkusz → Plik → Pobierz → CSV). Działa też prosty format: „Szuflada 1:”, potem „Nazwa; ilość; jednostka; data; kategoria”.</p><textarea id="ii" rows="14" placeholder="Szuflada 1:&#10;Apap dla dzieci; 2; op.; 2027-05; Leki&#10;Sól fizjologiczna (ampułki); 30; szt.; ; Płyny i środki"></textarea>
   <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="iiRep" checked> Zastąp całą obecną apteczkę (usuwa stare i puste pozycje)</label>
-  <div class="btns"><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="iiOk">Wczytaj</button></div>`);
+  <div class="btns"><button class="b" id="iiF">📂 Z pliku</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="iiOk">Wczytaj</button></div>`);
+  $('#iiF').onclick = async () => { const fs = await pickFiles('.json,.txt,application/json,text/plain', false); if (fs.length) $('#ii').value = await fs[0].text(); };
   $('#iiOk').onclick = () => {
-    let where = '', cnt = 0; const R = [];
-    $('#ii').value.split('\n').map(l => l.replace(/^[-•*\s]+/, '').trim()).filter(Boolean).forEach(l => {
+    let where = '', cnt = 0; let R = [];
+    const raw = $('#ii').value.trim();
+    const H = raw.split('\n')[0];
+    if (/nazwa/i.test(H) && /[\t;,]/.test(H)) {
+      R = kitTable(raw); if (!R.length) { toast('Nie znalazłem pozycji w tabeli'); return; }
+    } else if (/^[\[{]/.test(raw)) {
+      let J; try { J = JSON.parse(raw); } catch (e) { toast('Błąd w pliku JSON'); return; }
+      const F = ['name', 'cat', 'grp', 'where', 'n', 'unit', 'qty', 'min', 'exp', 'expOk', 'use', 'adult', 'child', 'kg', 'avoid', 'rx', 'note'];
+      R = (Array.isArray(J) ? J : J.items || []).filter(x => x && x.name).map(x => { const o = { min: 0, qty: '' }; F.forEach(k => { if (x[k] != null && x[k] !== '') o[k] = x[k]; }); if (o.exp) o.exp = invParseDate(String(o.exp)) || ''; if (o.n == null) o.n = ''; return o; });
+    } else $('#ii').value.split('\n').map(l => l.replace(/^[-•*\s]+/, '').trim()).filter(Boolean).forEach(l => {
       if (/:$/.test(l) && !l.includes(';')) { where = l.slice(0, -1).trim(); return; }
       const [name, n, unit, exp, cat] = l.split(';').map(x => (x || '').trim()); if (!name) return;
       R.push({ name, where, n: n === '' || n == null || isNaN(+n.replace(',', '.')) ? 1 : +n.replace(',', '.'), unit: unit || 'szt.', exp: invParseDate(exp), cat: KIT_CATS.some(k => k[0] === cat) ? cat : '', min: 0, qty: '' });

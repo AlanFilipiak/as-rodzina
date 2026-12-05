@@ -357,7 +357,7 @@ function doseDlg(o) {
   const d = ex ? Object.assign({}, ex) : Object.assign({ child: o.child || ks[0].id, med: o.med || '', amt: o.amt ?? '', unit: o.unit || '', dt: nowLocal(), why: o.why || '' }, {});
   const dSyms = d.syms || (d.why ? String(d.why).split(/\s*,\s*/).filter(Boolean) : []), tRec = ex ? live('symptoms').find(x => x.dose === ex.id) : null, dTemp = tRec ? tRec.temp : '';
   const ms = medsAll(); let g = '';
-  const medOpts = '<option value="">— wybierz lek —</option>' + ms.map(m => { const s = (m.g !== g ? (g ? '</optgroup>' : '') + `<optgroup label="${esc(m.g)}">` : '') + `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`; g = m.g; return s; }).join('') + '</optgroup><option value="__new">＋ Inny lek…</option>';
+  const medOpts = '<option value="">— wybierz lek —</option>' + ms.map(m => { const s = (m.g !== g ? (g ? '</optgroup>' : '') + `<optgroup label="${esc(m.g)}">` : '') + `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`; g = m.g; return s; }).join('') + '</optgroup>' + (() => { const have = new Set(ms.map(m => m.n.toLowerCase())), k = live('stock').filter(x => (x.cat || '') === 'Leki' && !have.has(x.name.toLowerCase()) && ['tabl.', 'kaps.', 'saszetki', 'czopki', 'ml'].includes(x.unit)).map(x => x.name).sort((a, b) => a.localeCompare(b, 'pl')); return k.length ? '<optgroup label="🧰 Z apteczki">' + k.map(n => `<option value="${esc(n)}"${n === d.med ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</optgroup>' : ''; })() + '<option value="__new">＋ Inny lek…</option>';
   sheet(`<h2>${ex ? 'Podanie leku' : '💊 Podaj lek'}</h2>
   <label>Kto<select id="d_child">${opt(ks.map(k => [k.id, k.name]), d.child)}</select></label>
   <label>Lek<select id="d_med">${medOpts}</select></label><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
@@ -396,6 +396,7 @@ function doseDlg(o) {
     const dtv = $('#d_dt').value || nowLocal(), rh = num($('#d_remh').value), rem = $('#d_rem').checked && rh > 0 ? msToLocal(toDate(dtv).getTime() + rh * 36e5) : '';
     if ($('#d_rem').checked && !(rh > 0)) { toast('Wpisz, za ile godzin przypomnieć'); return; }
     const r = put('doses', Object.assign(ex || {}, { child: $('#d_child').value, med: name, sub: String((medBy(name) || {}).s || name).toLowerCase(), amt, unit: $('#d_unit').value, dt: dtv, syms, why: syms.join(', '), remAt: rem }));
+    if (!ex && window.kitUseDose) kitUseDose(r);
     if (rem) { if (N && N.notifPerm) N.notifPerm(); reAlarms(); if (!N) setTimeout(() => calEvent({ id: 'r' + r.id, title: '💊 ' + kidName(r.child) + ': można podać ' + name, desc: 'Poprzednio ' + fmtN(amt) + ' ' + r.unit + ' o ' + dtv.slice(11, 16), start: toDate(rem).getTime(), min: 10 }), 300); }
     if (temp !== '' || tRec) {
       if (temp === '' && tRec) del('symptoms', tRec.id);
@@ -456,7 +457,7 @@ function slotTog(cid, k) {
   if (ex) { del('doses', ex.id); if (c.done && c.done[k]) { delete c.done[k]; put('courses', c); } }
   else {
     const st = toDate(k).getTime(), dt = Math.abs(Date.now() - st) < 3 * 36e5 ? nowLocal() : k;
-    put('doses', { child: c.child, med: c.med, sub: String((medBy(c.med) || {}).s || c.med).toLowerCase(), amt: c.amt, unit: c.unit, dt, why: 'kurs', course: cid, slot: k });
+    const cd = put('doses', { child: c.child, med: c.med, sub: String((medBy(c.med) || {}).s || c.med).toLowerCase(), amt: c.amt, unit: c.unit, dt, why: 'kurs', course: cid, slot: k }); if (window.kitUseDose) kitUseDose(cd);
   }
   render();
 }
