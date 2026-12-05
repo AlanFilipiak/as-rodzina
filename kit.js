@@ -324,12 +324,24 @@ function dictate(el) {
   const r = new R(); r.lang = 'pl-PL'; r.interimResults = false; r.onresult = e => add(e.results[0][0].transcript); r.onerror = () => { el.focus(); toast('Naciśnij 🎤 na klawiaturze'); }; r.start(); toast('Mów…');
 }
 let invDrawer = '';
+const invPlaces = () => { const o = kitPlaces(); invLoad().forEach(x => { if (x.where && !o.includes(x.where)) o.push(x.where); }); if (invDrawer && !o.includes(invDrawer)) o.push(invDrawer); return o; };
+function invNewPlace() {
+  sheet(`<h2>＋ Nowe miejsce</h2><input id="np" placeholder="np. Szafka – suplementy"><div class="btns" style="margin-top:12px"><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="npOk">Dodaj</button></div>`);
+  setTimeout(() => { const e = $('#np'); if (e) e.focus(); }, 100);
+  $('#npOk').onclick = () => { const n = $('#np').value.trim(); if (!n) return; invDrawer = n; closeSheet(); render(); };
+}
+function invClearPlace(p) {
+  const l = invLoad().filter(x => x.where === p); if (!l.length) return;
+  if (!confirm('Usunąć ' + l.length + ' zdjęć z miejsca „' + p + '”? (Apteczka zostaje bez zmian)')) return;
+  l.forEach(x => blobDel('inv' + x.id)); INV = invLoad().filter(x => x.where !== p); invSave(); render();
+}
 function invPage() {
-  const L = invLoad(), pl = kitPlaces(); if (!invDrawer) invDrawer = S.lastDrawer || pl[0];
+  const L = invLoad(), pl = invPlaces(); if (!invDrawer) invDrawer = S.lastDrawer || pl[0];
+  const cur = L.filter(x => x.where === invDrawer).length;
   let h = `<div class="card hero-s"><b style="font-size:18px">📸 Szybki spis apteczki</b><div class="mut">Wybierz szufladę → zdjęcie → podyktuj „nazwa, ilość, data”. Na koniec zrób PDF i wyślij go do Claude – dostaniesz gotową listę do wczytania.</div>
-  <div class="chips" style="margin:10px 0">${pl.map(p => `<span class="chip ${p === invDrawer ? 'on' : ''}" onclick="invDrawer=${esc(JSON.stringify(p))};render()">${esc(p)} (${L.filter(x => x.where === p).length})</span>`).join('')}</div>
+  <div class="chips" style="margin:10px 0">${pl.map(p => `<span class="chip ${p === invDrawer ? 'on' : ''}" onclick="invDrawer=${esc(JSON.stringify(p))};render()">${esc(p)} (${L.filter(x => x.where === p).length})</span>`).join('')}<span class="chip" onclick="invNewPlace()">＋ Nowe miejsce</span></div>
   <div class="btns"><button class="b pri" style="font-size:17px;padding:14px 20px" onclick="invShot()">📷 Zdjęcie → ${esc(invDrawer)}</button></div>
-  <div class="btns">${L.length ? `<button class="b" onclick="invPdf()">📄 PDF (${L.length})</button>` : ''}<button class="b" onclick="invImport()">📥 Wczytaj gotową listę</button>${L.length ? `<button class="b" onclick="invClear()">🗑 Wyczyść spis</button>` : ''}</div></div>`;
+  <div class="btns">${cur ? `<button class="b" onclick="invPdf(invDrawer)">📄 PDF: ${esc(invDrawer)} (${cur})</button>` : ''}${L.length > cur ? `<button class="b" onclick="invPdf()">📄 PDF: wszystko (${L.length})</button>` : ''}${cur ? `<button class="b" onclick="invClearPlace(invDrawer)">🗑 Wyczyść: ${esc(invDrawer)}</button>` : ''}<button class="b" onclick="invImport()">📥 Wczytaj gotową listę</button>${L.length ? `<button class="b" onclick="invClear()">🗑 Wyczyść spis</button>` : ''}</div></div>`;
   pl.concat(L.some(x => !pl.includes(x.where)) ? [''] : []).forEach(p => {
     const l = L.filter(x => p ? x.where === p : !pl.includes(x.where)); if (!l.length) return;
     h += `<div class="card"><h2>🗄 ${esc(p || 'Inne')} (${l.length})</h2><div class="list">${l.map(x => `<div class="it" onclick="invEdit('${x.id}')"><img src="${x.th}" style="width:56px;height:56px;object-fit:cover;border-radius:10px" alt=""><div class="grow">${x.txt ? esc(x.txt) : '<span class="mut">bez opisu</span>'}</div></div>`).join('')}</div></div>`;
@@ -338,7 +350,7 @@ function invPage() {
 }
 PAGES.inv = { r: invPage, title: () => 'Szybki spis' };
 async function invShot() {
-  const fs = await pickFiles('image/*', false); if (!fs.length) return;
+  const fs = await pickFiles('image/*', false, true); if (!fs.length) return;
   let im; try { im = await imgPrep(fs[0]); } catch (e) { toast('Nie udało się wczytać zdjęcia'); return; }
   const c = document.createElement('canvas'), i = new Image(); await new Promise(r => { i.onload = r; i.src = im.full; });
   const k = Math.min(1, 900 / Math.max(i.width, i.height)); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
@@ -358,8 +370,8 @@ function invEdit(id, fresh) {
   $('#ivDel').onclick = () => { INV = invLoad().filter(y => y.id !== id); blobDel('inv' + id); invSave(); closeSheet(); render(); };
   if (fresh) setTimeout(() => dictate($('#iv')), 300);
 }
-function invPdf() {
-  const L = invLoad(), pl = kitPlaces(); let h = '', n = 0;
+function invPdf(only) {
+  const L = invLoad().filter(x => !only || x.where === only), pl = invPlaces(); let h = '', n = 0;
   pl.concat(['']).forEach(p => {
     const l = L.filter(x => p ? x.where === p : !pl.includes(x.where)); if (!l.length) return;
     h += `<h3>🗄 ${esc(p || 'Inne')} (${l.length})</h3><div class="g">` + l.map(x => `<div class="c"><img src="${blobGet('inv' + x.id) || x.th}"><div><b>#${++n} · ${esc(x.where || '')}</b><br>${esc(x.txt || '(bez opisu)')}</div></div>`).join('') + '</div>';
@@ -412,7 +424,9 @@ function kitReset() {
 }
 function invImport() {
   sheet(`<h2>📥 Wczytaj gotową listę</h2><p class="mut">Wklej tabelę skopiowaną z Arkusza Google (razem z nagłówkami) albo wybierz plik CSV (Arkusz → Plik → Pobierz → CSV). Działa też prosty format: „Szuflada 1:”, potem „Nazwa; ilość; jednostka; data; kategoria”.</p><textarea id="ii" rows="14" placeholder="Szuflada 1:&#10;Apap dla dzieci; 2; op.; 2027-05; Leki&#10;Sól fizjologiczna (ampułki); 30; szt.; ; Płyny i środki"></textarea>
-  <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="iiRep" checked> Zastąp całą obecną apteczkę (usuwa stare i puste pozycje)</label>
+  <div style="margin:10px 0"><label class="row" style="color:var(--tx)"><input type="radio" name="iiM" value="place" checked> Zastąp tylko miejsca, które są na liście (reszta apteczki zostaje)</label>
+  <label class="row" style="color:var(--tx)"><input type="radio" name="iiM" value="all"> Zastąp całą apteczkę</label>
+  <label class="row" style="color:var(--tx)"><input type="radio" name="iiM" value="add"> Tylko dodaj (nic nie usuwaj)</label></div>
   <div class="btns"><button class="b" id="iiF">📂 Z pliku</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="iiOk">Wczytaj</button></div>`);
   $('#iiF').onclick = async () => { const fs = await pickFiles('.csv,.tsv,.txt,.json,text/csv,text/plain,application/json', false); if (fs.length) $('#ii').value = await fs[0].text(); };
   $('#iiOk').onclick = () => {
@@ -431,8 +445,10 @@ function invImport() {
       R.push({ name, where, n: n === '' || n == null || isNaN(+n.replace(',', '.')) ? 1 : +n.replace(',', '.'), unit: unit || 'szt.', exp: invParseDate(exp), cat: KIT_CATS.some(k => k[0] === cat) ? cat : '', min: 0, qty: '' });
     });
     if (!R.length) { toast('Nie znalazłem żadnych pozycji'); return; }
-    if (!confirm(($('#iiRep').checked ? 'Zastąpić apteczkę ' : 'Dodać ') + R.length + ' pozycji?')) return;
-    if ($('#iiRep').checked) live('stock').forEach(s => del('stock', s.id));
+    const mode = ($('#sheet input[name=iiM]:checked') || {}).value || 'place', places = [...new Set(R.map(r => (r.where || '').toLowerCase()))];
+    const gone = mode === 'all' ? live('stock') : mode === 'place' ? live('stock').filter(s => places.includes((s.where || '').toLowerCase())) : [];
+    if (!confirm('Wczytać ' + R.length + ' pozycji' + (gone.length ? ' i usunąć ' + gone.length + ' starych' + (mode === 'place' ? ' z: ' + places.map(p => p || 'bez miejsca').join(', ') : '') : '') + '?')) return;
+    gone.forEach(s => del('stock', s.id));
     R.forEach(r => { if (!r.cat) delete r.cat; put('stock', r); cnt++; });
     closeSheet(); render(); toast('Wczytano: ' + cnt + ' – wróć do apteczki');
   };

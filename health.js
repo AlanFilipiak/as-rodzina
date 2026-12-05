@@ -239,8 +239,8 @@ const saveQ = () => ST.set('fileq', [...FQ]);
 function blobSet(id, d) { BLOBS[id] = d; try { if (N) N.save('blob_' + id, JSON.stringify(d)); else localStorage.setItem('rd_blob_' + id, d); } catch (e) { } }
 function blobGet(id) { if (BLOBS[id]) return BLOBS[id]; try { if (N) { const v = N.load('blob_' + id); return v ? JSON.parse(v) : null; } return localStorage.getItem('rd_blob_' + id); } catch (e) { return null; } }
 function blobDel(id) { delete BLOBS[id]; try { if (N) N.save('blob_' + id, 'null'); else localStorage.removeItem('rd_blob_' + id); } catch (e) { } }
-function pickFiles(accept, multi) {
-  return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (multi) i.multiple = true; i.style.display = 'none'; i.onchange = () => { res([...i.files]); i.remove(); }; document.body.appendChild(i); i.click(); });
+function pickFiles(accept, multi, cam) {
+  return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (multi) i.multiple = true; if (cam) i.setAttribute('capture', 'environment'); i.style.display = 'none'; i.onchange = () => { res([...i.files]); i.remove(); }; document.body.appendChild(i); i.click(); });
 }
 const readURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 async function imgPrep(f) {
