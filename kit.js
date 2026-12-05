@@ -112,7 +112,7 @@ function kitPreset() {
 pStock = function () {
   const st = live('stock'), low = st.filter(kitLow), exp = st.filter(s => stockStat(s)[1] < 30);
   let h = `<div class="card hero-s"><div class="row"><div class="grow"><b style="font-size:18px">Apteczka domowa</b><div class="mut">${st.length} ${plural(st.length, 'pozycja', 'pozycje', 'pozycji')} · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div></div>
-  <div class="btns"><button class="b pri" onclick="openP({t:'inv'})">📸 Szybki spis</button><button class="b" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
+  <div class="btns"><button class="b pri" onclick="openP({t:'inv'})">📸 Szybki spis</button><button class="b" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button><button class="b" onclick="kitReset()">🧹 Nowa lista</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
   const pl = kitPlaces(), wf = kitWhereF.toLowerCase();
   h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '🗄 ' + p + ' (' + st.filter(s => (s.where || '').toLowerCase() === p.toLowerCase()).length + ')'])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
   if (!st.filter(s => !wf || (s.where || '').toLowerCase() === wf).length) h += `<div class="card empty">${wf ? 'Pusto w: ' + esc(kitWhereF) + '.' : 'Apteczka jest pusta.'}<br>Zrób zdjęcie opakowania leku – „📷 Skanuj lek” odczyta nazwę i datę ważności.</div>`;
@@ -378,6 +378,13 @@ function kitTable(t) {
     if (o.cat && !KIT_CATS.some(k => k[0] === o.cat)) o.cat = 'Inne';
     return o;
   }).filter(Boolean);
+}
+// jednym stukiem: kasuje apteczkę i zdjęcia spisu, potem otwiera wczytywanie nowej listy
+function kitReset() {
+  const n = live('stock').length, p = invLoad().length;
+  if (!confirm('Wyczyścić apteczkę (' + n + ' poz.)' + (p ? ' i zdjęcia spisu (' + p + ')' : '') + ', a potem wczytać nową listę?\nZmiana trafi też do telefonu żony.')) return;
+  invLoad().forEach(x => blobDel('inv' + x.id)); INV = []; invSave();
+  live('stock').forEach(s => del('stock', s.id)); render(); invImport();
 }
 function invImport() {
   sheet(`<h2>📥 Wczytaj gotową listę</h2><p class="mut">Wklej tabelę skopiowaną z Arkusza Google (razem z nagłówkami) albo wybierz plik CSV (Arkusz → Plik → Pobierz → CSV). Działa też prosty format: „Szuflada 1:”, potem „Nazwa; ilość; jednostka; data; kategoria”.</p><textarea id="ii" rows="14" placeholder="Szuflada 1:&#10;Apap dla dzieci; 2; op.; 2027-05; Leki&#10;Sól fizjologiczna (ampułki); 30; szt.; ; Płyny i środki"></textarea>
