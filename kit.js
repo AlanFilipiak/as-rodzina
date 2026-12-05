@@ -115,23 +115,45 @@ pStock = function () {
   <div class="btns"><button class="b pri" onclick="openP({t:'inv'})">📸 Szybki spis</button><button class="b" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button><button class="b" onclick="kitReset()">🧹 Nowa lista</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
   const pl = kitPlaces(), wf = kitWhereF.toLowerCase();
   h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '🗄 ' + p + ' (' + st.filter(s => (s.where || '').toLowerCase() === p.toLowerCase()).length + ')'])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
+  const grps = KIT_GRP.filter(g => st.some(s => kitCat(s) === 'Leki' && (s.grp || 'Inne') === g));
+  const F = [['', 'Wszystko'], ['exp', '❗ Po terminie'], ['rx', '℞ Na receptę'], ['low', '🛒 Uzupełnij']];
+  h += `<input id="kq" type="search" placeholder="🔍 Szukaj w apteczce (nazwa, na co…)" value="${esc(kitQ)}" oninput="kitQ=this.value;kitSearch()" style="margin-bottom:8px">
+  <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="chips" style="margin:0">${F.map(([v, l]) => `<button class="chip${kitF === v ? ' on' : ''}" onclick="kitF='${v}';render()">${l}</button>`).join('')}</div>
+  ${grps.length ? `<select style="flex:1;min-width:160px" onchange="kitF=this.value;render()"><option value="">💊 Grupa leków…</option>${grps.map(g => `<option value="g:${esc(g)}"${kitF === 'g:' + g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</div>`;
+  const fOk = s => !kitF || (kitF === 'exp' ? stockStat(s)[1] < 0 : kitF === 'rx' ? s.rx === 'Rx' : kitF === 'low' ? kitLow(s) : kitCat(s) === 'Leki' && 'g:' + (s.grp || 'Inne') === kitF);
   if (!st.filter(s => !wf || (s.where || '').toLowerCase() === wf).length) h += `<div class="card empty">${wf ? 'Pusto w: ' + esc(kitWhereF) + '.' : 'Apteczka jest pusta.'}<br>Zrób zdjęcie opakowania leku – „📷 Skanuj lek” odczyta nazwę i datę ważności.</div>`;
   KIT_CATS.forEach(([c, ic]) => {
-    const l = st.filter(s => kitCat(s) === c && (!wf || (s.where || '').toLowerCase() === wf)).sort((a, b) => (kitLow(b) - kitLow(a)) || (stockStat(a)[1] - stockStat(b)[1]) || a.name.localeCompare(b.name, 'pl'));
+    const l = st.filter(s => kitCat(s) === c && fOk(s) && (!wf || (s.where || '').toLowerCase() === wf)).sort((a, b) => (kitLow(b) - kitLow(a)) || (stockStat(a)[1] - stockStat(b)[1]) || a.name.localeCompare(b.name, 'pl'));
     if (!l.length) return;
     if (c === 'Leki') l.sort((a, b) => ((KIT_GRP.indexOf(a.grp || 'Inne') + 99) % 99) - ((KIT_GRP.indexOf(b.grp || 'Inne') + 99) % 99) || a.name.localeCompare(b.name, 'pl'));
     let lastG = null;
     h += `<div class="card"><h2>${ic} ${c} <span class="mut" style="font-weight:500">(${l.length})</span></h2><div class="list">${l.map(s => {
-      const gh = c === 'Leki' && l.some(x => x.grp) && (s.grp || 'Inne') !== lastG ? `<div class="grp" style="margin-top:8px">${esc(lastG = s.grp || 'Inne')}</div>` : '';
+      const gh = c === 'Leki' && l.some(x => x.grp) && (s.grp || 'Inne') !== lastG ? `<div class="grp kg" style="margin-top:8px">${esc(lastG = s.grp || 'Inne')}</div>` : '';
       const cnt = s.n !== '' && s.n != null;
       const info = s.use || s.adult || s.child || s.avoid;
-      return gh + `<div class="it"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}${s.use ? `<div style="font-size:13px;margin-top:2px">${esc(s.use)}</div>` : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), (!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))}</div></div>
+      return gh + `<div class="it" data-s="${esc([s.name, s.grp, s.use, s.note, s.where].join(' ').toLowerCase())}"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), (!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))}</div></div>
       ${cnt ? `<button class="b sm" onclick="kitAdj('${s.id}',-1)">−</button><b style="min-width:44px;text-align:center">${esc(fmtN(s.n))} <span class="mut" style="font-size:11px">${esc(s.unit || '')}</span></b><button class="b sm" onclick="kitAdj('${s.id}',1)">＋</button>` : ''}<button class="b sm" title="Na zakupy" onclick="toShop('${s.id}')">🛒</button></div>`;
     }).join('')}</div></div>`;
   });
+  if (kitQ) setTimeout(kitSearch, 0);
   return h;
 };
 PAGES.stock.r = pStock;
+let kitQ = '', kitF = '';
+// wyszukiwanie bez przerysowania strony (klawiatura zostaje otwarta)
+function kitSearch() {
+  const q = kNorm(kitQ);
+  $$('#main .card .list').forEach(L => {
+    let vis = 0, g = null, gv = 0;
+    [...L.children].forEach(el => {
+      if (el.classList.contains('kg')) { if (g) g.style.display = gv ? '' : 'none'; g = el; gv = 0; return; }
+      const ok = !q || kNorm(el.dataset.s || el.textContent).includes(q) || q.split(' ').every(w => kNorm(el.dataset.s || '').includes(w));
+      el.style.display = ok ? '' : 'none'; if (ok) { vis++; gv++; }
+    });
+    if (g) g.style.display = gv ? '' : 'none';
+    L.closest('.card').style.display = vis ? '' : 'none';
+  });
+}
 
 // ---------- skaner etykiet (Tesseract, działa bez internetu) ----------
 let OCRW = null;

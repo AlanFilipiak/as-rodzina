@@ -357,7 +357,15 @@ function doseDlg(o) {
   const d = ex ? Object.assign({}, ex) : Object.assign({ child: o.child || ks[0].id, med: o.med || '', amt: o.amt ?? '', unit: o.unit || '', dt: nowLocal(), why: o.why || '' }, {});
   const dSyms = d.syms || (d.why ? String(d.why).split(/\s*,\s*/).filter(Boolean) : []), tRec = ex ? live('symptoms').find(x => x.dose === ex.id) : null, dTemp = tRec ? tRec.temp : '';
   const ms = medsAll(); let g = '';
-  const medOpts = '<option value="">— wybierz lek —</option>' + ms.map(m => { const s = (m.g !== g ? (g ? '</optgroup>' : '') + `<optgroup label="${esc(m.g)}">` : '') + `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`; g = m.g; return s; }).join('') + '</optgroup>' + (() => { const have = new Set(ms.map(m => m.n.toLowerCase())), k = live('stock').filter(x => (x.cat || '') === 'Leki' && !have.has(x.name.toLowerCase()) && ['tabl.', 'kaps.', 'saszetki', 'czopki', 'ml'].includes(x.unit)).map(x => x.name).sort((a, b) => a.localeCompare(b, 'pl')); return k.length ? '<optgroup label="🧰 Z apteczki">' + k.map(n => `<option value="${esc(n)}"${n === d.med ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</optgroup>' : ''; })() + '<option value="__new">＋ Inny lek…</option>';
+  // najpierw leki z apteczki (wg grup, alfabetycznie), potem reszta bazy leków
+  const kitL = live('stock').filter(x => (x.cat || '') === 'Leki' && x.qty !== 'brak' && !(x.n === 0)), kitN = new Set(kitL.map(x => x.name.toLowerCase()));
+  const GO = typeof KIT_GRP !== 'undefined' ? KIT_GRP : [], gi = g => { const k = GO.indexOf(g || 'Inne'); return k < 0 ? 99 : k; };
+  kitL.sort((a, b) => gi(a.grp) - gi(b.grp) || a.name.localeCompare(b.name, 'pl'));
+  let kg = null, kitO = '';
+  kitL.forEach(x => { const gr = x.grp || 'Inne'; if (gr !== kg) { kitO += (kg !== null ? '</optgroup>' : '') + `<optgroup label="🧰 ${esc(gr)}">`; kg = gr; } const ex = typeof stockStat === 'function' && stockStat(x)[1] < 0 && !x.expOk; kitO += `<option value="${esc(x.name)}"${x.name === d.med ? ' selected' : ''}>${esc(x.name)}${ex ? ' ❗' : ''}${x.where ? ' · ' + esc(x.where.replace('Szuflada ', 'Sz. ')) : ''}</option>`; });
+  if (kg !== null) kitO += '</optgroup>';
+  const rest = ms.filter(m => !kitN.has(m.n.toLowerCase())).sort((a, b) => a.n.localeCompare(b.n, 'pl'));
+  const medOpts = '<option value="">— wybierz lek —</option>' + kitO + (rest.length ? '<optgroup label="📚 Baza leków (spoza apteczki)">' + rest.map(m => `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`).join('') + '</optgroup>' : '') + '<option value="__new">＋ Inny lek…</option>';
   sheet(`<h2>${ex ? 'Podanie leku' : '💊 Podaj lek'}</h2>
   <label>Kto<select id="d_child">${opt(ks.map(k => [k.id, k.name]), d.child)}</select></label>
   <label>Lek<select id="d_med">${medOpts}</select></label><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
