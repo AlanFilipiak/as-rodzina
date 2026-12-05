@@ -1,5 +1,5 @@
 // AS Rodzina – praca offline. Zmień numer przy każdej aktualizacji plików.
-const CACHE = 'as-rodzina-web-1.9.11';
+const CACHE = 'as-rodzina-web-1.9.12';
 const FILES = ['./', 'index.html', 'app.js', 'data.js', 'body.js', 'health.js', 'vitals.js', 'care.js', 'kit.js', 'ui.js', 'sections.js', 'updates.js', 'fonts/plus-jakarta-sans-latin-400-normal.woff2', 'fonts/plus-jakarta-sans-latin-700-normal.woff2', 'fonts/plus-jakarta-sans-latin-800-normal.woff2', 'manifest.webmanifest', 'icon.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });

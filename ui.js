@@ -195,15 +195,53 @@ vKids = function () {
 // ---------- Opieka: leki osoby ----------
 const vMeds2 = vMeds;
 TABS.meds.title = 'Opieka';
+const CARE_P = [['1', '24 h', 1], ['7', 'Tydzień', 7], ['30', 'Miesiąc', 30], ['365', 'Rok', 365]];
+const careP = v => { ST.set('careP', v); render(); };
+// dawki pogrupowane per lek: ile razy i ile łącznie (wg jednostek)
+function doseSum(ds) {
+  const M = {};
+  ds.forEach(d => { const k = d.med || '?'; const m = M[k] || (M[k] = { med: k, n: 0, u: {}, last: d.dt }); m.n++; if (+d.amt > 0) m.u[d.unit || ''] = (m.u[d.unit || ''] || 0) + +d.amt; if (d.dt > m.last) m.last = d.dt; });
+  return Object.values(M).sort((a, b) => b.n - a.n || a.med.localeCompare(b.med, 'pl'));
+}
+// kiedy można podać kolejną dawkę (per substancja, wg odstępu z bazy leków)
+function careNext(id) {
+  const now = Date.now(), seen = new Set(), R = [];
+  live('doses').filter(d => d.child === id && now - toDate(d.dt).getTime() < 864e5).sort((a, b) => b.dt.localeCompare(a.dt)).forEach(d => {
+    const sb = subOf(d); if (seen.has(sb)) return; seen.add(sb);
+    const nm = (d.med + ' ' + sb).toLowerCase();
+    // brak odstępu w bazie → minimalny odstęp z ulotek dla najczęstszych substancji
+    const gap = Math.max(0, ...medsAll().filter(x => String(x.s || x.n).toLowerCase() === sb).map(x => +x.gap || 0)) || (/ibuprofen|nurofen|ibufen|ibum|ibuprom|ibutrixen/.test(nm) ? 6 : /paracetamol|apap|panadol|codipar/.test(nm) ? 4 : 0);
+    const nx = gap ? toDate(d.dt).getTime() + gap * 36e5 : 0, left = nx - now;
+    R.push(`<div class="it"><span style="font-size:20px">${!nx ? '💊' : left > 0 ? '⏳' : '✅'}</span><div class="grow"><b>${esc(d.med)}</b><div class="mut">ostatnio ${esc(d.dt.slice(11, 16))} (${esc(fmtN(d.amt) + ' ' + (d.unit || ''))})${nx ? left > 0 ? ' · następna za ' + Math.floor(left / 36e5) + ' h ' + Math.round(left % 36e5 / 6e4) + ' min (' + msToLocal(nx).slice(11, 16) + ')' : ' · <b style="color:var(--pri)">można podać</b>' : ''}</div></div></div>`);
+  });
+  return R.join('');
+}
 TABS.meds.r = function () {
   const cur = curP(); if (!cur) return vMeds2();
-  const d24 = live('doses').filter(d => d.child === cur.id && Date.now() - toDate(d.dt).getTime() < 864e5).sort((a, b) => b.dt.localeCompare(a.dt));
-  const ct = careToday([cur]), cs = live('courses').filter(c => c.child === cur.id && courseActive(c));
-  let h = `<div class="sec"><div><h2>Opieka</h2><div class="mut">Profil: <b style="color:var(--tx)">${esc(cur.name)}</b></div></div><button class="b ink" onclick="doseDlg({child:'${cur.id}'})">💊 Podaj lek</button></div>`;
+  const id = cur.id, now = Date.now(), ep = activeEp(id), lt = lastTemp(id), ltOk = lt && now - toDate(lt.dt).getTime() < 24 * 36e5;
+  const ct = careToday([cur]), cs = live('courses').filter(c => c.child === id && courseActive(c));
+  const per = ST.get('careP', '1'), P = CARE_P.find(x => x[0] === per) || CARE_P[0];
+  const ds = live('doses').filter(d => d.child === id && now - toDate(d.dt).getTime() < P[2] * 864e5).sort((a, b) => b.dt.localeCompare(a.dt));
+  let h = `<div class="sec"><div><h2>Opieka</h2><div class="mut">Profil: <b style="color:var(--tx)">${esc(cur.name)}</b> ${esc(ageTxt(cur.birth))}</div></div></div>`;
+  // 1. główne akcje
+  h += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+    <button class="b pri" style="padding:14px 6px;flex-direction:column" onclick="doseDlg({child:'${id}'})"><span style="font-size:24px">💊</span><br>Podaj lek</button>
+    <button class="b" style="padding:14px 6px" onclick="addMeasureDlg('${id}')"><span style="font-size:24px">🌡</span><br>Pomiar</button>
+    <button class="b" style="padding:14px 6px${ep ? ';border:2px solid var(--bad)' : ''}" onclick="epEdit(${ep ? `'${ep.id}'` : `null,'${id}'`})"><span style="font-size:24px">🤒</span><br>${ep ? 'Choroba trwa' : 'Choroba'}</button></div>`;
+  // 2. teraz
+  const nxt = careNext(id);
+  if (ep || nxt || ltOk) h += `<div class="card"><h2>Teraz</h2><div class="list">${ep ? `<div class="it" onclick="epEdit('${ep.id}')"><span style="font-size:20px">🤒</span><div class="grow"><b>${esc(ep.name)}</b><div class="mut">od ${esc(fmtD(ep.start))} · ${epDays(ep)} dzień · stuknij, aby zakończyć</div></div></div>` : ''}${ltOk ? `<div class="it" onclick="openP({t:'flow',id:'${id}'})"><span style="font-size:20px">🌡</span><div class="grow"><b style="color:${+lt.temp >= 38 ? 'var(--bad)' : 'inherit'}">${esc(fmtN(lt.temp))} °C</b><div class="mut">${esc(fmtDT(lt.dt))}</div></div></div>` : ''}${nxt}</div></div>`;
   if (ct.length) h += `<div class="card"><h2>Dziś według planu</h2><div class="list">${ct.map(x => `<div class="it ${x.done ? 'done' : ''}"><button class="ck rnd ${x.done ? 'on' : ''}" onclick="slotTog('${x.c.id}','${x.k}')">${x.done ? '✓' : ''}</button><div class="grow nm"><b>${esc(x.k.slice(11))}</b> ${esc(x.c.med)} ${esc(fmtN(x.c.amt) + ' ' + x.c.unit)}</div></div>`).join('')}</div></div>`;
-  h += `<div class="card"><div class="row"><h2 style="flex:1">Ostatnie 24 h</h2><button class="b sm" onclick="openP({t:'flow',id:'${cur.id}'})">📈 Przebieg</button></div><div class="list">${d24.map(d => doseRow(d)).join('') || '<div class="mut">Nic nie podano.</div>'}</div></div>`;
-  if (cs.length) h += `<div class="card"><h2>Kursy leków</h2><div class="list">${cs.map(c => `<div class="it" onclick="openP({t:'course',id:'${c.id}'})"><span style="font-size:22px">📆</span><div class="grow"><b>${esc(c.med)}</b><div class="mut">${slots(c).filter(x => isDone(c, x)).length}/${slots(c).length} dawek</div></div></div>`).join('')}</div></div>`;
-  h += `<div class="grid2"><button class="b" onclick="courseDlg(null,'${cur.id}')">📆 Nowy kurs</button><button class="b" onclick="openP({t:'stock'})">🧰 Apteczka</button><button class="b" onclick="vacEdit(null,'${cur.id}')">💉 Szczepienie</button><button class="b" onclick="openP({t:'medbase'})">📚 Baza leków</button></div>`;
+  // 3. okres: 24 h / tydzień / miesiąc / rok + podsumowanie
+  const sm = doseSum(ds);
+  h += `<div class="card"><div class="chips" style="margin:0 0 10px">${CARE_P.map(x => `<button class="chip${x[0] === P[0] ? ' on' : ''}" onclick="careP('${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <div class="mut" style="margin-bottom:6px">${ds.length ? `Podano ${ds.length} ${plural(ds.length, 'dawkę', 'dawki', 'dawek')} · ${sm.length} ${plural(sm.length, 'lek', 'leki', 'leków')}` : 'Nic nie podano w tym okresie.'}</div>
+    ${sm.length ? `<div class="list">${sm.map(m => `<div class="it"><b style="min-width:34px;font-size:18px;color:var(--pri)">${m.n}×</b><div class="grow"><b>${esc(m.med)}</b><div class="mut">razem ${esc(Object.entries(m.u).map(([u, v]) => fmtN(Math.round(v * 100) / 100) + ' ' + u).join(' + ') || '—')} · ostatnio ${esc(fmtD(m.last.slice(0, 10)))} ${esc(m.last.slice(11, 16))}</div></div></div>`).join('')}</div>` : ''}
+    ${P[0] === '1' && ds.length ? `<h3 style="margin-top:12px">Po kolei</h3><div class="list">${ds.map(d => doseRow(d)).join('')}</div>` : ''}
+    <div class="btns" style="margin-top:10px"><button class="b sm" onclick="doseF='${id}';openP({t:'doses'})">📜 Wszystkie podania</button><button class="b sm" onclick="openP({t:'flow',id:'${id}'})">📈 Przebieg</button></div></div>`;
+  if (cs.length) h += `<div class="card"><h2>Plany leczenia</h2><div class="list">${cs.map(c => `<div class="it" onclick="openP({t:'course',id:'${c.id}'})"><span style="font-size:22px">📅</span><div class="grow"><b>${esc(c.med)}</b><div class="mut">${slots(c).filter(x => isDone(c, x)).length}/${slots(c).length} dawek</div></div></div>`).join('')}</div></div>`;
+  // 4. reszta
+  h += `<div class="grid2"><button class="b" onclick="courseDlg(null,'${id}')">📅 Plan leczenia<br><small class="mut">np. antybiotyk 2×/dzień</small></button><button class="b" onclick="openP({t:'stock'})">🧰 Apteczka</button><button class="b" onclick="openP({t:'vacc'})">💉 Szczepienia</button><button class="b" onclick="openP({t:'medbase'})">📚 Baza leków</button></div>`;
   return h;
 };
 

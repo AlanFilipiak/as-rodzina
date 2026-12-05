@@ -368,7 +368,7 @@ function doseDlg(o) {
   const medOpts = '<option value="">— wybierz lek —</option>' + kitO + (rest.length ? '<optgroup label="📚 Baza leków (spoza apteczki)">' + rest.map(m => `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`).join('') + '</optgroup>' : '') + '<option value="__new">＋ Inny lek…</option>';
   sheet(`<h2>${ex ? 'Podanie leku' : '💊 Podaj lek'}</h2>
   <label>Kto<select id="d_child">${opt(ks.map(k => [k.id, k.name]), d.child)}</select></label>
-  <label>Lek<select id="d_med">${medOpts}</select></label><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
+  <label>Lek<input id="d_q" type="search" placeholder="🔍 Szukaj leku (np. apap, kaszel, nos)" style="margin-bottom:6px"><select id="d_med">${medOpts}</select></label><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
   <div class="grid2"><label>Dawka<input id="d_amt" inputmode="decimal" value="${esc(fmtN(d.amt))}" placeholder="np. 2,5"></label><label>Jednostka<select id="d_unit">${opt(UNITS, d.unit || 'ml')}</select></label></div>
   <label>Kiedy<input id="d_dt" type="datetime-local" value="${esc(d.dt)}"></label>
   <div class="lab">Objawy / powód (można kilka)</div><div class="chips" id="d_whyc" data-multi="1">${DOSE_SYMS.map(x => `<button type="button" class="chip${dSyms.includes(x) ? ' on' : ''}" data-v="${x}">${x}</button>`).join('')}</div>
@@ -388,6 +388,16 @@ function doseDlg(o) {
     upd();
   };
   $('#d_med').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); };
+  // wyszukiwarka nad listą: filtruje po nazwie i grupie, przy jednym wyniku od razu go wybiera
+  $('#d_q').oninput = () => {
+    const q = $('#d_q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'), t = document.createElement('select'); t.innerHTML = medOpts;
+    const norm = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+    let hits = 0, last = null;
+    if (q) t.querySelectorAll('optgroup').forEach(g => { const gl = norm(g.label); g.querySelectorAll('option').forEach(o => { if (q.split(' ').every(w => norm(o.textContent).includes(w) || gl.includes(w))) { hits++; last = o.value; } else o.remove(); }); if (!g.children.length) g.remove(); });
+    const prev = $('#d_med').value; $('#d_med').innerHTML = t.innerHTML;
+    if (q && hits === 1) { $('#d_med').value = last; $('#d_med').onchange(); }
+    else { $('#d_med').value = [...$('#d_med').options].some(o => o.value === prev) ? prev : ''; if (q && hits) $('#d_med').options[0].textContent = '— znaleziono: ' + hits + ' —'; }
+  };
   $('#d_child').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); };
   $('#d_new').oninput = upd; $('#d_dt').onchange = upd;
   $('#d_whyc').onclick = () => setTimeout(() => { $('#d_tempbox').style.display = $('#d_whyc .chip[data-v="gorączka"].on') ? 'block' : 'none'; }, 0);

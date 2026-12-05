@@ -37,6 +37,10 @@ function kitUseDose(d) {
   const m = kNorm(d.med), w = m.split(' ')[0];
   const c = live('stock').filter(s => s.n !== '' && s.n != null && +s.n > 0 && kUnitFam(s.unit) === fam && (() => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); })())
     .sort((a, b) => (stockStat(a)[1] < 0) - (stockStat(b)[1] < 0) || stockStat(a)[1] - stockStat(b)[1]);
+  if (!c.length && fam === 'ml' && amt > 0) {
+    const fr = live('stock').filter(s => (s.n === '' || s.n == null) && kitFrac(s.qty) != null && (() => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); })());
+    if (fr.length) { setTimeout(() => kitVolAsk(fr[0], amt), 700); return; }
+  }
   if (!c.length) {
     // leku nie ma w apteczce – zapytaj, czy dodać
     const any = live('stock').some(s => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); });
@@ -67,7 +71,7 @@ stockEdit = function (id, preset) {
   const s = id ? byId('stock', id) : Object.assign({ qty: '', n: '', unit: 'szt.', min: '', where: kitWhereF }, preset || {});
   if (!s.cat) s.cat = kitCat(s);
   form(id ? s.name : 'Do apteczki', [
-    { k: 'name', l: 'Co', req: 1, list: medsAll().map(m => m.n).concat(...Object.values(KIT)) },
+    { k: 'name', l: 'Co', req: 1, list: [...new Set(live('stock').map(x => x.name).concat(medsAll().map(m => m.n), ...Object.values(KIT)))] },
     { k: 'cat', l: 'Rodzaj', t: 'sel', o: KIT_CATS.map(c => [c[0], c[1] + ' ' + c[0]]) },
     { k: 'where', l: 'Gdzie leży', t: 'chips', single: 1, o: kitPlaces(), extra: '＋ inne miejsce (wpisz)' },
     { k: 'n', l: 'Ile sztuk / opakowań (puste = nie liczę)', t: 'number' }, { k: 'unit', l: 'Jednostka', t: 'sel', o: KIT_UNITS },
@@ -82,6 +86,16 @@ stockEdit = function (id, preset) {
     ['expOk'].forEach(k => { v[k] = v[k] ? 1 : 0; });
     const x = $('#f_where_x').value.trim(); if (x) v.where = x;
     ['n', 'min', 'qty'].forEach(k => { if (!kitShows(v.cat, k)) v[k] = ''; });
+    // nowy wpis, a taki lek już jest → dołóż do ilości zamiast dublować
+    const dup = !id && kitSame(v.name);
+    if (dup && confirm('„' + dup.name + '” już jest w apteczce' + (dup.where ? ' (' + dup.where + ')' : '') + '. Dołożyć do istniejącego zamiast dodawać drugi raz?')) {
+      const num = x => x !== '' && x != null && !isNaN(+x);
+      if (num(v.n) && (dup.unit || 'szt.') === (v.unit || 'szt.') && num(dup.n)) dup.n = +dup.n + +v.n; else if (num(v.n) && !num(dup.n)) { dup.n = +v.n; dup.unit = v.unit; dup.qty = ''; }
+      if (v.qty && !num(dup.n)) dup.qty = v.qty;
+      if (v.exp && (!dup.exp || v.exp < dup.exp)) dup.exp = v.exp;
+      KIT_MED_F.concat(['note']).forEach(k => { if (!dup[k] && v[k]) dup[k] = v[k]; });
+      put('stock', dup); toast('Dołożono do: ' + dup.name); return;
+    }
     const r = put('stock', Object.assign(s, v)); if (kitLow(r) && confirm('„' + r.name + '” się kończy. Dodać do listy zakupów (Apteka)?')) toShop(r.id);
   }, id ? { del: () => del('stock', id), delMsg: 'Usunąć z apteczki?' } : {});
   const box = k => $('#f_' + k).closest('label');
@@ -92,11 +106,36 @@ stockEdit = function (id, preset) {
     box('min').firstChild.textContent = 'Przypomnij o zakupie, gdy zostanie (' + ($('#f_unit').value || 'szt.') + ')';
   };
   $('#f_cat').onchange = upd; $('#f_unit').onchange = upd;
-  $('#f_name').addEventListener('change', () => { if (id) return; const n = $('#f_name').value; const c = medBy(n) ? 'Leki' : Object.keys(KIT).find(k => KIT[k].includes(n)); if (c) { $('#f_cat').value = c; upd(); } });
+  $('#f_name').addEventListener('change', () => {
+    if (id) return; const o = kitSame($('#f_name').value);
+    if (o) { // znany lek – zaciągnij dawkowanie i opis
+      ['cat', 'unit', 'grp', 'rx', 'use', 'adult', 'child', 'kg', 'avoid'].forEach(k => { const e = $('#f_' + k); if (e && !e.value && o[k]) e.value = o[k]; });
+      if (o.cat) $('#f_cat').value = o.cat; upd(); toast('Znany lek – uzupełniono opis i dawkowanie'); return;
+    }
+  });
+  $('#f_name').addEventListener('change', () => { if (id || kitSame($('#f_name').value)) return; const n = $('#f_name').value; const c = medBy(n) ? 'Leki' : Object.keys(KIT).find(k => KIT[k].includes(n)); if (c) { $('#f_cat').value = c; upd(); } });
   $('#f_where').addEventListener('click', e => { if (e.target.closest('.chip')) $('#f_where_x').value = ''; });
   $('#f_where_x').oninput = () => { if ($('#f_where_x').value) $$('#f_where .chip').forEach(c => c.classList.remove('on')); };
   upd();
 };
+const kitSame = n => { const k = kNorm(n); return k ? live('stock').find(x => kNorm(x.name) === k) : null; };
+// syrop zapisany jako „połowa”, „3/4”… → przelicz na ml przy pierwszym podaniu
+function kitFrac(q) {
+  q = String(q || '').toLowerCase().trim(); let m;
+  if ((m = q.match(/^(\d+)\s*\/\s*(\d+)/))) return +m[1] / +m[2];
+  const T = { 'pełne': 1, 'pełny': 1, 'całe': 1, 'cała': 1, 'prawie pełne': .9, 'większość': .8, 'połowa': .5, 'pół': .5, 'mało': .15, 'prawie puste': .1, 'resztka': .1, 'końcówka': .1, 'brak': 0, 'puste': 0 };
+  return T[q] != null ? T[q] : null;
+}
+function kitVolAsk(s, amt) {
+  const f = kitFrac(s.qty), g = (s.name.match(/(?:^|[^\/\d])(\d{2,3})\s*ml\b/) || [])[1] || '';
+  sheet(`<h2>🧴 ${esc(s.name)}</h2><p class="mut">Stan zapisany jako „${esc(s.qty)}”. Ile ml ma <b>pełne</b> opakowanie? Raz to przeliczę i potem dawki będą się odliczać w ml.</p>
+  <input id="vv" type="number" inputmode="decimal" placeholder="np. 100" value="${esc(g)}"><div class="btns" style="margin-top:12px"><button class="b" onclick="closeSheet()">Pomiń</button><span style="flex:1"></span><button class="b pri" id="vvOk">Przelicz</button></div>`);
+  $('#vvOk').onclick = () => {
+    const v = +$('#vv').value.replace(',', '.'); if (!(v > 0)) return;
+    s.vol = v; s.n = Math.max(0, Math.round(v * f - amt)); s.unit = 'ml'; s.qty = ''; put('stock', s); closeSheet(); render();
+    toast(s.name + ': zostało ok. ' + s.n + ' ml');
+  };
+}
 function kitAdj(id, d) {
   const s = byId('stock', id), n = Math.max(0, (+s.n || 0) + d); s.n = n; put('stock', s);
   if (d < 0 && kitLow(s)) toast('Kończy się: ' + s.name + ' – 🛒 doda do zakupów');
