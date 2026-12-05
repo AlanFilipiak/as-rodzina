@@ -62,7 +62,7 @@ function kitPreset() {
 pStock = function () {
   const st = live('stock'), low = st.filter(kitLow), exp = st.filter(s => stockStat(s)[1] < 30);
   let h = `<div class="card hero-s"><div class="row"><div class="grow"><b style="font-size:18px">Apteczka domowa</b><div class="mut">${st.length} ${plural(st.length, 'pozycja', 'pozycje', 'pozycji')} · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div></div>
-  <div class="btns"><button class="b pri" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
+  <div class="btns"><button class="b pri" onclick="openP({t:'inv'})">📸 Szybki spis</button><button class="b" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
   const pl = kitPlaces(), wf = kitWhereF.toLowerCase();
   h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '🗄 ' + p + ' (' + st.filter(s => (s.where || '').toLowerCase() === p.toLowerCase()).length + ')'])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
   if (!st.filter(s => !wf || (s.where || '').toLowerCase() === wf).length) h += `<div class="card empty">${wf ? 'Pusto w: ' + esc(kitWhereF) + '.' : 'Apteczka jest pusta.'}<br>Zrób zdjęcie opakowania leku – „📷 Skanuj lek” odczyta nazwę i datę ważności.</div>`;
@@ -231,3 +231,90 @@ function kitExport() {
 const pMedBase2 = pMedBase;
 pMedBase = function () { return pMedBase2().replace('<button class="b pri" onclick="medEdit()">＋ Własny lek</button>', '<button class="b pri" onclick="medEdit()">＋ Własny lek</button><button class="b" onclick="scanLabel()">📷 Skanuj etykietę</button>'); };
 PAGES.medbase.r = pMedBase;
+
+// ---------- szybki spis: zdjęcie + dyktowany opis → PDF / import gotowej listy ----------
+let INV = null;
+const invLoad = () => { if (INV) return INV; try { INV = JSON.parse((N ? N.load('inv') : localStorage.getItem('rd_inv')) || '[]') || []; } catch (e) { INV = []; } return INV; };
+const invSave = () => { try { const v = JSON.stringify(INV); if (N) N.save('inv', v); else localStorage.setItem('rd_inv', v); } catch (e) { toast('Brak miejsca w pamięci telefonu'); } };
+let speechCb = null;
+window.speechRes = t => { const cb = speechCb; speechCb = null; if (cb) cb(t); };
+function dictate(el) {
+  const add = t => { if (t) { el.value = (el.value ? el.value.trim() + ' ' : '') + t; el.dispatchEvent(new Event('input')); } };
+  if (N && N.speech) { speechCb = t => { if (t === null) toast('Brak rozpoznawania mowy – użyj 🎤 na klawiaturze'); else add(t); }; N.speech('Nazwa, ilość, data ważności'); return; }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R) { el.focus(); toast('Naciśnij 🎤 na klawiaturze'); return; }
+  const r = new R(); r.lang = 'pl-PL'; r.interimResults = false; r.onresult = e => add(e.results[0][0].transcript); r.onerror = () => { el.focus(); toast('Naciśnij 🎤 na klawiaturze'); }; r.start(); toast('Mów…');
+}
+let invDrawer = '';
+function invPage() {
+  const L = invLoad(), pl = kitPlaces(); if (!invDrawer) invDrawer = S.lastDrawer || pl[0];
+  let h = `<div class="card hero-s"><b style="font-size:18px">📸 Szybki spis apteczki</b><div class="mut">Wybierz szufladę → zdjęcie → podyktuj „nazwa, ilość, data”. Na koniec zrób PDF i wyślij go do Claude – dostaniesz gotową listę do wczytania.</div>
+  <div class="chips" style="margin:10px 0">${pl.map(p => `<span class="chip ${p === invDrawer ? 'on' : ''}" onclick="invDrawer=${esc(JSON.stringify(p))};render()">${esc(p)} (${L.filter(x => x.where === p).length})</span>`).join('')}</div>
+  <div class="btns"><button class="b pri" style="font-size:17px;padding:14px 20px" onclick="invShot()">📷 Zdjęcie → ${esc(invDrawer)}</button></div>
+  <div class="btns">${L.length ? `<button class="b" onclick="invPdf()">📄 PDF (${L.length})</button>` : ''}<button class="b" onclick="invImport()">📥 Wczytaj gotową listę</button>${L.length ? `<button class="b" onclick="invClear()">🗑 Wyczyść spis</button>` : ''}</div></div>`;
+  pl.concat(L.some(x => !pl.includes(x.where)) ? [''] : []).forEach(p => {
+    const l = L.filter(x => p ? x.where === p : !pl.includes(x.where)); if (!l.length) return;
+    h += `<div class="card"><h2>🗄 ${esc(p || 'Inne')} (${l.length})</h2><div class="list">${l.map(x => `<div class="it" onclick="invEdit('${x.id}')"><img src="${x.th}" style="width:56px;height:56px;object-fit:cover;border-radius:10px" alt=""><div class="grow">${x.txt ? esc(x.txt) : '<span class="mut">bez opisu</span>'}</div></div>`).join('')}</div></div>`;
+  });
+  return h;
+}
+PAGES.inv = { r: invPage, title: () => 'Szybki spis' };
+async function invShot() {
+  const fs = await pickFiles('image/*', false); if (!fs.length) return;
+  let im; try { im = await imgPrep(fs[0]); } catch (e) { toast('Nie udało się wczytać zdjęcia'); return; }
+  const c = document.createElement('canvas'), i = new Image(); await new Promise(r => { i.onload = r; i.src = im.full; });
+  const k = Math.min(1, 900 / Math.max(i.width, i.height)); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+  const x = { id: uid(), where: invDrawer, txt: '', th: im.th, t: Date.now() };
+  blobSet('inv' + x.id, c.toDataURL('image/jpeg', 0.7)); invLoad().push(x); invSave(); S.lastDrawer = invDrawer; saveAll();
+  invEdit(x.id, true);
+}
+function invEdit(id, fresh) {
+  const x = invLoad().find(y => y.id === id); if (!x) return;
+  sheet(`<h2>${esc(x.where)}</h2><img src="${blobGet('inv' + x.id) || x.th}" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px" alt="">
+  <div class="row" style="margin-top:10px;gap:8px"><textarea id="iv" rows="3" class="grow" placeholder="np. Apap dla dzieci, 2 opakowania, ważny do 05.2027">${esc(x.txt)}</textarea><button class="b pri" id="ivMic" style="font-size:24px;padding:12px 16px">🎤</button></div>
+  <div class="btns" style="margin-top:12px"><button class="b" id="ivDel">🗑</button><span style="flex:1"></span><button class="b" id="ivOk">Zapisz</button><button class="b pri" id="ivNext">Zapisz i następne 📷</button></div>`);
+  const sv = () => { x.txt = $('#iv').value.trim(); invSave(); };
+  $('#ivMic').onclick = () => dictate($('#iv'));
+  $('#ivOk').onclick = () => { sv(); closeSheet(); render(); };
+  $('#ivNext').onclick = () => { sv(); closeSheet(); render(); invShot(); };
+  $('#ivDel').onclick = () => { INV = invLoad().filter(y => y.id !== id); blobDel('inv' + id); invSave(); closeSheet(); render(); };
+  if (fresh) setTimeout(() => dictate($('#iv')), 300);
+}
+function invPdf() {
+  const L = invLoad(), pl = kitPlaces(); let h = '', n = 0;
+  pl.concat(['']).forEach(p => {
+    const l = L.filter(x => p ? x.where === p : !pl.includes(x.where)); if (!l.length) return;
+    h += `<h3>🗄 ${esc(p || 'Inne')} (${l.length})</h3><div class="g">` + l.map(x => `<div class="c"><img src="${blobGet('inv' + x.id) || x.th}"><div><b>#${++n} · ${esc(x.where || '')}</b><br>${esc(x.txt || '(bez opisu)')}</div></div>`).join('') + '</div>';
+  });
+  printHtml(`<!doctype html><meta charset="utf-8"><style>${PRINT_CSS}.g{display:flex;flex-wrap:wrap;gap:8px}.c{width:calc(50% - 6px);border:1px solid #ccc;border-radius:6px;padding:6px;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid}.c img{width:100%;max-height:300px;object-fit:contain}h3{break-before:auto}</style><h2>Spis apteczki – ${esc(fmtD(today()))}</h2>${h}`, 'Spis apteczki');
+}
+function invClear() {
+  if (!confirm('Usunąć wszystkie zdjęcia ze spisu? (Apteczka zostaje bez zmian)')) return;
+  invLoad().forEach(x => blobDel('inv' + x.id)); INV = []; invSave(); render();
+}
+// format: "Szuflada 1:" potem linie "Nazwa; ilość; data; kategoria" (ilość/data/kategoria opcjonalne)
+function invParseDate(d) {
+  d = (d || '').trim(); let m;
+  if ((m = d.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/))) return m[3] ? d : m[1] + '-' + m[2] + '-' + String(new Date(+m[1], +m[2], 0).getDate()).padStart(2, '0');
+  if ((m = d.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/))) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  if ((m = d.match(/^(\d{1,2})[./](\d{4})$/))) return m[2] + '-' + m[1].padStart(2, '0') + '-' + String(new Date(+m[2], +m[1], 0).getDate()).padStart(2, '0');
+  return '';
+}
+function invImport() {
+  sheet(`<h2>📥 Wczytaj gotową listę</h2><p class="mut">Wklej listę od Claude. Format: linia „Szuflada 1:”, potem „Nazwa; ilość; jednostka; data; kategoria”.</p><textarea id="ii" rows="14" placeholder="Szuflada 1:&#10;Apap dla dzieci; 2; op.; 2027-05; Leki&#10;Sól fizjologiczna (ampułki); 30; szt.; ; Płyny i środki"></textarea>
+  <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="iiRep" checked> Zastąp całą obecną apteczkę (usuwa stare i puste pozycje)</label>
+  <div class="btns"><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="iiOk">Wczytaj</button></div>`);
+  $('#iiOk').onclick = () => {
+    let where = '', cnt = 0; const R = [];
+    $('#ii').value.split('\n').map(l => l.replace(/^[-•*\s]+/, '').trim()).filter(Boolean).forEach(l => {
+      if (/:$/.test(l) && !l.includes(';')) { where = l.slice(0, -1).trim(); return; }
+      const [name, n, unit, exp, cat] = l.split(';').map(x => (x || '').trim()); if (!name) return;
+      R.push({ name, where, n: n === '' || n == null || isNaN(+n.replace(',', '.')) ? 1 : +n.replace(',', '.'), unit: unit || 'szt.', exp: invParseDate(exp), cat: KIT_CATS.some(k => k[0] === cat) ? cat : '', min: 0, qty: '' });
+    });
+    if (!R.length) { toast('Nie znalazłem żadnych pozycji'); return; }
+    if (!confirm(($('#iiRep').checked ? 'Zastąpić apteczkę ' : 'Dodać ') + R.length + ' pozycji?')) return;
+    if ($('#iiRep').checked) live('stock').forEach(s => del('stock', s.id));
+    R.forEach(r => { if (!r.cat) delete r.cat; put('stock', r); cnt++; });
+    closeSheet(); render(); toast('Wczytano: ' + cnt + ' – wróć do apteczki');
+  };
+}
