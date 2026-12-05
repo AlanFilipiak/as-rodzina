@@ -62,7 +62,7 @@ function kitPreset() {
 pStock = function () {
   const st = live('stock'), low = st.filter(kitLow), exp = st.filter(s => stockStat(s)[1] < 30);
   let h = `<div class="card hero-s"><div class="row"><div class="grow"><b style="font-size:18px">Apteczka domowa</b><div class="mut">${st.length} ${plural(st.length, 'pozycja', 'pozycje', 'pozycji')} · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div></div>
-  <div class="btns"><button class="b pri" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
+  <div class="btns"><button class="b pri" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
   const pl = kitPlaces(), wf = kitWhereF.toLowerCase();
   h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '🗄 ' + p + ' (' + st.filter(s => (s.where || '').toLowerCase() === p.toLowerCase()).length + ')'])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
   if (!st.filter(s => !wf || (s.where || '').toLowerCase() === wf).length) h += `<div class="card empty">${wf ? 'Pusto w: ' + esc(kitWhereF) + '.' : 'Apteczka jest pusta.'}<br>Zrób zdjęcie opakowania leku – „📷 Skanuj lek” odczyta nazwę i datę ważności.</div>`;
@@ -170,6 +170,63 @@ async function scanMed() {
     closeSheet(); kitWhereF = S.lastDrawer; render(); toast('Dodano: ' + name + ' → ' + S.lastDrawer);
   };
 }
+// ---------- lista wzorcowa: co powinno być w apteczce i czego brakuje ----------
+const kitRefDefault = () => Object.keys(KIT).flatMap(c => KIT[c].map(n => ({ c, n })));
+const kitRef = () => { const f = fam(); return Array.isArray(f.kitRef) && f.kitRef.length ? f.kitRef : kitRefDefault(); };
+const kNorm = x => String(x || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-ząćęłńóśźż0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function kitHave(n) { const r = kNorm(n), w = r.split(' ')[0]; return live('stock').filter(s => { const k = kNorm(s.name); return k === r || k.includes(r) || r.includes(k) || (w.length > 4 && k.split(' ')[0] === w); }); }
+function kitRefPage() {
+  const ref = kitRef(), miss = ref.filter(x => !kitHave(x.n).length);
+  let h = `<div class="card"><div class="row"><div class="grow"><b style="font-size:18px">Czego brakuje</b><div class="mut">Brakuje ${miss.length} z ${ref.length} pozycji listy wzorcowej</div></div><b style="font-size:24px;color:${miss.length ? 'var(--bad)' : 'var(--pri)'}">${ref.length ? Math.round((ref.length - miss.length) / ref.length * 100) : 100}%</b></div>
+  <div class="pbar"><i style="width:${ref.length ? (ref.length - miss.length) / ref.length * 100 : 100}%"></i></div>
+  <div class="btns">${miss.length ? `<button class="b pri" onclick="kitMissShop()">🛒 Braki na zakupy (${miss.length})</button>` : ''}<button class="b" onclick="kitRefEdit()">✏️ Wczytaj / edytuj listę</button></div></div>`;
+  const cats = []; ref.forEach(x => { if (!cats.includes(x.c)) cats.push(x.c); });
+  cats.forEach(c => {
+    h += `<div class="card"><h2>${esc(c)}</h2><div class="list">${ref.filter(x => x.c === c).map(x => { const hv = kitHave(x.n); return `<div class="it ${hv.length ? '' : ''}"><span style="font-size:18px">${hv.length ? '✅' : '❌'}</span><div class="grow"><b>${esc(x.n)}</b>${hv.length ? `<div class="mut">${esc(hv.map(s => (s.where || 'bez miejsca') + (s.exp ? ', do ' + fmtD(s.exp) : '')).join(' · '))}</div>` : ''}</div>${hv.length ? '' : `<button class="b sm" onclick="stockEdit(null,{name:${esc(JSON.stringify(x.n))},cat:${esc(JSON.stringify(KIT_CATS.some(k => k[0] === x.c) ? x.c : 'Inne'))}})">＋</button><button class="b sm" onclick="kitRefShop(${esc(JSON.stringify(x.n))})">🛒</button>`}</div>`; }).join('')}</div></div>`;
+  });
+  return h;
+}
+function kitRefShop(n) { if (live('shop').some(x => !x.done && x.name.toLowerCase() === n.toLowerCase())) { toast('Już jest na liście zakupów'); return; } put('shop', { name: n, qty: '', shop: 'Apteka', cat: 'Apteka', done: 0 }); toast('Na zakupy: ' + n); }
+function kitMissShop() { const m = kitRef().filter(x => !kitHave(x.n).length); m.forEach(x => { if (!live('shop').some(y => !y.done && y.name.toLowerCase() === x.n.toLowerCase())) put('shop', { name: x.n, qty: '', shop: 'Apteka', cat: 'Apteka', done: 0 }); }); toast('Na zakupy: ' + m.length); }
+function kitRefEdit() {
+  const ref = kitRef(); let c = '', t = '';
+  ref.forEach(x => { if (x.c !== c) { c = x.c; t += (t ? '\n' : '') + c + ':\n'; } t += x.n + '\n'; });
+  sheet(`<h2>📋 Lista wzorcowa apteczki</h2><p class="mut">Jedna rzecz w linii. Linia zakończona dwukropkiem to kategoria (np. „Opatrunki:”). Możesz wkleić własną listę albo listę, którą przygotuję.</p><textarea id="kr" rows="16">${esc(t)}</textarea>
+  <div class="btns" style="margin-top:12px"><button class="b" id="krDef">Przywróć domyślną</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="krOk">Zapisz</button></div>`);
+  $('#krDef').onclick = () => { const f = fam(); f.kitRef = []; put('family', f); closeSheet(); render(); };
+  $('#krOk').onclick = () => {
+    let cat = 'Inne'; const L = [];
+    $('#kr').value.split('\n').map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean).forEach(l => { if (/:$/.test(l)) cat = l.slice(0, -1).trim(); else L.push({ c: cat, n: l }); });
+    if (!L.length) { toast('Lista jest pusta'); return; }
+    const f = fam(); f.kitRef = L; put('family', f); closeSheet(); render(); toast('Zapisano listę: ' + L.length + ' pozycji');
+  };
+}
+PAGES.kitref = { r: kitRefPage, title: () => 'Czego brakuje' };
+
+// ---------- eksport apteczki z podziałem na szuflady ----------
+function kitExportText(dates) {
+  const st = live('stock'), places = kitPlaces().concat(st.some(s => !s.where) ? [''] : []);
+  const L = ['Apteczka domowa – ' + fmtD(today())];
+  places.forEach(p => {
+    const l = st.filter(s => (s.where || '') === p).sort((a, b) => kitCat(a).localeCompare(kitCat(b)) || a.name.localeCompare(b.name, 'pl'));
+    if (!l.length) return;
+    L.push('', '🗄 ' + (p || 'Bez miejsca') + ' (' + l.length + ')');
+    l.forEach(s => L.push('- ' + s.name + (s.n !== '' && s.n != null ? ' – ' + fmtN(s.n) + ' ' + (s.unit || '') : s.qty ? ' – ' + s.qty : '') + (dates && s.exp ? ' – ważne do ' + fmtD(s.exp) + (stockStat(s)[1] < 0 ? ' (PRZETERMINOWANE)' : stockStat(s)[1] < 30 ? ' (kończy się)' : '') : '') + ' [' + kitCat(s) + ']'));
+  });
+  const miss = kitRef().filter(x => !kitHave(x.n).length);
+  if (miss.length) L.push('', '❌ Brakuje (wg listy wzorcowej):', ...miss.map(x => '- ' + x.n));
+  return L.join('\n');
+}
+function kitExport() {
+  sheet(`<h2>📤 Eksport apteczki</h2><label class="row" style="margin:6px 0 10px;color:var(--tx)"><input type="checkbox" id="ke" checked> Z datami ważności</label><textarea id="kt" rows="14" readonly></textarea>
+  <div class="btns" style="margin-top:12px"><button class="b" id="kc">📋 Kopiuj</button><button class="b" id="kp">🖨 Drukuj</button><span style="flex:1"></span><button class="b pri" id="ks">📤 Udostępnij</button></div>`);
+  const upd = () => { $('#kt').value = kitExportText($('#ke').checked); };
+  $('#ke').onchange = upd; upd();
+  $('#kc').onclick = () => { $('#kt').select(); try { document.execCommand('copy'); if (navigator.clipboard) navigator.clipboard.writeText($('#kt').value).catch(() => { }); } catch (e) { } toast('Skopiowano'); };
+  $('#ks').onclick = () => shareText('Apteczka', $('#kt').value);
+  $('#kp').onclick = () => printHtml(`<!doctype html><meta charset="utf-8"><style>${PRINT_CSS}</style><pre style="font:14px/1.5 system-ui;white-space:pre-wrap">${esc($('#kt').value)}</pre>`, 'Apteczka');
+}
+
 // przycisk skanera w bazie leków
 const pMedBase2 = pMedBase;
 pMedBase = function () { return pMedBase2().replace('<button class="b pri" onclick="medEdit()">＋ Własny lek</button>', '<button class="b pri" onclick="medEdit()">＋ Własny lek</button><button class="b" onclick="scanLabel()">📷 Skanuj etykietę</button>'); };
