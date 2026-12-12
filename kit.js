@@ -41,6 +41,12 @@ function kitUseDose(d) {
     const fr = live('stock').filter(s => (s.n === '' || s.n == null) && kitFrac(s.qty) != null && (() => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); })());
     if (fr.length) { setTimeout(() => kitVolAsk(fr[0], amt), 700); return; }
   }
+  // lek jest w apteczce, ale bez policzalnej ilości – zapytaj raz, ile zostało, potem odejmuje sam
+  if (!c.length && fam === 'p' && amt > 0) {
+    const pu = { 'tabl.': 'tabl.', 'kapsułka': 'kaps.', 'czopek': 'czopki', 'saszetka': 'saszetki' }[d.unit] || 'szt.';
+    const st = live('stock').find(s => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); });
+    if (st) { setTimeout(() => { const v = prompt('Apteczka: ile ' + pu + ' „' + st.name + '” zostało po tym podaniu?\n(wpisz raz – potem odejmę sam)', ''); const n = v == null ? NaN : +String(v).replace(',', '.'); if (n >= 0) { st.n = n; st.unit = pu; put('stock', st); toast('Apteczka: ' + st.name + ' – ' + fmtN(n) + ' ' + pu); } }, 700); return; }
+  }
   if (!c.length) {
     // leku nie ma w apteczce – zapytaj, czy dodać
     const any = live('stock').some(s => { const k = kNorm(s.name); return k === m || k.startsWith(m) || m.startsWith(k) || (w.length >= 4 && k.split(' ')[0] === w); });

@@ -368,7 +368,7 @@ function doseDlg(o) {
   const medOpts = '<option value="">— wybierz lek —</option>' + kitO + (rest.length ? '<optgroup label="📚 Baza leków (spoza apteczki)">' + rest.map(m => `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`).join('') + '</optgroup>' : '') + '<option value="__new">＋ Inny lek…</option>';
   sheet(`<h2>${ex ? 'Podanie leku' : '💊 Podaj lek'}</h2>
   <label>Kto<select id="d_child">${opt(ks.map(k => [k.id, k.name]), d.child)}</select></label>
-  <label>Lek<input id="d_q" type="search" placeholder="🔍 Szukaj leku (np. apap, kaszel, nos)" style="margin-bottom:6px"><select id="d_med">${medOpts}</select></label><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
+  <div class="lab">Lek</div><input id="d_q" type="search" placeholder="🔍 Szukaj leku (np. apap, ból, nos)" autocomplete="off"><select id="d_med" style="display:none">${medOpts}</select><div id="d_pick"></div><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
   <div class="grid2"><label>Dawka<input id="d_amt" inputmode="decimal" value="${esc(fmtN(d.amt))}" placeholder="np. 2,5"></label><label>Jednostka<select id="d_unit">${opt(UNITS, d.unit || 'ml')}</select></label></div>
   <label>Kiedy<input id="d_dt" type="datetime-local" value="${esc(d.dt)}"></label>
   <div class="lab">Objawy / powód (można kilka)</div><div class="chips" id="d_whyc" data-multi="1">${DOSE_SYMS.map(x => `<button type="button" class="chip${dSyms.includes(x) ? ' on' : ''}" data-v="${x}">${x}</button>`).join('')}</div>
@@ -388,16 +388,27 @@ function doseDlg(o) {
     upd();
   };
   $('#d_med').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); };
-  // wyszukiwarka nad listą: filtruje po nazwie i grupie, przy jednym wyniku od razu go wybiera
-  $('#d_q').oninput = () => {
-    const q = $('#d_q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'), t = document.createElement('select'); t.innerHTML = medOpts;
-    const norm = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
-    let hits = 0, last = null;
-    if (q) t.querySelectorAll('optgroup').forEach(g => { const gl = norm(g.label); g.querySelectorAll('option').forEach(o => { if (q.split(' ').every(w => norm(o.textContent).includes(w) || gl.includes(w))) { hits++; last = o.value; } else o.remove(); }); if (!g.children.length) g.remove(); });
-    const prev = $('#d_med').value; $('#d_med').innerHTML = t.innerHTML;
-    if (q && hits === 1) { $('#d_med').value = last; $('#d_med').onchange(); }
-    else { $('#d_med').value = [...$('#d_med').options].some(o => o.value === prev) ? prev : ''; if (q && hits) $('#d_med').options[0].textContent = '— znaleziono: ' + hits + ' —'; }
+  // drzewo leków: najpierw apteczka wg grup (zwinięte), baza spoza apteczki zwinięta na dole
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+  const kitG = {}; kitL.forEach(x => (kitG[x.grp || 'Inne'] = kitG[x.grp || 'Inne'] || []).push(x));
+  const restG = {}; rest.forEach(m => (restG[m.g || 'Inne'] = restG[m.g || 'Inne'] || []).push(m));
+  const row = (v, t, sub) => `<div class="mr${v === $('#d_med').value ? ' on' : ''}" data-v="${esc(v)}">${t}${sub ? ' <span class="mut">' + sub + '</span>' : ''}</div>`;
+  const tree = () => {
+    const q = norm($('#d_q').value.trim()), ws = q ? q.split(/\s+/) : [], ok = (n, g) => ws.every(w => norm(n).includes(w) || norm(g).includes(w));
+    let h = '', kh = 0;
+    Object.keys(kitG).forEach(g => { const L = kitG[g].filter(x => ok(x.name, g)); if (!L.length) return; kh += L.length;
+      h += `<details class="mt"${q ? ' open' : ''}><summary>🧰 ${esc(g)} <span class="mut">${L.length}</span></summary>${L.map(x => { const bad = typeof stockStat === 'function' && stockStat(x)[1] < 0 && !x.expOk; return row(x.name, esc(x.name) + (bad ? ' ❗' : ''), [x.n !== '' && x.n != null ? fmtN(x.n) + ' ' + (x.unit || '') : '', x.where ? esc(x.where.replace('Szuflada ', 'Sz. ')) : ''].filter(Boolean).join(' · ')); }).join('')}</details>`; });
+    let rh = '', rn = 0;
+    Object.keys(restG).sort((a, b) => a.localeCompare(b, 'pl')).forEach(g => { const L = restG[g].filter(m => ok(m.n, g)); if (!L.length) return; rn += L.length; rh += `<details class="mt sub"${q && !kh ? ' open' : ''}><summary>${esc(g)} <span class="mut">${L.length}</span></summary>${L.map(m => row(m.n, esc(m.n), m.conc ? esc(m.conc) : '')).join('')}</details>`; });
+    if (rn) h += `<details class="mt"${q && !kh ? ' open' : ''}><summary>📚 Spoza apteczki <span class="mut">${rn}</span></summary>${rh}</details>`;
+    if (q && !kh && !rn) h += '<div class="mut" style="padding:6px 4px">Brak w apteczce i bazie.</div>';
+    $('#d_pick').innerHTML = h + row('__new', '＋ Inny lek…');
   };
+  const showSel = () => { const v = $('#d_med').value; if (v && v !== '__new') { $('#d_pick').innerHTML = `<div class="mr on" style="display:flex;align-items:center"><span style="flex:1">✓ <b>${esc(v)}</b></span><button type="button" class="b sm" id="d_chg">zmień</button></div>`; $('#d_q').style.display = 'none'; $('#d_chg').onclick = () => { $('#d_q').style.display = ''; tree(); $('#d_q').focus(); }; } else { $('#d_q').style.display = ''; tree(); } };
+  $('#d_pick').onclick = e => { const r = e.target.closest('.mr[data-v]'); if (!r) return; $('#d_med').value = r.dataset.v; $('#d_q').value = ''; $('#d_med').onchange(); showSel(); if (r.dataset.v === '__new') $('#d_new').focus(); };
+  $('#d_q').oninput = tree;
+  if (!document.getElementById('mtcss')) document.head.insertAdjacentHTML('beforeend', `<style id="mtcss">#d_pick{max-height:46vh;overflow:auto;margin:4px 0 8px;border:1px solid var(--ln,#ddd);border-radius:12px}#d_pick:empty{display:none}.mt>summary{padding:7px 10px;font-weight:700;font-size:14px;cursor:pointer;list-style:none}.mt>summary::-webkit-details-marker{display:none}.mt>summary:before{content:'▸ ';opacity:.6}.mt[open]>summary:before{content:'▾ '}.mt.sub>summary{font-weight:600;padding-left:22px;font-size:13px}.mr{padding:6px 10px 6px 26px;font-size:14px;line-height:1.25;border-top:1px solid var(--ln,#eee);cursor:pointer}.mt.sub .mr{padding-left:38px}.mr.on{background:rgba(46,160,120,.15)}.mr .mut{font-size:12px}#d_q{margin-bottom:0}#d_whyc .chip{padding:5px 10px;font-size:13px}#d_whyc{gap:5px}</style>`);
+  showSel();
   $('#d_child').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); };
   $('#d_new').oninput = upd; $('#d_dt').onchange = upd;
   $('#d_whyc').onclick = () => setTimeout(() => { $('#d_tempbox').style.display = $('#d_whyc .chip[data-v="gorączka"].on') ? 'block' : 'none'; }, 0);
