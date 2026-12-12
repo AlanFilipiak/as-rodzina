@@ -731,6 +731,7 @@ function startTab() {
   const m = t.match(/^(flow|temp|dose):(.+)$/);
   if (m) { closeSheet(); if (m[1] === 'flow') { tab = 'kids'; pages = [{ t: 'flow', id: m[2] }]; render(); } else { go('kids'); if (m[1] === 'temp') tempDlg(m[2]); else doseDlg({ child: m[2] }); } }
   if (t === 'dash') { closeSheet(); go('dash'); }
+  if (t === 'mic') { closeSheet(); go('shop'); setTimeout(() => window.shopMic && shopMic(), 400); return; }
   if (t === 'shop' || t === 'add') { closeSheet(); go('shop'); if (t === 'add') setTimeout(() => $('#aName') && $('#aName').focus(), 200); }
 }
 window.App = {
