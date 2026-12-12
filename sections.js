@@ -82,6 +82,7 @@ TABS.dash.r = function () {
     contacts: [live('contacts').length + ' ' + plural(live('contacts').length, 'kontakt', 'kontakty', 'kontaktów')],
     vacc: ['kalendarz szczepień']
   };
+  if (window.dashSub) Object.assign(sub, dashSub());
   h += `<div class="secs" id="secs">${tilesOn().map(t => `<button class="sec-t" data-k="${t.k}" style="--c:${t.c}" onclick="${t.on}"><span class="si">${t.ic}</span><b>${t.t}</b><span class="${sub[t.k][1] ? 'al' : ''}">${sub[t.k][0]}</span></button>`).join('')}</div>
   <div style="text-align:center;margin:-6px 0 14px"><button class="b sm" onclick="tilesDlg()">⚙ Kafelki – kolejność i widoczność</button><div class="mut" style="font-size:12px;margin-top:4px">Przytrzymaj kafelek i przeciągnij, żeby zmienić miejsce</div></div>`;
   const bd = bdayRows(); if (bd) h += `<div class="card"><h2>Urodziny</h2><div class="list">${bd}</div></div>`;

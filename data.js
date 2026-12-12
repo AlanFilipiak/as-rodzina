@@ -15,6 +15,19 @@ const CATALOG = {
   'Dzieci': ['Pieluchy', 'Chusteczki nawilżane', 'Krem na odparzenia', 'Kaszka', 'Mleko modyfikowane', 'Słoiczki']
 };
 const CAT_ORDER = Object.keys(CATALOG).concat(['Inne']);
+// dania → składniki (domyślne; własne i zmiany zapisują się w katalogu jako {dish:1})
+const DISH0 = {
+  'Rolady': ['Wołowina', 'Wieprzowina', 'Boczek', 'Ogórki kiszone', 'Cebula', 'Musztarda', 'Kluski śląskie', 'Modra kapusta'],
+  'Rosół': ['Kurczak', 'Marchew', 'Pietruszka', 'Seler', 'Por', 'Cebula', 'Makaron'],
+  'Spaghetti bolognese': ['Makaron', 'Mięso mielone', 'Passata pomidorowa', 'Cebula', 'Czosnek', 'Ser żółty'],
+  'Schabowe': ['Schab', 'Jajka', 'Bułka tarta', 'Ziemniaki', 'Kapusta'],
+  'Pomidorowa': ['Koncentrat pomidorowy', 'Marchew', 'Pietruszka', 'Śmietana', 'Makaron'],
+  'Naleśniki': ['Mąka pszenna', 'Mleko', 'Jajka', 'Twaróg', 'Dżem'],
+  'Pierogi ruskie': ['Mąka pszenna', 'Ziemniaki', 'Twaróg', 'Cebula'],
+  'Gulasz': ['Wieprzowina', 'Cebula', 'Papryka', 'Koncentrat pomidorowy', 'Kasza'],
+  'Leczo': ['Papryka', 'Kiełbasa', 'Cukinia', 'Cebula', 'Koncentrat pomidorowy'],
+  'Kanapki do szkoły': ['Chleb', 'Masło', 'Wędlina', 'Ser żółty', 'Ogórki', 'Pomidory']
+};
 const SHOPS0 = ['Apteka', 'Biedronka', 'Lidl', 'Kaufland', 'Auchan', 'Netto', 'Dino', 'Żabka', 'Rossmann', 'Hebe', 'Piekarnia', 'Targ'];
 const SYMPTOMS = ['Gorączka', 'Kaszel suchy', 'Kaszel mokry', 'Katar', 'Ból gardła', 'Ból ucha', 'Ból głowy', 'Ból brzucha', 'Wymioty', 'Biegunka', 'Wysypka', 'Duszność', 'Osłabienie', 'Brak apetytu', 'Zaczerwienione oczy', 'Problemy ze snem'];
 const SPECS = ['Pediatra', 'Lekarz rodzinny', 'Szczepienie', 'Bilans', 'Dentysta', 'Okulista', 'Laryngolog', 'Alergolog', 'Dermatolog', 'Ortopeda', 'Neurolog', 'Logopeda', 'Fizjoterapeuta'];

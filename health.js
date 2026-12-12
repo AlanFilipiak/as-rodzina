@@ -513,6 +513,7 @@ function reAlarms() {
   // przypomnienie o następnej dawce (zaznaczone przy podaniu)
   live('doses').filter(d => d.remAt && toDate(d.remAt).getTime() > now).forEach(d => { if (live('doses').some(x => x.child === d.child && subOf(x) === subOf(d) && x.dt > d.dt)) return; L.push({ id: 'r' + d.id, t: toDate(d.remAt).getTime(), ti: '💊 ' + kidName(d.child) + ' – można podać', tx: d.med + ' · poprzednio ' + fmtN(d.amt) + ' ' + d.unit + ' o ' + d.dt.slice(11, 16) }); });
   live('vaccines').filter(v => v.next && !v.nextDone).forEach(v => { const t = toDate(v.next + 'T09:00').getTime(); if (t > now && t < now + 60 * 864e5) L.push({ id: 'v' + v.id, t, ti: '💉 Szczepienie', tx: kidName(v.child) + ': ' + (v.vac || (v.against || []).join(', ')) }); });
+  if (window.extraAlarms) try { L.push(...extraAlarms(now)); } catch (e) { }
   L.sort((a, b) => a.t - b.t);
   try { N.setAlarms(JSON.stringify(L.slice(0, 60))); } catch (e) { }
 }
