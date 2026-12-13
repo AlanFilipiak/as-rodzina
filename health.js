@@ -366,6 +366,7 @@ function doseDlg(o) {
   if (kg !== null) kitO += '</optgroup>';
   const rest = ms.filter(m => !kitN.has(m.n.toLowerCase())).sort((a, b) => a.n.localeCompare(b.n, 'pl'));
   const medOpts = '<option value="">— wybierz lek —</option>' + kitO + (rest.length ? '<optgroup label="📚 Baza leków (spoza apteczki)">' + rest.map(m => `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`).join('') + '</optgroup>' : '') + '<option value="__new">＋ Inny lek…</option>';
+  const remH = d.remAt ? Math.round((toDate(d.remAt) - toDate(d.dt)) / 36e5 * 10) / 10 : 0, remD = remH >= 24 && remH % 24 === 0, remV = remH ? fmtN(remD ? remH / 24 : remH) : '';
   sheet(`<h2>${ex ? 'Podanie leku' : '💊 Podaj lek'}</h2>
   <label>Kto<select id="d_child">${opt(ks.map(k => [k.id, k.name]), d.child)}</select></label>
   <div class="lab">Lek</div><input id="d_q" type="search" placeholder="🔍 Szukaj leku (np. apap, ból, nos)" autocomplete="off"><select id="d_med" style="display:none">${medOpts}</select><div id="d_pick"></div><input id="d_new" placeholder="Nazwa nowego leku" style="display:none">
@@ -375,7 +376,7 @@ function doseDlg(o) {
   <input id="d_why" placeholder="inne objawy z ręki (po przecinku)" value="${esc(dSyms.filter(x => !DOSE_SYMS.includes(x)).join(', '))}">
   <div id="d_tempbox" style="display:${dSyms.includes('gorączka') ? 'block' : 'none'}"><label>🌡 Temperatura (°C) – trafi do monitoringu<input id="d_temp" inputmode="decimal" placeholder="np. 38,6" value="${esc(fmtN(dTemp))}"></label></div>
   <div id="d_warn" class="warn"></div>
-  <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="d_rem"${d.remAt ? ' checked' : ''}> ⏰ Przypomnij o następnej dawce za <input id="d_remh" inputmode="decimal" style="width:64px;margin:0 6px" value="${esc(d.remAt ? fmtN(Math.round((toDate(d.remAt) - toDate(d.dt)) / 36e5 * 10) / 10) : '')}"> h</label>
+  <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="d_rem"${d.remAt ? ' checked' : ''}> ⏰ Przypomnij o następnej dawce za <input id="d_remh" inputmode="decimal" style="width:64px;margin:0 6px" value="${esc(remV)}"><select id="d_remu" style="width:auto;margin:0"><option value="1">godz.</option><option value="24"${remD ? ' selected' : ''}>dni</option></select></label>
   <div class="btns" style="margin-top:12px">${ex ? '<button class="b danger" id="d_del">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="d_save">Zapisz</button></div>`);
   const med = () => $('#d_med').value === '__new' ? $('#d_new').value.trim() : $('#d_med').value;
   const upd = () => { const w = doseInfo($('#d_child').value, med(), $('#d_dt').value || nowLocal(), d.id); $('#d_warn').innerHTML = w.html || 'Wybierz lek.'; $('#d_warn').classList.toggle('bad', w.bad); return w; };
@@ -422,8 +423,8 @@ function doseDlg(o) {
     const syms = $$('#d_whyc .chip.on').map(x => x.dataset.v).concat($('#d_why').value.split(',').map(x => x.trim()).filter(Boolean));
     const temp = syms.includes('gorączka') ? num($('#d_temp').value) : '';
     if (temp !== '' && (temp < 34 || temp > 43)) { toast('Sprawdź temperaturę (34–43 °C)'); return; }
-    const dtv = $('#d_dt').value || nowLocal(), rh = num($('#d_remh').value), rem = $('#d_rem').checked && rh > 0 ? msToLocal(toDate(dtv).getTime() + rh * 36e5) : '';
-    if ($('#d_rem').checked && !(rh > 0)) { toast('Wpisz, za ile godzin przypomnieć'); return; }
+    const dtv = $('#d_dt').value || nowLocal(), rh = num($('#d_remh').value), rem = $('#d_rem').checked && rh > 0 ? msToLocal(toDate(dtv).getTime() + rh * (+$('#d_remu').value || 1) * 36e5) : '';
+    if ($('#d_rem').checked && !(rh > 0)) { toast('Wpisz, za ile godzin lub dni przypomnieć'); return; }
     const r = put('doses', Object.assign(ex || {}, { child: $('#d_child').value, med: name, sub: String((medBy(name) || {}).s || name).toLowerCase(), amt, unit: $('#d_unit').value, dt: dtv, syms, why: syms.join(', '), remAt: rem }));
     if (!ex && window.kitUseDose) kitUseDose(r);
     if (rem) { if (N && N.notifPerm) N.notifPerm(); reAlarms(); if (!N) setTimeout(() => calEvent({ id: 'r' + r.id, title: '💊 ' + kidName(r.child) + ': można podać ' + name, desc: 'Poprzednio ' + fmtN(amt) + ' ' + r.unit + ' o ' + dtv.slice(11, 16), start: toDate(rem).getTime(), min: 10 }), 300); }

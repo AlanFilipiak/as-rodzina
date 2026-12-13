@@ -158,7 +158,7 @@ const kitBar = () => { ST.set('kitBar', !ST.get('kitBar', false)); render(); };
 pStock = function () {
   const bar = ST.get('kitBar', false);
   const st = live('stock'), low = st.filter(kitLow), exp = st.filter(s => stockStat(s)[1] < 30);
-  let h = `<div class="card hero-s"><div class="row" onclick="kitBar()" style="cursor:pointer"><div class="grow"><b style="font-size:18px">Apteczka domowa</b><div class="mut">${st.length} ${plural(st.length, 'pozycja', 'pozycje', 'pozycji')} · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div><span class="b sm" style="white-space:nowrap">${bar ? '▲ Zwiń' : '▼ Opcje'}</span></div>
+  let h = `<div class="card hero-s"><div class="row" onclick="kitBar()" style="cursor:pointer"><div class="grow"><div class="mut">${st.length} ${plural(st.length, 'pozycja', 'pozycje', 'pozycji')} · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div><span class="b sm" style="white-space:nowrap">${bar ? '▲ Zwiń' : '▼ Opcje'}</span></div>
   <div class="btns" style="${bar ? '' : 'display:none'}"><button class="b pri" onclick="openP({t:'inv'})">📸 Szybki spis</button><button class="b" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button><button class="b" onclick="kitReset()">🧹 Nowa lista</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
   const pl = kitPlaces(), wf = kitWhereF.toLowerCase();
   h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '🗄 ' + p + ' (' + st.filter(s => (s.where || '').toLowerCase() === p.toLowerCase()).length + ')'])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
@@ -178,7 +178,7 @@ pStock = function () {
       const gh = c === 'Leki' && l.some(x => x.grp) && (s.grp || 'Inne') !== lastG ? `<div class="grp kg" style="margin-top:8px">${esc(lastG = s.grp || 'Inne')}</div>` : '';
       const cnt = s.n !== '' && s.n != null;
       const info = s.use || s.adult || s.child || s.avoid;
-      return gh + `<div class="it" data-s="${esc([s.name, s.grp, s.use, s.note, s.where].join(' ').toLowerCase())}"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${stockStat(s)[0]} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${esc([s.exp && 'ważne do ' + fmtD(s.exp), (!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))}</div></div>
+      return gh + `<div class="it" data-s="${esc([s.name, s.grp, s.use, s.note, s.where].join(' ').toLowerCase())}"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${s.expOk ? stockStat(s)[0] : ''} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${[kExpTx(s), esc([(!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))].filter(Boolean).join(' · ')}</div></div>
       ${cnt ? `<button class="b sm" onclick="kitAdj('${s.id}',-1)">−</button><b style="min-width:44px;text-align:center">${esc(fmtN(s.n))} <span class="mut" style="font-size:11px">${esc(s.unit || '')}</span></b><button class="b sm" onclick="kitAdj('${s.id}',1)">＋</button>` : ''}<button class="b sm" title="Na zakupy" onclick="toShop('${s.id}')">🛒</button></div>`;
     }).join('')}</div></div>`;
   });
@@ -305,7 +305,7 @@ function kitRefPage() {
   <div class="btns">${miss.length ? `<button class="b pri" onclick="kitMissShop()">🛒 Braki na zakupy (${miss.length})</button>` : ''}<button class="b" onclick="kitRefEdit()">✏️ Wczytaj / edytuj listę</button></div></div>`;
   const cats = []; ref.forEach(x => { if (!cats.includes(x.c)) cats.push(x.c); });
   cats.forEach(c => {
-    h += `<div class="card"><h2>${esc(c)}</h2><div class="list">${ref.filter(x => x.c === c).map(x => { const hv = kitHave(x.n); return `<div class="it ${hv.length ? '' : ''}"><span style="font-size:18px">${hv.length ? '✅' : '❌'}</span><div class="grow"><b>${esc(x.n)}</b>${hv.length ? `<div class="mut">${esc(hv.map(s => (s.where || 'bez miejsca') + (s.exp ? ', do ' + fmtD(s.exp) : '')).join(' · '))}</div>` : ''}</div>${hv.length ? '' : `<button class="b sm" onclick="stockEdit(null,{name:${esc(JSON.stringify(x.n))},cat:${esc(JSON.stringify(KIT_CATS.some(k => k[0] === x.c) ? x.c : 'Inne'))}})">＋</button><button class="b sm" onclick="kitRefShop(${esc(JSON.stringify(x.n))})">🛒</button>`}</div>`; }).join('')}</div></div>`;
+    h += `<div class="card"><h2>${esc(c)}</h2><div class="list">${ref.filter(x => x.c === c).map(x => { const hv = kitHave(x.n); return `<div class="it ${hv.length ? '' : ''}"><span style="font-size:18px">${hv.length ? '✅' : '❌'}</span><div class="grow"><b>${esc(x.n)}</b>${hv.length ? `<div class="mut">${esc([...new Set(hv.map(s => (kNorm(s.name).includes(kNorm(x.n)) ? '' : s.name + ' – ') + (s.where || 'bez miejsca') + (s.exp ? ', do ' + fmtD(s.exp) : '')))].join(' · '))}</div>` : ''}</div>${hv.length ? '' : `<button class="b sm" onclick="stockEdit(null,{name:${esc(JSON.stringify(x.n))},cat:${esc(JSON.stringify(KIT_CATS.some(k => k[0] === x.c) ? x.c : 'Inne'))}})">＋</button><button class="b sm" onclick="kitRefShop(${esc(JSON.stringify(x.n))})">🛒</button>`}</div>`; }).join('')}</div></div>`;
   });
   return h;
 }
@@ -498,3 +498,41 @@ function invImport() {
     closeSheet(); render(); toast('Wczytano: ' + cnt + ' – wróć do apteczki');
   };
 }
+
+// data ważności raz: czerwona po terminie, pomarańczowa gdy zostało < 30 dni
+function kExpTx(s) {
+  if (!s.exp) return '';
+  const d = stockStat(s)[1], t = 'ważne do ' + fmtD(s.exp);
+  if (s.expOk) return esc(t);
+  if (d < 0) return `<span style="color:var(--bad);font-weight:700">❗ ${esc(t)}</span>`;
+  if (d < 30) return `<span style="color:var(--warn);font-weight:700">${esc(t)} (${Math.max(0, Math.round(d))} dni)</span>`;
+  return esc(t);
+}
+
+// lista wzorcowa: ogólne pozycje („lek przeciwbólowy dla dorosłych”) zaliczają konkretne leki (Ibuprom, Apap…) po grupie i substancji
+const kitHave0 = kitHave;
+const KIT_KIDRX = /dziec|junior|kids|baby|niemowl|zawiesin|syrop|czopk|mg\/ ?5 ?ml|mg\/ml/;
+const KIT_GEN = [
+  [/przeciwgoraczk|przeciwbol|bol|goraczk/, 'Gorączka i ból', /paracetamol|apap|ibuprom|ibuprofen|ibufen|nurofen|ibutrixen|panadol|calpol|pedicetamol|efferalgan|ketonal|ketoprofen|nimesil|nimesulid|diclac|diklofenak|pyralgin|metamizol|aspiryn|polopiryn|etopiryn|naproksen|aleve|solpadeine|gripex/],
+  [/przeciwhistamin|alergi|uczulen/, 'Alergia', /aerius|desloratadyn|zyrtec|cetyryzyn|loratadyn|claritine|fenistil|dimetynden|allertec|amertil|xyzal|lewocetyryzyn|hitaxa|bilastyn|clatra|rupafin|flonidan/],
+  [/biegunk/, 'Brzuch i trawienie', /stoperan|loperamid|smecta|diosmektyt|enterol|dicoflor|lakcid|trilac|carbo|wegiel|nifuroksazyd|endiex|orsalit|elektrolit/],
+  [/zaparc|przeczysz/, 'Brzuch i trawienie', /laktuloz|duphalac|xenna|forlax|makrogol|glicerol|czopki glicerynowe|bisakodyl/],
+  [/zgag|nadkwas|wzdec|niestraw/, 'Brzuch i trawienie', /rennie|manti|gaviscon|ranigast|controloc|polprazol|espumisan|simetykon|infacol|debridat|no-?spa|drotaweryn/],
+  [/nos|katar|zatok/, 'Nos i zatoki', /otrivin|xylometazol|nasivin|oksymetazol|sudafed|afrin|tribiotic|marimer|sterimar|sol fizjolog|nacl|aqua maris/],
+  [/kaszel|gardl/, 'Kaszel i gardło', /herbapect|herbion|flavamed|ambroksol|mucosolvan|levopront|contril|butamirat|sinecod|strepsils|tantum|chlorchinaldin|neo-?angin|orofar|argentin|isla|thymi|prospan|maxipulmon/],
+  [/oparzen/, 'Skóra, rany i oparzenia', /panthenol|bepanthen|dexpanthenol|alantan|oparzen|burnshield|hydrozel|aloes/],
+  [/odkaz|dezynf|antysept/, 'Skóra, rany i oparzenia', /octenisept|rivanol|woda utleniona|spirytus|alkohol|jodyna|betadine|povidon|kodan|skinsept|chlorhex/],
+  [/stluczen|siniak|obrzek|stawy|miesn/, 'Mięśnie, stawy i stłuczenia', /altacet|voltaren|fastum|dip rilief|diclac zel|arnika|heparyn|lioton|ibuprofen zel|ketonal zel|chlodz/],
+  [/oczy|oko|krople do oczu/, 'Oczy i uszy', /krople do oczu|starazolin|visine|hylo|sztuczne lzy|oczu/],
+];
+const kA = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+kitHave = function (n) {
+  const r = kA(n), d = kitHave0(n); if (d.length) return d;
+  const kid = /dziec|niemowl|maluch/.test(r), adult = /dorosl/.test(r);
+  for (const [re, grp, sub] of KIT_GEN) {
+    if (!re.test(r)) continue;
+    const L = live('stock').filter(s => { const k = kA(s.name); if (!((s.grp || '') === grp || sub.test(k))) return false; if (s.qty === 'brak' || s.n === 0) return false; if (kid && !KIT_KIDRX.test(k)) return false; if (adult && KIT_KIDRX.test(k)) return false; return true; });
+    if (L.length) return L;
+  }
+  return [];
+};

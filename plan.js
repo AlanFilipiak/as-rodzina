@@ -188,3 +188,58 @@ TABS.dash.r = function () {
   if (i >= 0) { const end = h.indexOf('</div>', i) + 6; return h.slice(0, end) + quick + card + h.slice(end); }
   return quick + card + h;
 };
+
+// ---------- własna lista wyboru zamiast systemowej (pasuje do motywu, mniejsze odstępy, szukanie, pilot TV) ----------
+(function () {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#pk{position:fixed;inset:0;background:#0009;z-index:60;display:none;align-items:flex-end;justify-content:center}#pk.on{display:flex}
+#pk .p{background:var(--card);color:var(--tx);width:100%;max-width:520px;max-height:78vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;padding:10px 0 calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0006}
+#pk h3{margin:2px 16px 8px;font-size:15px;color:var(--mut);font-weight:700}
+#pk input{margin:0 12px 8px;width:auto}
+#pk .l{overflow:auto;padding:0 6px}
+#pk .o{padding:9px 12px;border-radius:10px;font-size:15px;line-height:1.25;cursor:pointer;display:flex;gap:8px;align-items:center;outline:none}
+#pk .o:hover,#pk .o:focus{background:var(--chip)}#pk .o.on{background:color-mix(in srgb,var(--pri) 22%,transparent);font-weight:700}
+#pk .o.on:after{content:'✓';margin-left:auto;color:var(--pri)}
+#pk .g{padding:10px 12px 4px;font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.list .it{padding:8px 2px}.tag{padding:1px 6px;font-size:11.5px}
+</style>`);
+  const pk = document.createElement('div'); pk.id = 'pk'; pk.innerHTML = '<div class="p"><h3></h3><input type="search" placeholder="🔍 Szukaj…"><div class="l"></div></div>';
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(pk)); if (document.body) document.body.appendChild(pk);
+  let cur = null;
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+  const draw = () => {
+    const q = norm(pk.querySelector('input').value.trim()); let h = '', last = null;
+    [...cur.options].forEach(o => {
+      if (o.hidden || o.disabled && !o.value) return;
+      const g = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '';
+      if (q && !norm(o.text + ' ' + g).includes(q)) return;
+      if (g !== last) { if (g) h += `<div class="g">${esc(g)}</div>`; last = g; }
+      h += `<div class="o${o.value === cur.value ? ' on' : ''}" tabindex="0" data-i="${o.index}">${esc(o.text)}</div>`;
+    });
+    pk.querySelector('.l').innerHTML = h || '<div class="g">Brak wyników</div>';
+  };
+  const close = () => { pk.classList.remove('on'); if (cur) try { cur.focus({ preventScroll: true }); } catch (e) { } cur = null; };
+  window.pickOpen = sel => {
+    cur = sel; const lab = sel.closest('label'), t = lab ? [...lab.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim() : '';
+    pk.querySelector('h3').textContent = t || (sel.options[0] && !sel.options[0].value ? sel.options[0].text : 'Wybierz');
+    const inp = pk.querySelector('input'); inp.value = ''; inp.style.display = sel.options.length > 10 ? '' : 'none';
+    draw(); pk.classList.add('on');
+    setTimeout(() => { const on = pk.querySelector('.o.on') || pk.querySelector('.o'); if (on) { on.scrollIntoView({ block: 'center' }); if (sel.options.length <= 10 || !matchMedia('(pointer:coarse)').matches) on.focus(); } }, 30);
+  };
+  const choose = i => { const s = cur; s.selectedIndex = +i; close(); s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); };
+  pk.addEventListener('click', e => { const o = e.target.closest('.o'); if (o) choose(o.dataset.i); else if (e.target === pk) close(); });
+  pk.querySelector('input').addEventListener('input', draw);
+  pk.addEventListener('keydown', e => {
+    const L = [...pk.querySelectorAll('.o')], k = L.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = L[Math.max(0, Math.min(L.length - 1, k + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) n.focus(); }
+    else if (e.key === 'Enter' && k >= 0) { e.preventDefault(); choose(L[k].dataset.i); }
+    else if (e.key === 'Escape') close();
+  });
+  const ok = s => s && s.tagName === 'SELECT' && !s.multiple && !s.disabled;
+  let ts = null;
+  document.addEventListener('touchstart', e => { ts = ok(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { capture: true, passive: true });
+  document.addEventListener('touchend', e => { if (!ts || !ok(e.target)) return; const t = e.changedTouches[0]; if (Math.abs(t.clientX - ts.x) + Math.abs(t.clientY - ts.y) > 12) return; e.preventDefault(); pickOpen(e.target); ts = null; }, { capture: true, passive: false });
+  document.addEventListener('mousedown', e => { if (ok(e.target)) { e.preventDefault(); pickOpen(e.target); } }, true);
+  document.addEventListener('keydown', e => { if (ok(e.target) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickOpen(e.target); } }, true);
+  if (window.App && App.back) { const b0 = App.back; App.back = function () { if (pk.classList.contains('on')) { close(); return true; } return b0.apply(this, arguments); }; }
+})();

@@ -23,7 +23,7 @@ body.sub .logo{display:none}
 .pchip{display:flex;align-items:center;gap:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 14px 5px 5px;font:inherit;font-weight:600;font-size:14px;white-space:nowrap;flex:none}
 .pchip .pa{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
 .pchip.on{background:var(--ink);color:var(--ink-tx);border-color:var(--ink);box-shadow:0 6px 14px rgba(17,24,39,.18)}
-#main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
+#main{padding:4px 16px calc(150px + env(safe-area-inset-bottom))}
 .card,:root[data-theme] .card{background:var(--card);border-radius:22px;border:1px solid var(--ln);box-shadow:var(--shadow);padding:16px}
 h2{font-size:17px;font-weight:800;letter-spacing:-.2px}
 .b{border-radius:14px;font-weight:700;background:var(--chip);color:var(--tx)}
