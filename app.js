@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.16';
+const WEB_VER = '1.9.18';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -430,7 +430,7 @@ function prodMap() {
   live('catalog').filter(p => !p.dish).forEach(p => { const k = p.name.toLowerCase(); m[k] = Object.assign({}, m[k] || {}, { name: p.name, cat: p.cat || (m[k] && m[k].cat) || 'Inne', shop: p.shop || '', rec: p.id, builtin: m[k] && m[k].builtin }); });
   return m;
 }
-const shopSort = (a, b) => (CAT_ORDER.indexOf(a.cat || 'Inne') - CAT_ORDER.indexOf(b.cat || 'Inne')) || a.name.localeCompare(b.name, 'pl');
+let shopSort = (a, b) => (CAT_ORDER.indexOf(a.cat || 'Inne') - CAT_ORDER.indexOf(b.cat || 'Inne')) || a.name.localeCompare(b.name, 'pl');
 function vShop() {
   const all = live('shop'), todo = all.filter(x => !x.done), done = all.filter(x => x.done);
   const shops = shopList(), pm = prodMap();

@@ -81,6 +81,7 @@ function applyTheme() {
   const t = $('#theme'); if (t) { t.innerHTML = dark ? IC_SUN : IC_MOON; t.title = 'Motyw: ' + ({ auto: 'automatyczny', light: 'jasny', dark: 'ciemny' })[m]; }
   const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = dark ? '#0e1014' : '#f3f5f7';
   if (N && N.bars) try { N.bars(dark ? '#0e1014' : '#f3f5f7', !dark); } catch (e) { }
+  if (N && N.widgetTheme) try { N.widgetTheme(dark ? 'dark' : 'light'); } catch (e) { }
 }
 $('#theme').onclick = () => { S.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; saveAll(); applyTheme(); };
 if (mqDark.addEventListener) mqDark.addEventListener('change', () => { if ((S.theme || 'auto') === 'auto') applyTheme(); });

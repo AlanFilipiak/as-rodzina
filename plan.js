@@ -243,3 +243,68 @@ TABS.dash.r = function () {
   document.addEventListener('keydown', e => { if (ok(e.target) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickOpen(e.target); } }, true);
   if (window.App && App.back) { const b0 = App.back; App.back = function () { if (pk.classList.contains('on')) { close(); return true; } return b0.apply(this, arguments); }; }
 })();
+
+// klawiatura: chowaj dolny pasek, gdy wpisujesz (nie zasłania pola)
+(function () {
+  document.head.insertAdjacentHTML('beforeend', '<style>body.kb #nav{display:none}</style>');
+  const ed = e => e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color|file)$/.test(e.type)) || e.isContentEditable);
+  document.addEventListener('focusin', e => { if (ed(e.target)) document.body.classList.add('kb'); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!ed(document.activeElement)) document.body.classList.remove('kb'); }, 120));
+})();
+
+// ---------- ICE: leki z ostatnich 48 h (osoba i cała rodzina) ----------
+function iceDoses(ids, h) {
+  const now = Date.now(), from = now - (h || 48) * 36e5;
+  return live('doses').filter(d => (!ids || ids.includes(d.child)) && d.dt && !d.skip).filter(d => { const t = toDate(d.dt).getTime(); return t <= now && t >= from; }).sort((a, b) => b.dt.localeCompare(a.dt));
+}
+function iceTable(L, who) {
+  if (!L.length) return '<div class="mut">Brak podanych leków w ostatnich 48 h.</div>';
+  return `<table style="width:100%;border-collapse:collapse;font-size:14px">${L.map(d => `<tr style="border-top:1px solid var(--ln,#ddd)"><td style="padding:5px 6px 5px 0;white-space:nowrap">${esc(fmtDT(d.dt))}</td>${who ? `<td style="padding:5px 6px;font-weight:700">${esc(kidName(d.child))}</td>` : ''}<td style="padding:5px 0"><b>${esc(d.med || '')}</b> ${d.amt ? esc(fmtN(d.amt) + ' ' + (d.unit || '')) : ''}${d.why ? ' <span class="mut">· ' + esc(d.why) + '</span>' : ''}</td></tr>`).join('')}</table>`;
+}
+if (typeof sosHtml === 'function') { const sos0 = sosHtml; sosHtml = function (k, print) { return sos0(k, print) + `<h3 style="margin-top:12px">💊 Leki – ostatnie 48 h</h3>` + iceTable(iceDoses([k.id])); }; }
+if (typeof pSos === 'function') { const ps0 = pSos; pSos = function (id) { return `<button class="b" style="width:100%;margin-bottom:10px" onclick="openP({t:'icefam'})">👨‍👩‍👧 Cała rodzina – leki z 48 h</button>` + ps0(id); }; PAGES.sos.r = p => pSos(p.id); }
+PAGES.icefam = { title: () => '🆘 ICE – cała rodzina', r: () => {
+  const ks = live('children');
+  let h = `<div class="card"><h3 style="margin-top:0">💊 Leki całej rodziny – ostatnie 48 h</h3>${iceTable(iceDoses(null), true)}</div><div class="card"><h3 style="margin-top:0">Alergie i leki stałe</h3>`;
+  h += ks.map(k => `<div class="it" onclick="openP({t:'sos',id:'${k.id}'})"><div class="grow"><b>${esc(k.name)}</b>${k.blood ? ' <span class="tag">' + esc(k.blood) + '</span>' : ''}<div class="mut">Alergie: ${esc(k.allergy || 'brak znanych')}${k.meds ? ' · leki stałe: ' + esc(k.meds) : ''}${k.chronic ? ' · ' + esc(k.chronic) : ''}</div></div><span class="mut">›</span></div>`).join('') + '</div>';
+  const f = fam(); if (f.contacts) h += `<div class="card"><h3 style="margin-top:0">📞 Kontakt alarmowy</h3>${f.contacts.split('\n').filter(Boolean).map(l => `<div style="font-size:18px;margin:4px 0"><a href="tel:${l.replace(/[^\d+]/g, '')}" style="color:inherit">${esc(l)}</a></div>`).join('')}</div>`;
+  return h;
+} };
+
+// ---------- otoskop: osobny rodzaj zgłoszenia (zdjęcia ucha + kontrole przed/po) ----------
+if (typeof KINDS === 'object' && !KINDS.ear) KINDS.ear = ['Ucho (otoskop)', '👂', '#0ea5e9'];
+
+// ---------- zakupy: kolejność alejek – uczy się z kolejności odhaczania w danym sklepie ----------
+const aisles = () => fam().aisles || {};
+function aisleRank(shop, cat) { const a = aisles()[shop || ''], r = a && a[cat || 'Inne']; return r ? r[0] : null; }
+shopSort = (a, b) => { const ra = aisleRank(a.shop, a.cat), rb = aisleRank(b.shop, b.cat), ca = CAT_ORDER.indexOf(a.cat || 'Inne'), cb = CAT_ORDER.indexOf(b.cat || 'Inne');
+  return ((ra == null ? 100 + ca : ra) - (rb == null ? 100 + cb : rb)) || a.name.localeCompare(b.name, 'pl'); };
+function aisleLearn(x) {
+  if (!x.shop) return; const now = Date.now();
+  const pos = live('shop').filter(y => y.done && y.id !== x.id && (y.shop || '') === x.shop && now - (y.u || 0) < 90 * 6e4).length;
+  const f = fam(), A = f.aisles = f.aisles || {}, S = A[x.shop] = A[x.shop] || {}, c = x.cat || 'Inne', r = S[c] || [pos, 0];
+  if (r[1] >= 99) return;   // ułożone ręcznie – nie ruszaj
+  const n = Math.min(r[1], 9); S[c] = [Math.round((r[0] * n + pos) / (n + 1) * 10) / 10, r[1] + 1]; put('family', f);
+}
+{ const st0 = shopTog; shopTog = function (id) { const o = byId('shop', id), was = o && o.done; st0.apply(this, arguments); if (o && !was) try { aisleLearn(o); } catch (e) { } }; }
+function aisleDlg(shop) {
+  const cats = [...new Set(CAT_ORDER.concat(live('shop').map(x => x.cat || 'Inne')))].sort((a, b) => { const ra = aisleRank(shop, a), rb = aisleRank(shop, b); return (ra == null ? 100 + CAT_ORDER.indexOf(a) : ra) - (rb == null ? 100 + CAT_ORDER.indexOf(b) : rb); });
+  const draw = () => $('#aiL').innerHTML = cats.map((c, i) => `<div class="it" style="padding:6px 2px"><b class="grow">${i + 1}. ${esc(c)}</b><button class="b sm" data-u="${i}">▲</button><button class="b sm" data-d="${i}">▼</button></div>`).join('');
+  sheet(`<h2>Kolejność w sklepie: ${esc(shop)}</h2><p class="mut">Ułóż działy tak, jak idziesz po sklepie. Bez tego aplikacja uczy się sama z kolejności odhaczania.</p><div class="list" id="aiL"></div><div class="btns"><button class="b" id="aiR">Wyczyść (ucz się od nowa)</button><span style="flex:1"></span><button class="b pri" id="aiS">Zapisz</button></div>`);
+  draw();
+  $('#aiL').onclick = e => { const u = e.target.dataset.u, d = e.target.dataset.d; let i = u != null ? +u : d != null ? +d : -1, j = u != null ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= cats.length) return; [cats[i], cats[j]] = [cats[j], cats[i]]; draw(); };
+  $('#aiS').onclick = () => { const f = fam(); f.aisles = f.aisles || {}; f.aisles[shop] = Object.fromEntries(cats.map((c, i) => [c, [i, 99]])); put('family', f); closeSheet(); render(); toast('Zapisano kolejność – ' + shop); };
+  $('#aiR').onclick = () => { const f = fam(); if (f.aisles) delete f.aisles[shop]; put('family', f); closeSheet(); render(); };
+}
+
+// ---------- Karta Dużej Rodziny – numery pod ręką przy zakupach ----------
+function kdrDlg() {
+  const f = fam();
+  sheet(`<h2>💳 Karta Dużej Rodziny</h2><p class="mut">Pokaż przy kasie. Kartę w telefonie masz też w mObywatelu (mKDR).</p><div id="kdrV">${(f.kdr || '').split('\n').filter(Boolean).map(l => `<div style="font-size:22px;font-weight:800;letter-spacing:.04em;margin:6px 0">${esc(l)}</div>`).join('') || '<div class="mut">Brak numerów – wpisz poniżej.</div>'}</div>
+  <label>Numery kart (każda w osobnej linii, np. „Alan: 1234…”)<textarea id="kdrT" rows="4">${esc(f.kdr || '')}</textarea></label><div class="btns"><span style="flex:1"></span><button class="b" onclick="closeSheet()">Zamknij</button><button class="b pri" id="kdrS">Zapisz</button></div>`);
+  $('#kdrS').onclick = () => { const g = fam(); g.kdr = $('#kdrT').value.trim(); put('family', g); closeSheet(); toast('Zapisano'); };
+}
+{ const vs0 = vShop; vShop = function () {
+  const h = vs0.apply(this, arguments), bar = `<div class="chips" style="margin:-2px 0 8px"><button class="chip" onclick="kdrDlg()">💳 Karta Dużej Rodziny</button>${shopF !== '*' && shopF ? `<button class="chip" onclick="aisleDlg(${esc(JSON.stringify(shopF))})">↕ Kolejność w sklepie</button>` : ''}</div>`;
+  const i = h.indexOf('<div class="chips">'); return i < 0 ? h + bar : h.slice(0, i) + bar + h.slice(i);
+}; }

@@ -153,7 +153,7 @@ pickPerson = function (title, cb) { const ks = kids(); if (ks.length === 1) { cb
 const vKids4 = vKids;
 vKids = function () {
   const cur = curP(); if (!cur) return `<div class="card empty">Dodaj pierwszą osobę.<br><br><button class="b pri" onclick="editChild()">＋ Osoba</button></div>`;
-  const hub = `<div class="hub"><button onclick="go('meds')"><i>💊</i>Leki i kursy</button><button onclick="openP({t:'flow',id:'${cur.id}'})"><i>📈</i>Przebieg</button><button onclick="openP({t:'stock'})"><i>🧰</i>Apteczka</button><button onclick="openP({t:'vacc'})"><i>💉</i>Szczepienia</button><button onclick="openP({t:'medbase'})"><i>📚</i>Baza leków</button><button onclick="openP({t:'sos',id:'${cur.id}'})"><i>🆘</i>Karta SOS</button></div>`;
+  const hub = `<div class="hub"><button onclick="go('meds')"><i>💊</i>Leki i kursy</button><button onclick="openP({t:'flow',id:'${cur.id}'})"><i>📈</i>Przebieg</button><button onclick="openP({t:'stock'})"><i>🧰</i>Apteczka</button><button onclick="openP({t:'vacc'})"><i>💉</i>Szczepienia</button><button onclick="openP({t:'medbase'})"><i>📚</i>Baza leków</button><button onclick="openP({t:'sos',id:'${cur.id}'})"><i>🆘</i>Karta ICE</button><button onclick="openP({t:'icefam'})"><i>👨‍👩‍👧</i>ICE rodzina</button></div>`;
   return vKids4().replace('</div>' + vitCards(cur), '</div>' + hub + vitCards(cur));
 };
 

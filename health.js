@@ -410,7 +410,8 @@ function doseDlg(o) {
   $('#d_q').oninput = tree;
   if (!document.getElementById('mtcss')) document.head.insertAdjacentHTML('beforeend', `<style id="mtcss">#d_pick{max-height:46vh;overflow:auto;margin:4px 0 8px;border:1px solid var(--ln,#ddd);border-radius:12px}#d_pick:empty{display:none}.mt>summary{padding:7px 10px;font-weight:700;font-size:14px;cursor:pointer;list-style:none}.mt>summary::-webkit-details-marker{display:none}.mt>summary:before{content:'▸ ';opacity:.6}.mt[open]>summary:before{content:'▾ '}.mt.sub>summary{font-weight:600;padding-left:22px;font-size:13px}.mr{padding:6px 10px 6px 26px;font-size:14px;line-height:1.25;border-top:1px solid var(--ln,#eee);cursor:pointer}.mt.sub .mr{padding-left:38px}.mr.on{background:rgba(46,160,120,.15)}.mr .mut{font-size:12px}#d_q{margin-bottom:0}#d_whyc .chip{padding:5px 10px;font-size:13px}#d_whyc{gap:5px}</style>`);
   showSel();
-  $('#d_child').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); };
+  const wHint = () => { const m = lastMeasure($('#d_child').value), el = document.getElementById('d_wh') || (() => { $('#d_q').insertAdjacentHTML('beforebegin', '<div id="d_wh" class="mut" style="font-size:13px;margin:-4px 0 6px"></div>'); return document.getElementById('d_wh'); })(); const old = m && m.date && (Date.now() - toDate(m.date).getTime()) > 90 * 864e5; el.innerHTML = m && m.w ? `⚖️ Ostatnia waga: <b>${fmtN(m.w)} kg</b> (${esc(fmtD(m.date))})${old ? ' <span style="color:var(--warn)">– sprzed ponad 3 mies., zważ dziecko</span>' : ''}` : '⚖️ Brak zapisanej wagi – dawki dla dzieci zależą od wagi'; };
+  $('#d_child').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); wHint(); }; try { wHint(); } catch (e) { }
   $('#d_new').oninput = upd; $('#d_dt').onchange = upd;
   $('#d_whyc').onclick = () => setTimeout(() => { $('#d_tempbox').style.display = $('#d_whyc .chip[data-v="gorączka"].on') ? 'block' : 'none'; }, 0);
   fill();
@@ -649,7 +650,7 @@ function pChild(id) {
   const cs = live('courses').filter(c => c.child === id && courseActive(c));
   const all = ents(id).sort((a, b) => b.dt.localeCompare(a.dt)), mon = all.filter(e => e.mon && !e.healed);
   let h = `<div class="card"><div class="row">${avatar(k, 56)}<div class="grow"><div class="big">${esc(k.name)}</div><div class="mut">${esc(fmtD(k.birth))} · ${esc(ageTxt(k.birth))}${ms[0] && ms[0].w ? ' · ' + fmtN(ms[0].w) + ' kg' : ''}</div>${k.allergy ? `<span class="tag red">alergie: ${esc(k.allergy)}</span>` : ''}</div><button class="b sm" onclick="editChild('${id}')">Edytuj</button></div>
-  <div class="btns"><button class="b" onclick="openP({t:'sos',id:'${id}'})">🆘 Karta alarmowa</button><button class="b" onclick="reportDlg('${id}')">📄 Raport</button></div></div>`;
+  <div class="btns"><button class="b" onclick="openP({t:'sos',id:'${id}'})">🆘 Karta ICE</button><button class="b" onclick="reportDlg('${id}')">📄 Raport</button></div></div>`;
   h += ep ? `<div class="card ep"><div class="row"><div class="grow"><b>🤒 Trwa: ${esc(ep.name)}</b><div style="font-size:13px">od ${esc(fmtDT(ep.start))} · dzień ${epDays(ep)}</div></div><button class="b sm" onclick="epEdit('${ep.id}')">✏️</button><button class="b sm" onclick="epEnd('${ep.id}')">Zakończ</button></div></div>`
     : '';
   h += `<div class="card"><h2>Zgłoś objaw lub uraz</h2>${bodySvg(id)}<div class="btns" style="justify-content:center"><button class="b pri" onclick="entryDlg({child:'${id}',region:'',rl:'Ogólne'})">🌡 Gorączka / ogólne</button><button class="b pri" onclick="doseDlg({child:'${id}'})">💊 Podaj lek</button></div>${ep ? '' : `<div style="text-align:center"><button class="b sm" onclick="epEdit(null,'${id}')">＋ Rozpocznij epizod choroby</button></div>`}</div>`;
@@ -808,7 +809,7 @@ Object.assign(PAGES, {
   stock: { r: pStock, title: () => 'Apteczka domowa' },
   vacc: { r: pVacc, title: () => 'Szczepienia' },
   doc: { r: p => pDoc(p.id), title: () => 'Dokument' },
-  sos: { r: p => pSos(p.id), title: p => '🆘 ' + kidName(p.id) },
+  sos: { r: p => pSos(p.id), title: p => '🆘 ICE – ' + kidName(p.id) },
   visit: { r: p => pVisit(p.id), title: () => 'Wizyta' },
   rep2: { r: p => pRep(p.id, p.p, p.to), title: p => 'Raport – ' + kidName(p.id) }
 });

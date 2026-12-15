@@ -3,10 +3,11 @@
 
 const KIT_CATS = [['Leki', '💊'], ['Opatrunki', '🩹'], ['Sprzęt', '🧰'], ['Płyny i środki', '🧴'], ['Inne', '📦']];
 const KIT = {
-  'Opatrunki': ['Plastry (różne rozmiary)', 'Plastry na pęcherze', 'Bandaż elastyczny', 'Bandaż dziany', 'Gaza jałowa / kompresy', 'Przylepiec na rolce', 'Opatrunek hydrożelowy na oparzenia', 'Chusta trójkątna', 'Siatka opatrunkowa'],
-  'Sprzęt': ['Termometr', 'Nożyczki', 'Pęseta', 'Rękawiczki jednorazowe', 'Folia NRC', 'Maseczka do RKO', 'Karta / kleszczołapki do kleszczy', 'Aspirator do nosa', 'Kompres żelowy (ciepło / zimno)', 'Agrafki', 'Ciśnieniomierz', 'Glukometr i paski', 'Inhalator / nebulizator'],
-  'Płyny i środki': ['Środek do dezynfekcji ran', 'Sól fizjologiczna (ampułki)', 'Żel na oparzenia', 'Żel na ukąszenia', 'Krem z filtrem', 'Środek na komary i kleszcze', 'Elektrolity'],
-  'Leki': ['Lek przeciwgorączkowy dla dzieci', 'Lek przeciwbólowy dla dorosłych', 'Lek przeciwhistaminowy (alergia)', 'Lek na biegunkę', 'Krople do nosa']
+  'Opatrunki': ['Plastry (różne rozmiary)', 'Plastry na pęcherze', 'Bandaż elastyczny', 'Bandaż dziany', 'Gaza jałowa / kompresy', 'Przylepiec na rolce', 'Opatrunek hydrożelowy na oparzenia', 'Chusta trójkątna', 'Siatka opatrunkowa', 'Opaska uciskowa (staza)', 'Kompres chłodzący jednorazowy'],
+  'Sprzęt': ['Otoskop Wi-Fi', 'Latarka / czołówka', 'Termometr', 'Nożyczki', 'Pęseta', 'Rękawiczki jednorazowe', 'Folia NRC', 'Maseczka do RKO', 'Karta / kleszczołapki do kleszczy', 'Aspirator do nosa', 'Kompres żelowy (ciepło / zimno)', 'Agrafki', 'Ciśnieniomierz', 'Glukometr i paski', 'Inhalator / nebulizator'],
+  'Płyny i środki': ['Środek do dezynfekcji ran', 'Sól fizjologiczna (ampułki)', 'Żel na oparzenia', 'Żel na ukąszenia', 'Krem z filtrem', 'Środek na komary i kleszcze', 'Elektrolity', 'Krople nawilżające / płyn do przemywania oczu'],
+  'Leki': ['Lek przeciwgorączkowy dla dzieci', 'Lek przeciwbólowy dla dorosłych', 'Lek przeciwhistaminowy (alergia)', 'Lek na biegunkę', 'Krople do nosa', 'Lek na chorobę lokomocyjną', 'Lek na zgagę', 'Krople do uszu'],
+  'Inne': ['Worki na wymioty', 'Podkłady higieniczne (łóżko chorego)', 'Kartka: numery alarmowe i leki stałe']
 };
 const kitCat = s => s.cat || (medBy(s.name) ? 'Leki' : (Object.keys(KIT).find(c => KIT[c].includes(s.name)) || 'Inne'));
 const kitLow = s => (s.n !== '' && s.n != null && s.min !== '' && s.min != null && +s.n <= +s.min) || s.qty === 'mało' || s.qty === 'brak' || +s.n === 0 && s.n !== '' && s.n != null;
@@ -67,9 +68,10 @@ function kitInfo(id) {
   ${row('Dorośli', s.adult)}${row('Dzieci', s.child)}${row('Na kg masy ciała', s.kg)}${row('⚠️ Nie łączyć z', s.avoid)}${row('Uwagi', s.note)}
   ${s.exp && stockStat0(s)[1] < 0 ? `<label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="ki_ok"${s.expOk ? ' checked' : ''}> Ignoruj datę ważności</label>` : ''}
   <p class="mut" style="font-size:12px">Dawkowanie orientacyjne wg ulotek – przy dzieciach zawsze sprawdź ulotkę lub zapytaj lekarza/farmaceutę.</p>
-  <div class="btns"><button class="b" id="ki_ed">✏️ Edytuj</button><span style="flex:1"></span>${s.n !== '' && s.n != null ? `<button class="b" id="ki_m">− 1 ${esc(s.unit || '')}</button>` : ''}<button class="b pri" onclick="closeSheet()">OK</button></div>`);
+  <div class="btns"><button class="b" id="ki_ed">✏️ Edytuj</button><button class="b" id="ki_g" title="Zobacz w Google">🔍</button><span style="flex:1"></span>${s.n !== '' && s.n != null ? `<button class="b" id="ki_m">− 1 ${esc(s.unit || '')}</button>` : ''}<button class="b pri" onclick="closeSheet()">OK</button></div>`);
   if ($('#ki_ok')) $('#ki_ok').onchange = e => { s.expOk = e.target.checked ? 1 : 0; put('stock', s); render(); kitInfo(id); };
   $('#ki_ed').onclick = () => { closeSheet(); stockEdit(id); };
+  $('#ki_g').onclick = () => gSearch(s.name);
   if ($('#ki_m')) $('#ki_m').onclick = () => { closeSheet(); kitAdj(id, -1); };
 }
 
@@ -104,6 +106,8 @@ stockEdit = function (id, preset) {
     }
     const r = put('stock', Object.assign(s, v)); if (kitLow(r) && confirm('„' + r.name + '” się kończy. Dodać do listy zakupów (Apteka)?')) toShop(r.id);
   }, id ? { del: () => del('stock', id), delMsg: 'Usunąć z apteczki?' } : {});
+  $('#f_name').closest('label').insertAdjacentHTML('afterend', '<button class="b sm" type="button" id="f_gs" style="margin:-2px 0 10px">🔍 Zobacz w Google</button>');
+  $('#f_gs').onclick = () => gSearch($('#f_name').value);
   const box = k => $('#f_' + k).closest('label');
   const upd = () => {
     const c = $('#f_cat').value;
@@ -513,6 +517,9 @@ function kExpTx(s) {
 const kitHave0 = kitHave;
 const KIT_KIDRX = /dziec|junior|kids|baby|niemowl|zawiesin|syrop|czopk|mg\/ ?5 ?ml|mg\/ml/;
 const KIT_GEN = [
+  [/lokomocyj/, '', /aviomarin|dimenhydrynat|lokomocyj|travel|cinnarizin|nausea|torbiel/],
+  [/do uszu/, '', /uszu|otinum|otipax|cerumen|ear/],
+  [/nawilzaj|przemywania oczu/, '', /hylo|sztuczne lzy|nawilz|sol fizjolog|nacl|oczu.*nawil|lumi/],
   [/przeciwgoraczk|przeciwbol|bol|goraczk/, 'Gorączka i ból', /paracetamol|apap|ibuprom|ibuprofen|ibufen|nurofen|ibutrixen|panadol|calpol|pedicetamol|efferalgan|ketonal|ketoprofen|nimesil|nimesulid|diclac|diklofenak|pyralgin|metamizol|aspiryn|polopiryn|etopiryn|naproksen|aleve|solpadeine|gripex/],
   [/przeciwhistamin|alergi|uczulen/, 'Alergia', /aerius|desloratadyn|zyrtec|cetyryzyn|loratadyn|claritine|fenistil|dimetynden|allertec|amertil|xyzal|lewocetyryzyn|hitaxa|bilastyn|clatra|rupafin|flonidan/],
   [/biegunk/, 'Brzuch i trawienie', /stoperan|loperamid|smecta|diosmektyt|enterol|dicoflor|lakcid|trilac|carbo|wegiel|nifuroksazyd|endiex|orsalit|elektrolit/],
@@ -536,3 +543,6 @@ kitHave = function (n) {
   }
   return [];
 };
+
+// wyszukiwanie wyglądu produktu w Google (grafika) – zewnętrzna przeglądarka
+function gSearch(q) { q = String(q || '').trim(); if (!q) { toast('Najpierw wpisz nazwę'); return; } const u = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q); if (N) location.href = u; else window.open(u, '_blank'); }
