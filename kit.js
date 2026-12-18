@@ -13,7 +13,7 @@ const kitCat = s => s.cat || (medBy(s.name) ? 'Leki' : (Object.keys(KIT).find(c 
 const kitLow = s => (s.n !== '' && s.n != null && s.min !== '' && s.min != null && +s.n <= +s.min) || s.qty === 'mało' || s.qty === 'brak' || +s.n === 0 && s.n !== '' && s.n != null;
 
 // miejsca: domyślne + wszystkie już wpisane (synchronizują się razem z apteczką)
-const KIT_PLACES = ['Szuflada 1', 'Szuflada 2', 'Szuflada 3'];
+const KIT_PLACES = ['Szuflada 1', 'Szuflada 2', 'Szuflada 3', 'Apteczka turystyczna'];
 const kitPlaces = () => { const o = KIT_PLACES.slice(); live('stock').forEach(s => { const w = (s.where || '').trim(); if (w && !o.some(x => x.toLowerCase() === w.toLowerCase())) o.push(w); }); return o; };
 // które pola ilości widać przy danym rodzaju (sprzęt: żadne, płyny: tylko „ile zostało”)
 const KIT_FIELDS = { 'Sprzęt': [], 'Płyny i środki': ['qty'] };
