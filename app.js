@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.18';
+const WEB_VER = '1.9.39';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -21,7 +21,7 @@ const ST = {
   get(k, def) { try { const v = N ? N.load(k) : localStorage.getItem('rd_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { const s = JSON.stringify(v); try { N ? N.save(k, s) : localStorage.setItem('rd_' + k, s); } catch (e) { } }
 };
-const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts'];
+const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts'];
 const PAGES = {}, TABS = {};
 let D = ST.get('data', {}); COLS.forEach(c => { if (!Array.isArray(D[c])) D[c] = []; });
 let S = Object.assign({ me: '', url: '', key: '', rev: 0, calId: '', calKw: 'lekarz, wizyta, przychodnia, pediatra, szczepienie, dentysta, bilans', remind: 60, lastSync: 0, syncErr: '' }, ST.get('set', {}));
@@ -121,7 +121,7 @@ function applyWidgetOps() {
 
 // ---------- UI: podstawy ----------
 let tab = 'kids', pages = [];
-function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 2600); }
+function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', ms || 2600); }
 function sheet(html) { $('#sheet').innerHTML = html; $('#ov').classList.add('on'); $('#sheet').scrollTop = 0; }
 function closeSheet() { $('#ov').classList.remove('on'); $('#sheet').innerHTML = ''; }
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
@@ -457,8 +457,10 @@ function vShop() {
 function bindShop() {
   const n = $('#aName'); if (!n) return;
   const add = () => {
-    const name = n.value.trim(); if (!name) return;
-    const pm = prodMap()[name.toLowerCase()], shop = $('#aShop').value || (pm && pm.shop) || '';
+    let name = n.value.trim(); if (!name) return;
+    const ps = window.parseShopSpeech ? (parseShopSpeech(name)[0] || {}) : {};   // „woda 2 l Lidl” → nazwa, ilość, sklep
+    if (ps.name && (ps.qty || ps.shop)) { name = ps.name; if (ps.qty && !$('#aQty').value.trim()) $('#aQty').value = ps.qty; }
+    const pm = prodMap()[name.toLowerCase()], shop = $('#aShop').value || ps.shop || (pm && pm.shop) || '';
     if (live('shop').some(x => !x.done && x.name.toLowerCase() === name.toLowerCase() && (x.shop || '') === shop)) { toast('Już jest na liście'); return; }
     put('shop', { name: pm ? pm.name : name, qty: $('#aQty').value.trim(), shop, cat: pm ? pm.cat : 'Inne', done: 0 });
     const keepShop = $('#aShop').value; render(); $('#aShop').value = keepShop; $('#aName').focus();
@@ -731,6 +733,10 @@ function startTab() {
   const m = t.match(/^(flow|temp|dose):(.+)$/);
   if (m) { closeSheet(); if (m[1] === 'flow') { tab = 'kids'; pages = [{ t: 'flow', id: m[2] }]; render(); } else { go('kids'); if (m[1] === 'temp') tempDlg(m[2]); else doseDlg({ child: m[2] }); } }
   if (t === 'dash') { closeSheet(); go('dash'); }
+  if (t === 'temp') { closeSheet(); go('dash'); setTimeout(() => window.dashTemp && dashTemp(), 300); return; }
+  if (t === 'dose') { closeSheet(); go('dash'); setTimeout(() => pickPerson('Podaj lek – komu?', id => doseDlg({ child: id })), 300); return; }
+  if (t === 'sym') { closeSheet(); go('dash'); setTimeout(() => pickPerson('Objaw – u kogo?', id => entryDlg({ child: id, region: '', rl: 'Ogólne', kind: 'sym' })), 300); return; }
+  if (t === 'cycle') { closeSheet(); openP({ t: 'cycle' }); return; }
   if (t === 'mic') { closeSheet(); go('shop'); setTimeout(() => window.shopMic && shopMic(), 400); return; }
   if (t === 'shop' || t === 'add') { closeSheet(); go('shop'); if (t === 'add') setTimeout(() => $('#aName') && $('#aName').focus(), 200); }
 }

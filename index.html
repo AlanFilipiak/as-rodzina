@@ -56,7 +56,7 @@ label.row{color:var(--tx);font-size:15px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px;margin-top:3px}
 input[type=checkbox]{width:22px;height:22px;margin:0}
 textarea{resize:vertical}
-#ov{position:fixed;inset:0;background:#0008;z-index:20;display:none;align-items:flex-end;justify-content:center}
+#ov{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:#0008;z-index:20;display:none;align-items:flex-end;justify-content:center}
 #ov.on{display:flex}
 #sheet{background:var(--card);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#111827ee;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;display:none;max-width:90%;text-align:center}
@@ -103,6 +103,8 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
 <script src="ui.js"></script>
 <script src="sections.js"></script>
 <script src="plan.js"></script>
+<script src="cycle.js"></script>
+<script src="ramka.js"></script>
 <script src="updates.js"></script>
 </body>
 </html>

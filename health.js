@@ -81,6 +81,7 @@ const MEDS0 = [
 ].map(a => ({ n: a[0], s: a[1], f: a[2], g: a[3], mu: a[4] }));
 const INJ = ['Przecięcie', 'Otarcie', 'Siniak', 'Guz', 'Oparzenie', 'Ugryzienie / użądlenie', 'Kleszcz', 'Drzazga', 'Skręcenie', 'Podejrzenie złamania', 'Uderzenie', 'Inne'];
 const SKIN = ['Pieprzyk / znamię', 'Wysypka', 'Krostka', 'Zaczerwienienie', 'Swędzenie', 'Plamka', 'Brodawka', 'Ugryzienie owada', 'Inne'];
+const PAINPL = ['Głowa', 'Czoło / zatoki', 'Oko', 'Ucho lewe', 'Ucho prawe', 'Ząb / szczęka', 'Gardło', 'Szyja', 'Klatka piersiowa', 'Brzuch – góra', 'Brzuch – dół', 'Plecy', 'Ręka', 'Noga', 'Stopa', 'Całe ciało'];
 const PAINT = ['kłujący', 'tępy', 'pulsujący', 'piekący', 'ściskający', 'kolka', 'promieniuje'];
 const FACES = [[0, '😀'], [2, '🙂'], [4, '😐'], [6, '😟'], [8, '😣'], [10, '😭']];
 const KINDS = { sym: ['Objaw', '🤒', '#f59e0b'], pain: ['Ból', '😣', '#dc2626'], inj: ['Uraz', '🩹', '#7c3aed'], skin: ['Skóra', '🔍', '#0891b2'] };
@@ -143,8 +144,8 @@ function bodyTap(ev, child) {
 // ---------- zgłoszenia (objaw / ból / uraz / skóra) ----------
 const ents = child => live('symptoms').filter(s => s.child === child);
 function activeEntries(child) {
-  const lim = Date.now() - 3 * 864e5;
-  return ents(child).filter(e => (e.kind || 'sym') === 'sym' ? toDate(e.dt).getTime() > lim && !e.healed : !e.healed).sort((a, b) => b.dt.localeCompare(a.dt));
+  const lim = Date.now() - 864e5;
+  return ents(child).filter(e => ['sym', 'pain'].includes(e.kind || 'sym') ? toDate(e.dt).getTime() > lim && !e.healed : !e.healed).sort((a, b) => b.dt.localeCompare(a.dt));
 }
 function entryMain(e) {
   const k = e.kind || 'sym';
@@ -178,7 +179,7 @@ function entryDlg(o) {
     const ch = (id, arr, sel, multi) => `<div class="chips" id="${id}" data-multi="${multi ? 1 : 0}">${arr.map(x => `<button type="button" class="chip${(Array.isArray(sel) ? sel.includes(x) : sel === x) ? ' on' : ''}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
     let s = '';
     if (k === 'sym') s = `<div class="lab">Objawy</div>${ch('e_sym', grp, e.sym || [], 1)}<input id="e_symx" placeholder="inne (po przecinku)" value="${esc(extra)}"><label>Temperatura (°C)<input id="e_temp" inputmode="decimal" value="${esc(fmtN(e.temp))}"></label><label>Nasilenie<select id="e_sev">${opt([['', '—'], 'łagodne', 'umiarkowane', 'silne'], e.sev || '')}</select></label>`;
-    if (k === 'pain') s = `<div class="lab">Jaki ból</div>${ch('e_ptype', PAINT, e.ptype || [], 1)}<div class="lab">Jak mocno (dziecko pokazuje buzię)</div><div class="chips faces" id="e_lvl" data-multi="0">${FACES.map(([v, f]) => `<button type="button" class="chip${String(e.lvl) === String(v) ? ' on' : ''}" data-v="${v}">${f} ${v}</button>`).join('')}</div><label>Jak często<select id="e_freq">${opt([['', '—'], 'stały', 'co jakiś czas', 'przy ruchu / dotyku', 'w nocy', 'po jedzeniu'], e.freq || '')}</select></label>`;
+    if (k === 'pain') s = `${!e.region ? `<div class="lab">Gdzie boli</div>${ch('e_pl', PAINPL, e.rl && e.rl !== 'Ogólne' ? e.rl : '', 0)}` : ''}<div class="lab">Jaki ból</div>${ch('e_ptype', PAINT, e.ptype || [], 1)}<div class="lab">Jak mocno (dziecko pokazuje buzię)</div><div class="chips faces" id="e_lvl" data-multi="0">${[0,1,2,3,4,5,6,7,8,9,10].map(v => `<button type="button" class="chip${String(e.lvl) === String(v) ? ' on' : ''}" data-v="${v}" style="padding:6px 9px">${v % 2 ? '' : FACES[v / 2][1] + ' '}${v}</button>`).join('')}</div><label>Jak często<select id="e_freq">${opt([['', '—'], 'stały', 'co jakiś czas', 'przy ruchu / dotyku', 'w nocy', 'po jedzeniu'], e.freq || '')}</select></label>`;
     if (k === 'inj') s = `<div class="lab">Rodzaj urazu</div>${ch('e_inj', INJ, e.inj || '', 0)}<label>Jak do tego doszło<input id="e_how" value="${esc(e.how || '')}"></label><label>Co zrobiono (opatrunek, chłodzenie…)<input id="e_done" value="${esc(e.done || '')}"></label><label>Wielkość<input id="e_size" placeholder="np. 2 cm" value="${esc(e.size || '')}"></label>`;
     if (k === 'skin') s = `<div class="lab">Rodzaj</div>${ch('e_skin', SKIN, e.skin || '', 0)}<label>Wielkość<input id="e_size" placeholder="np. 4 mm" value="${esc(e.size || '')}"></label><label>Kolor / wygląd<input id="e_color" value="${esc(e.color || '')}"></label><label class="row" style="margin:10px 0"><input type="checkbox" id="e_chg"${e.chg ? ' checked' : ''}> Zmienia się (kształt, kolor, wielkość)</label><label class="row"><input type="checkbox" id="e_mon"${e.mon ? ' checked' : ''}> Obserwuj (kontrole ze zdjęciem)</label>`;
     $('#e_sec').innerHTML = s;
@@ -196,7 +197,7 @@ function entryDlg(o) {
     const k = e.kind || 'sym';
     const r = Object.assign(ex || {}, { id: e.id, child: e.child, region: e.region || '', rl: e.rl || '', x: e.x, y: e.y, view: e.view || 'f', kind: k, dt: v('e_dt') || nowLocal(), note: v('e_note').trim() });
     if (k === 'sym') { r.sym = on('e_sym').concat(v('e_symx').split(',').map(x => x.trim()).filter(Boolean)); r.temp = num(v('e_temp')); r.sev = v('e_sev'); if (!r.sym.length && r.temp === '') { toast('Wybierz objaw albo wpisz temperaturę'); return; } if (!r.sym.length) r.sym = ['Pomiar temperatury']; }
-    if (k === 'pain') { r.ptype = on('e_ptype'); const l = on('e_lvl')[0]; r.lvl = l == null ? '' : +l; r.freq = v('e_freq'); }
+    if (k === 'pain') { if (!r.region) { const pl = on('e_pl')[0]; if (pl) r.rl = pl; } r.ptype = on('e_ptype'); const l = on('e_lvl')[0]; r.lvl = l == null ? '' : +l; r.freq = v('e_freq'); }
     if (k === 'inj') { r.inj = on('e_inj')[0] || 'Inne'; r.how = v('e_how'); r.done = v('e_done'); r.size = v('e_size'); }
     if (k === 'skin') { r.skin = on('e_skin')[0] || 'Inne'; r.size = v('e_size'); r.color = v('e_color'); r.chg = $('#e_chg').checked ? 1 : 0; r.mon = $('#e_mon').checked ? 1 : 0; }
     if (ex) r.healed = $('#e_healed').checked ? (r.healed || today()) : '';
@@ -310,11 +311,20 @@ function medsAll() {
 }
 const medBy = n => medsAll().find(m => m.n.toLowerCase() === String(n || '').toLowerCase());
 const subOf = d => String(d.sub || (medBy(d.med) || {}).s || d.med || '').toLowerCase();
+function medInfoHtml(n) {
+  const m = medBy(n), st = live('stock').filter(x => x.name.toLowerCase() === String(n).toLowerCase());
+  if (!m && !st.length) return '<div class="minf mut">Brak danych o tym leku.</div>';
+  const L = [], a = (k, v) => v !== undefined && v !== '' && v !== null && L.push(`<div><span class="mut">${k}:</span> ${esc(String(v))}</div>`);
+  if (m) { a('Substancja', m.s); a('Postać', m.f); a('Grupa', m.g); a('Stężenie', m.conc); a('Dawka na kg', m.mgkg ? m.mgkg + ' mg/kg' : ''); a('Maks. jednorazowo', m.maxmg ? m.maxmg + ' mg' : ''); a('Odstęp', m.gap ? m.gap + ' h' : ''); a('Maks. na dobę', m.max ? m.max + ' dawek' : ''); a('Uwagi', m.note); }
+  st.forEach(x => { a('W apteczce', [x.where, x.qty, x.exp ? 'ważny do ' + x.exp : ''].filter(Boolean).join(' · ')); });
+  return `<div class="minf">${L.join('') || '<div class="mut">Brak szczegółów – uzupełnij z ulotki.</div>'}<div style="margin-top:6px"><button type="button" class="b sm" onclick="closeSheet();medEdit(${esc(JSON.stringify(n))})">✎ Edytuj lek (ulotka)</button></div></div>`;
+}
 function medEdit(name) {
   const m = name ? medBy(name) : { g: 'Inne', mu: 'ml' };
   form(name ? m.n : 'Nowy lek', [
     { k: 'n', l: 'Nazwa', req: 1 }, { k: 's', l: 'Substancja czynna (te same substancje liczą się razem)' }, { k: 'f', l: 'Postać' },
     { k: 'g', l: 'Grupa', t: 'sel', o: MG }, { k: 'conc', l: 'Stężenie (z opakowania)', ph: 'np. 100 mg / 5 ml' }, { k: 'mu', l: 'Jednostka dawki', t: 'sel', o: UNITS },
+    { k: 'mgkg', l: 'Dawka na kg masy ciała (mg/kg na jedną dawkę) – z ulotki / od lekarza', t: 'number', ph: 'np. 15' }, { k: 'maxmg', l: 'Maks. jednorazowo (mg) – z ulotki', t: 'number' },
     { k: 'gap', l: 'Minimalny odstęp między dawkami (h) – z ulotki / od lekarza', t: 'number' }, { k: 'max', l: 'Maks. dawek na dobę – z ulotki / od lekarza', t: 'number' },
     { k: 'note', l: 'Uwagi (np. dawka zalecona przez lekarza dla którego dziecka)', t: 'area', r: 2 }
   ], m, v => {
@@ -386,7 +396,19 @@ function doseDlg(o) {
     const m = medBy(med()); if (m && m.mu && !ex) $('#d_unit').value = m.mu;
     const last = live('doses').filter(x => x.child === $('#d_child').value && x.med === med()).sort((a, b) => b.dt.localeCompare(a.dt))[0];
     if (last && !ex && !$('#d_amt').value) { $('#d_amt').value = fmtN(last.amt); $('#d_unit').value = last.unit; }
-    upd();
+    upd(); kgCalc();
+  };
+  // przelicznik na kg: mg/kg × waga → mg → ml (ze stężenia)
+  const kgCalc = () => { let el = document.getElementById('d_kg'); if (!el) { $('#d_amt').closest('.grid2').insertAdjacentHTML('afterend', '<div id="d_kg"></div>'); el = document.getElementById('d_kg'); }
+    const m = medBy(med()), w = lastMeasure($('#d_child').value), kg = w && +String(w.w).replace(',', '.');
+    if (!m || !+m.mgkg) { el.innerHTML = m ? '<div class="mut" style="font-size:13px">Przelicznik na kg: wpisz przy leku „mg/kg” z ulotki (ℹ️ info → Edytuj).</div>' : ''; return; }
+    if (!kg) { el.innerHTML = '<div class="mut" style="font-size:13px">⚖️ Zapisz wagę dziecka, a policzę dawkę na kg.</div>'; return; }
+    let mg = kg * +m.mgkg, cap = ''; if (+m.maxmg && mg > +m.maxmg) { mg = +m.maxmg; cap = ` (ograniczone do maks. ${fmtN(m.maxmg)} mg)`; }
+    const c = String(m.conc || '').replace(/,/g, '.').match(/([\d.]+)\s*mg\s*\/\s*([\d.]*)\s*ml/i), mgml = c ? +c[1] / (+c[2] || 1) : 0, ml = mgml ? Math.round(mg / mgml * 10) / 10 : 0;
+    const r1 = Math.round(mg * 10) / 10;
+    el.innerHTML = `<div class="kgc">🧮 <b>${fmtN(kg)} kg × ${fmtN(m.mgkg)} mg/kg = ${fmtN(r1)} mg</b>${cap}${ml ? ` = <b>${fmtN(ml)} ml</b> <span class="mut">(${esc(m.conc)})</span>` : m.conc ? '' : ' <span class="mut">– wpisz stężenie, policzę ml</span>'}
+      <div style="margin-top:6px"><button type="button" class="b sm pri" id="d_kgu">Wpisz ${ml ? fmtN(ml) + ' ml' : fmtN(r1) + ' mg'}</button> <span class="mut" style="font-size:12px">Zawsze sprawdź z ulotką / zaleceniem lekarza.</span></div></div>`;
+    $('#d_kgu').onclick = () => { $('#d_amt').value = fmtN(ml || r1); $('#d_unit').value = ml ? 'ml' : 'mg'; };
   };
   $('#d_med').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); };
   // drzewo leków: najpierw apteczka wg grup (zwinięte), baza spoza apteczki zwinięta na dole
@@ -405,13 +427,14 @@ function doseDlg(o) {
     if (q && !kh && !rn) h += '<div class="mut" style="padding:6px 4px">Brak w apteczce i bazie.</div>';
     $('#d_pick').innerHTML = h + row('__new', '＋ Inny lek…');
   };
-  const showSel = () => { const v = $('#d_med').value; if (v && v !== '__new') { $('#d_pick').innerHTML = `<div class="mr on" style="display:flex;align-items:center"><span style="flex:1">✓ <b>${esc(v)}</b></span><button type="button" class="b sm" id="d_chg">zmień</button></div>`; $('#d_q').style.display = 'none'; $('#d_chg').onclick = () => { $('#d_q').style.display = ''; tree(); $('#d_q').focus(); }; } else { $('#d_q').style.display = ''; tree(); } };
+  const showSel = () => { const v = $('#d_med').value; if (v && v !== '__new') { $('#d_pick').innerHTML = `<div class="mr on" style="display:flex;align-items:center"><span style="flex:1">✓ <b>${esc(v)}</b></span><button type="button" class="b sm" id="d_inf">ℹ️ info</button><button type="button" class="b sm" id="d_chg">zmień</button></div><div id="d_info" style="display:none"></div>`; $('#d_inf').onclick = () => { const b = $('#d_info'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; b.innerHTML = medInfoHtml(v); }; $('#d_q').style.display = 'none'; $('#d_chg').onclick = () => { $('#d_q').style.display = ''; tree(); $('#d_q').focus(); }; } else { $('#d_q').style.display = ''; tree(); } };
   $('#d_pick').onclick = e => { const r = e.target.closest('.mr[data-v]'); if (!r) return; $('#d_med').value = r.dataset.v; $('#d_q').value = ''; $('#d_med').onchange(); showSel(); if (r.dataset.v === '__new') $('#d_new').focus(); };
   $('#d_q').oninput = tree;
   if (!document.getElementById('mtcss')) document.head.insertAdjacentHTML('beforeend', `<style id="mtcss">#d_pick{max-height:46vh;overflow:auto;margin:4px 0 8px;border:1px solid var(--ln,#ddd);border-radius:12px}#d_pick:empty{display:none}.mt>summary{padding:7px 10px;font-weight:700;font-size:14px;cursor:pointer;list-style:none}.mt>summary::-webkit-details-marker{display:none}.mt>summary:before{content:'▸ ';opacity:.6}.mt[open]>summary:before{content:'▾ '}.mt.sub>summary{font-weight:600;padding-left:22px;font-size:13px}.mr{padding:6px 10px 6px 26px;font-size:14px;line-height:1.25;border-top:1px solid var(--ln,#eee);cursor:pointer}.mt.sub .mr{padding-left:38px}.mr.on{background:rgba(46,160,120,.15)}.mr .mut{font-size:12px}#d_q{margin-bottom:0}#d_whyc .chip{padding:5px 10px;font-size:13px}#d_whyc{gap:5px}</style>`);
+  if (!document.getElementById('kgcss')) document.head.insertAdjacentHTML('beforeend', '<style id="kgcss">.kgc{background:color-mix(in srgb,var(--pri) 14%,transparent);background-color:var(--chip);border-radius:12px;padding:10px 12px;margin:2px 0 10px;font-size:14px}.minf{background:var(--chip);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-size:14px}.minf div{margin:2px 0}</style>');
   showSel();
   const wHint = () => { const m = lastMeasure($('#d_child').value), el = document.getElementById('d_wh') || (() => { $('#d_q').insertAdjacentHTML('beforebegin', '<div id="d_wh" class="mut" style="font-size:13px;margin:-4px 0 6px"></div>'); return document.getElementById('d_wh'); })(); const old = m && m.date && (Date.now() - toDate(m.date).getTime()) > 90 * 864e5; el.innerHTML = m && m.w ? `⚖️ Ostatnia waga: <b>${fmtN(m.w)} kg</b> (${esc(fmtD(m.date))})${old ? ' <span style="color:var(--warn)">– sprzed ponad 3 mies., zważ dziecko</span>' : ''}` : '⚖️ Brak zapisanej wagi – dawki dla dzieci zależą od wagi'; };
-  $('#d_child').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); wHint(); }; try { wHint(); } catch (e) { }
+  $('#d_child').onchange = () => { if (!ex) $('#d_amt').value = ''; fill(); wHint(); kgCalc(); }; try { wHint(); } catch (e) { }
   $('#d_new').oninput = upd; $('#d_dt').onchange = upd;
   $('#d_whyc').onclick = () => setTimeout(() => { $('#d_tempbox').style.display = $('#d_whyc .chip[data-v="gorączka"].on') ? 'block' : 'none'; }, 0);
   fill();

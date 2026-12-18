@@ -13,7 +13,7 @@ const kitCat = s => s.cat || (medBy(s.name) ? 'Leki' : (Object.keys(KIT).find(c 
 const kitLow = s => (s.n !== '' && s.n != null && s.min !== '' && s.min != null && +s.n <= +s.min) || s.qty === 'mało' || s.qty === 'brak' || +s.n === 0 && s.n !== '' && s.n != null;
 
 // miejsca: domyślne + wszystkie już wpisane (synchronizują się razem z apteczką)
-const KIT_PLACES = ['Szuflada 1', 'Szuflada 2', 'Szuflada 3'];
+const KIT_PLACES = ['Szuflada 1', 'Szuflada 2', 'Szuflada 3', 'Apteczka turystyczna'];
 const kitPlaces = () => { const o = KIT_PLACES.slice(); live('stock').forEach(s => { const w = (s.where || '').trim(); if (w && !o.some(x => x.toLowerCase() === w.toLowerCase())) o.push(w); }); return o; };
 // które pola ilości widać przy danym rodzaju (sprzęt: żadne, płyny: tylko „ile zostało”)
 const KIT_FIELDS = { 'Sprzęt': [], 'Płyny i środki': ['qty'] };
@@ -546,3 +546,35 @@ kitHave = function (n) {
 
 // wyszukiwanie wyglądu produktu w Google (grafika) – zewnętrzna przeglądarka
 function gSearch(q) { q = String(q || '').trim(); if (!q) { toast('Najpierw wpisz nazwę'); return; } const u = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q); if (N) location.href = u; else window.open(u, '_blank'); }
+
+// ---------- Szybki spis jak w AS INWENT: ✓📷 u góry, rozpoznanie „nazwa, ilość, data” i od razu do apteczki ----------
+function invParse(t) {
+  t = String(t || '').trim(); let exp = '', m;
+  const dm = t.match(/(?:wa[żz]n\w*\s*(?:do)?\s*)?(\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}[./]\d{4}|\d{4}-\d{2}(?:-\d{2})?|\b20\d{2}\b)/i);
+  if (dm) { exp = invParseDate(dm[1]); t = t.replace(dm[0], ' '); }
+  t = t.replace(/\bwa[żz]n\w*\s*(do)?/i, ' ').replace(/\s*,\s*/g, ', ').replace(/(,\s*)+$/, '').trim();
+  let n = '', unit = '';
+  const U = '(opakowa\\w*|op\\.?|tabletk\\w*|tabl\\.?|kapsu\\w*|kaps\\.?|saszet\\w*|ampu\\w*|sztuk\\w*|szt\\.?|ml|g|listk\\w*|plastr\\w*|czopk\\w*)';
+  if ((m = t.match(new RegExp('(?:^|[,\\s])(\\d+(?:[.,]\\d+)?|' + Object.keys(NUMW_PL).join('|') + ')\\s*' + U + '?\\s*(?:,|$)', 'i')))) {
+    const v = m[1].toLowerCase(); n = NUMW_PL[v] !== undefined ? NUMW_PL[v] : +v.replace(',', '.'); const u = (m[2] || '').toLowerCase();
+    unit = /^op/.test(u) ? 'op.' : /^tab/.test(u) ? 'tabl.' : /^kap/.test(u) ? 'kaps.' : /^sasz/.test(u) ? 'saszetki' : /^amp/.test(u) ? 'amp.' : /^czop/.test(u) ? 'czopki' : /^plast/.test(u) ? 'szt.' : /^list/.test(u) ? 'listki' : u === 'ml' || u === 'g' ? u : u ? 'szt.' : 'op.';
+    t = t.replace(m[0], m[0].trim().startsWith(',') ? ',' : ' ');
+  }
+  const name = t.split(',').map(x => x.trim()).filter(Boolean)[0] || t.trim();
+  return { name: name.charAt(0).toUpperCase() + name.slice(1), n, unit, exp };
+}
+{ const ie0 = invEdit; invEdit = function (id, fresh) {
+  ie0(id, fresh);
+  const x = invLoad().find(y => y.id === id); if (!x) return;
+  // ✓📷 obok mikrofonu (jak w AS INWENT) – dół okna chowa się pod klawiaturą
+  $('#ivMic').insertAdjacentHTML('afterend', '<button class="b pri" id="ivNext2" title="Zapisz i następne" style="font-size:20px;padding:12px 12px">✓📷</button>');
+  $('#ivNext2').onclick = () => $('#ivNext').click();
+  $('#ivDel').closest('.btns').insertAdjacentHTML('beforebegin', `<div id="ivP" class="mut" style="font-size:13px;margin-top:8px"></div><label class="row" style="margin:8px 0;gap:8px"><input type="checkbox" id="ivDir"${S.invDirect ? ' checked' : ''}> 💊 Od razu dodaj do apteczki (${esc(x.where)})</label>`);
+  const pv = () => { const p = invParse($('#iv').value); $('#ivP').innerHTML = p.name ? `Rozpoznano: <b>${esc(p.name)}</b>${p.n !== '' ? ' · ' + fmtN(p.n) + ' ' + esc(p.unit) : ''}${p.exp ? ' · ważne do ' + esc(fmtD(p.exp)) : ''}${x.sid ? ' · <span style="color:var(--pri)">✓ w apteczce</span>' : ''}` : ''; };
+  $('#iv').addEventListener('input', pv); pv(); let lastV = $('#iv').value; const iv = setInterval(() => { const e = document.getElementById('iv'); if (!e) return clearInterval(iv); if (e.value !== lastV) { lastV = e.value; pv(); } }, 500);
+  $('#ivDir').onchange = () => { S.invDirect = $('#ivDir').checked ? 1 : 0; saveAll(); };
+  const toKit = () => { if (!$('#ivDir').checked) return; const p = invParse($('#iv').value); if (!p.name || p.name.length < 2) return;
+    const o = x.sid ? byId('stock', x.sid) : null, rec = Object.assign(o || { cat: 'Leki', min: 0, qty: '' }, { name: p.name, where: x.where, exp: p.exp || (o && o.exp) || '', n: p.n !== '' ? p.n : (o ? o.n : 1), unit: p.unit || (o && o.unit) || 'op.' });
+    const r = put('stock', rec); x.sid = r.id; invSave(); toast('💊 W apteczce: ' + p.name); };
+  ['ivOk', 'ivNext'].forEach(b => { const el = $('#' + b), h0 = el.onclick; el.onclick = () => { toKit(); h0(); }; });
+}; }
