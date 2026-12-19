@@ -1,4 +1,6 @@
 // ========== AS Ramka – ekran ramki (FotoCube 15,6") + obowiązki z punktami (też w AS Rodzina) ==========
+// odręczna czcionka z polskimi znakami (Caveat, OFL) – systemowa „cursive” na Androidzie nie ma ą ę ś…
+document.head.insertAdjacentHTML('beforeend', '<style>' + [400, 600].map(w => `@font-face{font-family:Caveat;src:url(fonts/caveat-latin-ext-${w}-normal.woff2) format('woff2');font-weight:${w};unicode-range:U+0100-02BA,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}@font-face{font-family:Caveat;src:url(fonts/caveat-latin-${w}-normal.woff2) format('woff2');font-weight:${w};unicode-range:U+0000-00FF,U+2000-206F}`).join('') + '</style>');
 window.FRAME = /[?&]ramka=1/.test(location.search) || !!(N && N.isFrame && N.isFrame());
 
 // ---------- obowiązki, punkty, nagrody (wspólne dla telefonu i ramki) ----------
@@ -151,6 +153,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 let frView = null;
 if (window.FRAME) {
   document.documentElement.classList.add('ramka');
+  { const at0 = applyTheme; applyTheme = function () { const t = S.theme; S.theme = 'dark'; try { at0(); } finally { S.theme = t; } }; applyTheme(); }
   S.rCity = S.rCity || { n: 'Giżycko', lat: 54.0383, lon: 21.7666 };
   if (!S.me) S.me = 'Ramka';
   if (!S.rDrive) S.rDrive = 'https://drive.google.com/drive/folders/1C1fXvBjt7fvFrzc3Wj2LGArtEsvJEZti';   // folder zdjęć rodziny (domyślny)
@@ -178,7 +181,7 @@ if (window.FRAME) {
   })();
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-html.ramka{font-size:18px}
+html.ramka{font-size:18px}html.ramka #main{max-width:none!important;padding:18px 32px 110px!important}html.ramka #people{max-width:none!important}html.ramka .tiles{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))!important}html.ramka #sheet{max-width:980px}html.ramka .secs{grid-template-columns:repeat(4,1fr)!important}html.ramka .hub{grid-template-columns:repeat(6,1fr)!important}
 html.ramka.frOn #ov{align-items:center;background:#000a}
 html.ramka.frOn #sheet{--card:#1b1c20;--tx:#f2f2f4;--mut:#9a9ba3;--chip:#2a2b31;--ln:#33343b;--bg:#2a2b31;background:#1b1c20;color:#f2f2f4;border-radius:28px;max-width:980px;padding:24px 28px;box-shadow:0 20px 60px #000a}
 html.ramka.frOn #sheet input,html.ramka.frOn #sheet select,html.ramka.frOn #sheet textarea{background:#2a2b31;color:#f2f2f4;border-color:#3a3b42}html.ramka.frOn #sheet{font-size:20px}html.ramka.frOn #sheet h2{font-size:28px}html.ramka.frOn #sheet input,html.ramka.frOn #sheet select{font-size:22px;padding:12px 14px}html.ramka.frOn #sheet .b{font-size:20px;padding:12px 18px}
@@ -196,7 +199,7 @@ html.ramka.frOn #sheet .b{background:#2a2b31;color:#f2f2f4}html.ramka.frOn #shee
 #fr .fc{display:flex;margin-top:12px}#fr .fc>div{flex:1;text-align:center}#fr .fc b{display:block;font-size:30px;font-weight:400}#fr .fc span{font-size:17px}#fr .fc i{font-style:normal;color:#9a9ba3;margin-left:6px}
 #fr .clkk{grid-column:3/6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #fr .clkk .clk{font-family:Roboto,sans-serif;font-weight:300;color:#7dff8a;text-shadow:0 0 18px rgba(125,255,138,.45);font-size:calc(190px * var(--clk));line-height:1;letter-spacing:-4px}
-#fr .amb{color:#f5b544;font-size:30px;margin-top:8px}
+#fr .clkk{position:relative}#fr .fmode{position:absolute;top:14px;right:14px;border:0;border-radius:16px;background:#33343b;color:#f2f2f4;font:inherit;font-size:17px;padding:10px 16px}#fr .amb{color:#f5b544;font-size:30px;margin-top:8px}
 #fr .calk{grid-column:6/7;grid-row:1/3}#fr .dh2{margin:10px 0 4px;text-transform:uppercase;font-size:13px}#fr .ev2{display:flex;align-items:flex-start;font-size:16px;padding:3px 0}#fr .ev2 i{width:4px;align-self:stretch;border-radius:2px;margin-right:8px;flex:none}#fr .ev2 b{font-weight:400;color:#9a9ba3;width:48px;flex:none}
 #fr .pplk{grid-column:1/6;display:flex;align-items:center;justify-content:space-around;padding:10px}
 #fr .pp{border:0;background:none;color:#f2f2f4;font:inherit;display:flex;flex-direction:column;align-items:center;flex:1}#fr .pp .av{box-shadow:0 0 0 3px #3a3b42;margin-bottom:6px}#fr .pp b{font-size:22px;font-weight:500}
@@ -252,7 +255,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #ss{position:fixed;top:0;left:0;right:0;bottom:0;z-index:90;background:#000;display:none}
 #ss img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.6s}#ss img.on{opacity:1}
 #ss .bg{object-fit:cover;filter:blur(30px) brightness(.45);transform:scale(1.1)}
-#ss .ov{position:absolute;left:34px;bottom:30px;color:#f2f2f4;font-size:26px;background:rgba(27,28,32,.72);border-radius:28px;padding:18px 28px}#ss .ov .c{display:block;font-family:Roboto,sans-serif;font-weight:300;color:#7dff8a;text-shadow:0 0 18px rgba(125,255,138,.45);line-height:1;font-size:calc(120px * var(--clk,1))}#ss .ov .a{color:#f5b544;font-size:30px}#ss .ov .w{color:#9a9ba3;margin-left:16px;font-size:28px}#ss .ov b{display:block;font-size:calc(84px * var(--clk,1));font-weight:800;line-height:1}
+#ss .ov{position:absolute;left:34px;bottom:30px;color:#f2f2f4;font-size:26px;background:rgba(27,28,32,.72);border-radius:32px;padding:22px 34px}#ss .ov .c{display:block;font-family:Roboto,sans-serif;font-weight:300;color:#7dff8a;text-shadow:0 0 22px rgba(125,255,138,.5);line-height:1;font-size:calc(190px * var(--clk,1))}#ss .ov .a{color:#f5b544;font-size:44px}#ss .ov .w{color:#f2f2f4;margin-left:22px;font-size:44px}#ss .ov b{display:block;font-size:calc(84px * var(--clk,1));font-weight:800;line-height:1}
 #ss .bd{position:absolute;top:30px;left:0;right:0;text-align:center;color:#fff;font-size:44px;font-weight:800;text-shadow:0 3px 16px #000}
 #ss.night .ov{background:none;padding:0;bottom:auto}#ss.night .ov .c{color:#3a3a3a;text-shadow:none;font-size:64px}#ss.night .ov .a,#ss.night .ov .w,#ss.night .bd{display:none}#ss.night img{display:none}
 </style>`);
@@ -321,24 +324,27 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
       <div class="fc">${[1, 2, 3].map(i => `<div><span class="lab">${RDOW[rDow(d.time[i]) - 1]}</span><b>${(WX[d.weather_code[i]] || ['🌡️'])[0]}</b><span>${Math.round(d.temperature_2m_max[i])}°<i>${Math.round(d.temperature_2m_min[i])}°</i></span></div>`).join('')}</div>` : '<div class="lab">pogoda się wczytuje…</div>'}</div>`;
     // zegar
     const nx = evRange(n, new Date(n.getTime() + 2 * 864e5)).filter(e => !e.all && e.s > n.getTime())[0];
-    h += `<div class="k clkk"><div class="clk" id="frClk">${hm(n)}</div><div class="amb">${n.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '')}. ${n.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}${alNext() ? ` &nbsp;·&nbsp; ⏰ ${alNext()}` : ''}</div>${nx ? `<div class="lab" style="font-size:20px;margin-top:6px">📅 ${hm(new Date(nx.s))} ${esc(nx.t)}</div>` : ''}${bi.now.length ? `<div class="amb" style="margin-top:6px">🎉 Sto lat, ${esc(bi.now.map(x => x[0].name).join(' i '))}! 🎂</div>` : ''}</div>`;
+    h += `<div class="k clkk"><div class="clk" id="frClk">${hm(n)}</div><div class="amb">${n.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '')}. ${n.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}${alNext() ? ` &nbsp;·&nbsp; ⏰ ${alNext()}` : ''}</div>${nx ? `<div class="lab" style="font-size:20px;margin-top:6px">📅 ${hm(new Date(nx.s))} ${esc(nx.t)}</div>` : ''}${bi.now.length ? `<div class="amb" style="margin-top:6px">🎉 Sto lat, ${esc(bi.now.map(x => x[0].name).join(' i '))}! 🎂</div>` : ''}${clkChips()}</div>`;
     // kalendarz
     let ce = ''; for (let i = 0; i < 3; i++) { const dd = new Date(); dd.setDate(dd.getDate() + i); const L = evDay(dd);
       ce += `<div class="lab dh2">${i === 0 ? 'Dziś' : i === 1 ? 'Jutro' : dd.toLocaleDateString('pl-PL', { weekday: 'long' })}</div>` + (L.length ? L.slice(0, 4).map(e => `<div class="ev2"><i style="background:${evCol(e)}"></i><b>${e.all ? '•' : hm(new Date(e.s))}</b><span>${esc(e.t)}</span></div>`).join('') : '<div class="ev2 lab">—</div>'); }
-    h += `<div class="k calk" onclick="frGo('cal')"><div class="lab">KALENDARZ</div>${ce}${bi.soon.length ? `<div class="lab" style="margin-top:8px;color:#f5b544">🎈 ${bi.soon.map(([k, a, dd]) => esc(k.name) + ' za ' + dd + ' d.').join(', ')}</div>` : ''}</div>`;
+    const ml = live('menu').filter(m => m.date === td).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
+    h += `<div class="k calk" onclick="frGo('cal')">${ml.length ? `<div class="lab">DZIŚ JEMY</div>${ml.map(m => `<div class="ev2"><b>${m.meal === 'Obiad' ? '🍲' : m.meal === 'Śniadanie' ? '🥣' : '🥪'}</b><span>${esc(m.dish)}</span></div>`).join('')}<div style="height:8px"></div>` : ''}<div class="lab">KALENDARZ</div>${ce}${bi.soon.length ? `<div class="lab" style="margin-top:8px;color:#f5b544">🎈 ${bi.soon.map(([k, a, dd]) => esc(k.name) + ' za ' + dd + ' d.').join(', ')}</div>` : ''}</div>`;
     // osoby
     const ord = ks.filter(k => !isAdult(k)).concat(ks.filter(isAdult));
-    h += `<div class="k pplk">${ord.map(k => { const ch = choresFor(td).filter(x => x.who === k.id), dn = ch.filter(x => doneOf(x.id, td).length).length;
-      return `<button class="pp" onclick="frGo('p:${k.id}')">${avatar(k, 96)}<b>${esc(k.name)}</b><span class="lab">${isAdult(k) ? '&nbsp;' : points(k.id) + ' ⭐' + (ch.length ? ` · ${dn}/${ch.length}` : '')}</span>${ch.length && !isAdult(k) ? `<div class="pb"><i style="width:${Math.round(dn / ch.length * 100)}%"></i></div>` : ''}</button>`; }).join('') || (S.url ? '<div class="lab">Dodaj osoby w telefonie: AS Rodzina → Ramka w domu</div>' : '<div class="lab" style="color:#ff6b4a;font-size:20px">⚠️ Ramka nie jest połączona z arkuszem – wgraj konfigurację (ramka.bat)</div>')}</div>`;
+    const hero = heroOfWeek(weekStart()), sun = new Date().getDay() === 0;
+    h += `<div class="k pplk">${hero && sun ? `<div class="heroB">👑 Bohater tygodnia: <b>${esc(hero.k.name)}</b> – ${hero.p} ⭐ 🎉</div>` : ''}${ord.map(k => { const ch = choresFor(td).filter(x => x.who === k.id), dn = ch.filter(x => doneOf(x.id, td).length).length;
+      return `<button class="pp" onclick="frGo('p:${k.id}')">${hero && hero.k.id === k.id ? '<span class="crown">👑</span>' : ''}${avatar(k, 96)}<b>${esc(k.name)}</b><span class="lab">${isAdult(k) ? '&nbsp;' : points(k.id) + ' ⭐' + (ch.length ? ` · ${dn}/${ch.length}` : '')}</span>${ch.length && !isAdult(k) ? `<div class="pb"><i style="width:${Math.round(dn / ch.length * 100)}%"></i></div>` : ''}</button>`; }).join('') || (S.url ? '<div class="lab">Dodaj osoby w telefonie: AS Rodzina → Ramka w domu</div>' : '<div class="lab" style="color:#ff6b4a;font-size:20px">⚠️ Ramka nie jest połączona z arkuszem – wgraj konfigurację (ramka.bat)</div>')}</div>`;
     // małe kafle
     const shop = live('shop').filter(x => !x.done), ch = choresFor(td), chd = ch.filter(x => doneOf(x.id, td).length).length;
     const sm = (on, e, col, lab, val, sub) => `<button class="k sm" onclick="${on}">${ic(e, col)}<div class="lab">${lab}</div><div class="v thin">${val}</div>${sub ? `<div class="lab">${sub}</div>` : ''}</button>`;
     h += sm("frRodzina()", '🏠', '#5aa9ff', 'AS RODZINA', 'Otwórz', 'zdrowie · leki · wyjazdy')
-      + sm("frRodzina('shop')", '🛒', '#f5b544', 'ZAKUPY', shop.length || '0', shop.slice(0, 2).map(x => esc(x.name)).join(', ') || 'lista pusta')
+      + sm("frGo('qshop')", '🛒', '#f5b544', 'ZAKUPY', shop.length || '0', shop.slice(0, 2).map(x => esc(x.name)).join(', ') || 'lista pusta')
       + sm("frGo('plan')", '⭐', '#7dff8a', 'OBOWIĄZKI', ch.length ? chd + '/' + ch.length : '—', 'odhaczone dziś')
       + sm("frGames()", '🎮', '#b38cff', 'GRY', 'Graj', 'memory · koło · warcaby')
       + sm("frGo('dom')", '💡', '#f5d547', 'DOM', domSum(), 'światła · czujniki')
-      + `<div class="k sm duo q4"><button onclick="frSos()">${ic('🆘', '#ff6b4a')}<span class="lab" style="color:#ff6b4a">SOS</span></button><button onclick="frGo('time')">${ic('⏱️', '#7dff8a')}<span class="lab">CZAS</span></button><button onclick="frRodzina('sos')">${ic('⛑️', '#ff6b4a')}<span class="lab">POMOC</span></button><button onclick="frGo('opts')">${ic('⚙️', '#9a9ba3')}<span class="lab">OPCJE</span></button></div>`;
+      + `<div class="k sm duo q4"><button onclick="frSos()">${ic('🆘', '#ff6b4a')}<span class="lab" style="color:#ff6b4a">SOS</span></button><button onclick="frGo('time')">${ic('⏱️', '#7dff8a')}<span class="lab">CZAS</span></button><button onclick="frGo('help')">${ic('⛑️', '#ff6b4a')}<span class="lab">POMOC</span></button><button onclick="frGo('opts')">${ic('⚙️', '#9a9ba3')}<span class="lab">OPCJE</span></button></div>`;
+    h = h.replace('<div class="k clkk">', '<div class="k clkk"><button class="fmode" onclick="event.stopPropagation();ssShow(true)">🖼️ Tryb ramki</button>');
     return h + '</div>';
   }
   const bar = (t, extra = '') => `<div class="vbar"><button class="hb pri" onclick="frGo('home')">⌂</button><h1>${t}</h1><span class="sp"></span>${extra}</div>`;
@@ -403,9 +409,10 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   }
   window.frRender = function () {
     const f = $('#fr');
+    document.documentElement.classList.toggle('frHome', frView === 'home'); if (frView === 'home') setTimeout(notesDraw, 0); else notesHide();
     if (!frView) { document.documentElement.classList.remove('frOn'); f.style.display = 'none'; $('#frBg').style.display = 'none'; $('#frBack').style.display = 'block'; return; }
     document.documentElement.classList.add('frOn'); f.style.display = 'flex'; $('#frBg').style.display = ''; $('#frBack').style.display = 'none';
-    f.innerHTML = frView === 'dom' ? vDom() : frView === 'time' ? vTime() : frView === 'dot' ? vDot() : frView === 'ttt' ? vTtt() : frView === 'chk' ? vChk() : frView === 'wheel' ? vWheel() : frView === 'mem' ? vMem() : frView === 'cal' ? vCal() : frView === 'plan' ? vPlan() : frView === 'opts' ? vOpts() : frView.startsWith('p:') ? bar(esc(kidName(frView.slice(2)))) + '<div class="vw">' + personHtml(frView.slice(2), true) + '</div>' : vHome();
+    f.innerHTML = frView === 'qshop' ? vQshop() : frView === 'wifi' ? vWifi() : frView === 'luck' ? vLuck() : frView === 'help' ? vHelp() : frView === 'word' ? vWord() : frView === 'dom' ? vDom() : frView === 'time' ? vTime() : frView === 'dot' ? vDot() : frView === 'ttt' ? vTtt() : frView === 'chk' ? vChk() : frView === 'wheel' ? vWheel() : frView === 'mem' ? vMem() : frView === 'cal' ? vCal() : frView === 'plan' ? vPlan() : frView === 'opts' ? vOpts() : frView.startsWith('p:') ? bar(esc(kidName(frView.slice(2)))) + '<div class="vw">' + personHtml(frView.slice(2), true) + '</div>' : vHome();
     if (frView === 'opts') setTimeout(() => { const e = $('#frPhN'); if (e) e.textContent = phList().length; }, 50);
   };
   window.frGo = v => { closeSheet(); frView = v; frRender(); if (v === 'cal' || v === 'home') loadEvSoon(); };
@@ -464,9 +471,10 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     ssOv(); ssNext(); clearInterval(ssT); ssT = setInterval(() => { ssOv(); const nn = isNight(); if (nn !== s.classList.contains('night')) { s.classList.toggle('night', nn); if (N && N.bright) N.bright(nn ? 0.01 : -1); } if (!nn) ssNext(); }, S.rSlide * 1000);
   };
   function ssHide() { if (!ssOn) return; ssOn = false; clearInterval(ssT); $('#ss').style.display = 'none'; if (N && N.bright) N.bright(-1); frView = 'home'; frRender(); }
-  const wake = e => { last = Date.now(); if (ssOn) { ssHide(); e.preventDefault(); e.stopPropagation(); } };
-  ['touchstart', 'mousedown', 'keydown'].forEach(t => document.addEventListener(t, wake, true));
-  $('#ss').addEventListener('click', e => e.stopPropagation(), true);
+  // pierwsze dotknięcie tylko budzi ekran – nic pod spodem się nie klika
+  let swallow = 0;
+  const wake = e => { last = Date.now(); if (ssOn || Date.now() < swallow) { if (ssOn) { ssHide(); swallow = Date.now() + 700; } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  ['touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: false }));
 
   // --- zegar i odświeżanie ---
   setInterval(() => {
@@ -477,7 +485,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   setInterval(() => { if (frView === 'home' && !$('#ov.on')) frRender(); }, 6e4);
   setInterval(loadWx, 30 * 6e4); setInterval(loadEv, 15 * 6e4);
   // ---- sterowanie ramką z telefonu: rekord 'frame' (ustawienia + polecenia) ----
-  const RK = ['rAlarms', 'rLock', 'rIgnore', 'rWheels', 'rOri', 'rIdle', 'rSlide', 'rOff', 'rCals', 'rCalOff', 'rCity', 'theme', 'rClock', 'rDrive', 'rSos'];
+  const RK = ['rWifi', 'rAlarms', 'rLock', 'rIgnore', 'rWheels', 'rOri', 'rIdle', 'rSlide', 'rOff', 'rCals', 'rCalOff', 'rCity', 'theme', 'rClock', 'rDrive', 'rSos'];
   const rSig = () => JSON.stringify(RK.map(k => S[k]));
   let forceNight = false;
   function frApply() {
@@ -533,9 +541,9 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 
   // ---- Memory ze zdjęciami (Dysk + pamięć ramki) ----
   let mem = null;
-  const EMO = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐸', '🦁', '🐵', '🦄', '🐙', '🦋', '🐞', '🍓', '🍉', '🚗', '🚀', '⚽', '🎈'];
+  const EMO = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐸', '🦁', '🐵', '🦄', '🐙', '🦋', '🐞', '🍓', '🍉', '🚗', '🚀', '⚽', '🎈', '🐧', '🐢', '🦒', '🐘', '🍌', '🍕', '🍦', '🎂', '🚂', '✈️', '🌈', '⭐', '🎁', '🐳'];
   window.memStart = () => {
-    sheet(`<h2>🧠 Memory</h2><p>Ile par?</p><div class="btns">${[6, 8, 12].map(n => `<button class="b pri" style="font-size:22px;padding:14px 22px" onclick="memSize(${n})">${n} par</button>`).join('')}</div>`);
+    sheet(`<h2>🧠 Memory</h2><p>Ile par?</p><div class="btns">${[6, 8, 12, 16, 20, 24].map(n => `<button class="b pri" style="font-size:22px;padding:14px 22px" onclick="memSize(${n})">${n} par</button>`).join('')}</div>`);
   };
   window.memSize = n => {
     const ks = kids();
@@ -566,18 +574,20 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     setTimeout(() => sheet(`<h2>🏆 ${win[0] ? esc(win.map(kidName).join(' i ')) + ' – brawo!' : 'Brawo! Wszystkie pary w ' + m.moves + ' ruchach'}</h2>${win[0] ? '<p>+2 ⭐ za wygraną</p>' : ''}<div class="row2"><button class="b" onclick="closeSheet();frGo('home')">Koniec</button><button class="b pri" onclick="closeSheet();memStart()">Jeszcze raz</button></div>`), 900);
   }
   function vMem() {
-    const m = mem, cols = m.n <= 6 ? 4 : m.n <= 8 ? 4 : 6;
+    const m = mem, N = m.cards.length, H = innerHeight - 110, ideal = Math.sqrt(N * innerWidth / H);
+    let cols = 4, bd = 9; for (let c = 3; c <= N; c++) if (N % c === 0) { const d = Math.abs(Math.log(c / ideal)); if (d < bd) { bd = d; cols = c; } }
+    const rows = Math.ceil(N / cols), fs = Math.max(26, Math.min(72, Math.min(H / rows, innerWidth / cols) * .55));
     let h = bar('Memory', m.pl.filter(Boolean).map((p, i) => `<span class="mpl${i === m.turn ? ' on' : ''}">${avatar(byId('children', p), 44)} ${m.sc[p] || 0}</span>`).join('') + `<button class="hb" onclick="memStart()">Nowa gra</button>`);
-    h += `<div class="vw"><div class="mgrid" style="grid-template-columns:repeat(${cols},1fr)">${m.cards.map((c, i) => `<button class="mc${c.open || c.done ? ' up' : ''}${c.done ? ' ok' : ''}" onclick="memTap(${i})">${c.open || c.done ? (c.img ? `<img src="${c.img}">` : `<span>${c.emo}</span>`) : '<b>?</b>'}</button>`).join('')}</div></div>`;
+    h += `<div class="vw"><div class="mgrid" style="grid-template-columns:repeat(${cols},1fr);grid-gap:${N > 24 ? 8 : 12}px;--mfs:${fs}px">${m.cards.map((c, i) => `<button class="mc${c.open || c.done ? ' up' : ''}${c.done ? ' ok' : ''}" onclick="memTap(${i})">${c.open || c.done ? (c.img ? `<img src="${c.img}">` : `<span>${c.emo}</span>`) : '<b>?</b>'}</button>`).join('')}</div></div>`;
     return h;
   }
   document.head.insertAdjacentHTML('beforeend', `<style>
 #fr .mgrid{display:grid;grid-gap:12px;height:calc(100vh - 110px)}#fr .mc{border:0;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#2b7a9e);color:#fff;font:inherit;overflow:hidden;padding:0;position:relative;min-height:0}
-#fr .mc b{font-size:56px;opacity:.7}#fr .mc.up{background:var(--card)}#fr .mc img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}#fr .mc span{font-size:72px}#fr .mc.ok{opacity:.55;box-shadow:inset 0 0 0 5px var(--ok)}
+#fr .mc b{font-size:calc(var(--mfs,72px) * .8);opacity:.7}#fr .mc.up{background:var(--card)}#fr .mc img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}#fr .mc span{font-size:var(--mfs,72px)}#fr .mc.ok{opacity:.55;box-shadow:inset 0 0 0 5px var(--ok)}
 #fr .mpl{display:inline-flex;align-items:center;margin-right:14px;font-size:24px;font-weight:800;padding:4px 10px;border-radius:30px}#fr .mpl .av{margin-right:6px}#fr .mpl.on{background:#f59e0b;color:#fff}
 </style>`);
 
-  window.frGames = () => sheet(`<h2>🎮 Gry</h2><div class="btns"><button class="b pri" style="font-size:24px;padding:18px 26px" onclick="closeSheet();memStart()">🧠 Memory</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#db2777" onclick="closeSheet();whStart()">🎡 Koło losowania</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#0ea5e9" onclick="pick2('ttt')">⭕ Kółko i krzyżyk</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#65a30d" onclick="pick2('chk')">⚫ Warcaby</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#f59e0b" onclick="pick2('dot')">⬚ Kropki i kreski</button></div>`);
+  window.frGames = () => sheet(`<h2>🎮 Gry</h2><div class="btns"><button class="b pri" style="font-size:24px;padding:18px 26px" onclick="closeSheet();memStart()">🧠 Memory</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#db2777" onclick="closeSheet();whStart()">🎡 Koło losowania</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#0ea5e9" onclick="pick2('ttt')">⭕ Kółko i krzyżyk</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#65a30d" onclick="pick2('chk')">⚫ Warcaby</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#f59e0b" onclick="pick2('dot')">⬚ Kropki i kreski</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#0ea5e9" onclick="closeSheet();wordNew()">🎈 Balonowe hasło</button></div>`);
   // ---- wybór 2 graczy ----
   window.pick2 = g => sheet(`<h2>Kto gra? (2 osoby)</h2><div class="pk2">${kids().map(k => `<button class="pkb" data-id="${k.id}" onclick="pk2tog(this)">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>
     <div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="g2go('${g}')">Start ▶</button></div>`);
@@ -664,9 +674,31 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   // ---- Koło losowania ----
   const WH_PRE = () => ({ 'Kto?': kids().map(k => k.name), 'Co na obiad?': ['Pizza', 'Naleśniki', 'Spaghetti', 'Zupa pomidorowa', 'Kotlety', 'Pierogi'], 'Co robimy?': ['Spacer', 'Gra planszowa', 'Bajka', 'Rysowanie', 'Rower', 'Pieczenie ciasta'] });
   let wh = null;
-  window.whStart = () => { const p = WH_PRE(), own = S.rWheels || {};
-    sheet(`<h2>🎡 Koło losowania</h2><div class="btns">${Object.keys(Object.assign({}, p, own)).map(k => `<button class="b pri" style="font-size:20px;padding:14px 20px" onclick="whOpen('${esc(k).replace(/'/g, '')}')">${esc(k)}</button>`).join('')}</div>
-      <label>Własne koło – nazwa<input id="whN" placeholder="np. Kto zmywa?"></label><label>Opcje (po przecinku)<input id="whO" placeholder="Alan, Lea, Noemi, Jeremi"></label><div class="row2"><button class="b" onclick="whSave()">Zapisz i kręć</button></div>`); };
+  const WH_ZOO = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐰', '🐸', '🐵', '🦁', '🐯', '🐨', '🐷'];
+  let whG = 0;
+  window.whStart = () => { const p = WH_PRE(), own = S.rWheels || {}; whG = 0; delete p['Kto?'];
+    const tile = (k, del) => `<div class="whT"><button class="pkb" onclick="whOpen('${esc(k).replace(/'/g, '')}')"><span style="font-size:46px">🎡</span><b>${esc(k)}</b></button>${del ? `<button class="whX" onclick="whDel(this,'${esc(k).replace(/'/g, '')}')">✕</button>` : ''}</div>`;
+    sheet(`<h2>🎡 Koło losowania</h2>
+      <h3>👥 Kto? — zaznacz osoby</h3><div class="pk2" id="whP">${kids().map(k => `<button class="pkb sel" data-n="${esc(k.name)}" onclick="this.classList.toggle('sel')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}<button class="pkb" onclick="whGuest(this)"><span class="whZ">＋</span><b>Gość</b></button><button class="pkb whK" onclick="whPeople()"><span class="whZ">🎡</span><b>Kręć!</b></button></div>
+      <h3>🎡 Gotowe koła</h3><div class="pk2">${Object.keys(p).map(k => tile(k)).join('')}${Object.keys(own).map(k => tile(k, 1)).join('')}</div>
+      <h3>🎲 Kostki i moneta</h3><div class="pk2">
+        <button class="pkb" onclick="closeSheet();luck('d1')"><span style="font-size:46px">🎲</span><b>Kostka</b></button>
+        <button class="pkb" onclick="closeSheet();luck('d2')"><span style="font-size:46px">🎲🎲</span><b>Dwie kostki</b></button>
+        <button class="pkb" onclick="closeSheet();luck('coin')"><span style="font-size:46px">🪙</span><b>Orzeł / reszka</b></button></div>
+      <h3>✏️ Własne koło</h3><label>Nazwa<input id="whN" placeholder="np. Kto zmywa?"></label><label>Opcje (po przecinku)<input id="whO" placeholder="np. Pizza, Pierogi, Zupa"></label><div class="whGo"><button class="b" onclick="whSave()">Zapisz i kręć</button></div>`); };
+  window.whGuest = btn => { const z = WH_ZOO[whG++ % WH_ZOO.length], n = whG; const b = document.createElement('button'); b.className = 'pkb sel'; b.dataset.n = z + ' Gość' + (n > 1 ? ' ' + n : '');
+    b.onclick = () => b.classList.toggle('sel'); b.innerHTML = `<span class="whZ">${z}</span><b>Gość${n > 1 ? ' ' + n : ''}</b>`; btn.parentNode.insertBefore(b, btn); };
+  window.whPeople = () => { const o = [...document.querySelectorAll('#whP .pkb.sel')].map(b => b.dataset.n); if (o.length < 2) return toast('Zaznacz min. 2 osoby');
+    closeSheet(); wh = { n: 'Kto?', o, a: 0, res: '' }; frGo('wheel'); setTimeout(whDraw, 0); };
+  window.whDel = (el, n) => { if (!el.dataset.c) { el.dataset.c = 1; el.textContent = 'Usuń?'; el.style.width = 'auto'; el.style.padding = '0 12px'; el.style.borderRadius = '17px'; el.style.background = '#b91c1c'; return; } const w = Object.assign({}, S.rWheels); delete w[n]; S.rWheels = w; saveAll(); whStart(); };
+  document.head.insertAdjacentHTML('beforeend', `<style>
+.whZ{width:84px;height:84px;border-radius:50%;background:#34353c;display:flex;align-items:center;justify-content:center;font-size:52px}
+.whT{position:relative;display:flex}.whT .pkb{flex:1}
+.whX{position:absolute;top:6px;right:6px;border:0;background:#3a3b42;color:#ccc;border-radius:50%;width:34px;height:34px;font-size:16px}
+.whK{background:#1f6b35}.whK .whZ{background:#2c8a47}.whK b{font-weight:800}
+.whGo{display:flex;justify-content:flex-end;margin:6px 0 4px}.whGo .b{font-size:22px;padding:14px 28px}
+#sheet h3{margin:22px 0 4px}
+</style>`);
   window.whSave = () => { const n = $('#whN').value.trim(), o = $('#whO').value.split(',').map(x => x.trim()).filter(Boolean); if (!n || o.length < 2) return toast('Nazwa i min. 2 opcje');
     S.rWheels = Object.assign({}, S.rWheels, { [n]: o }); saveAll(); whOpen(n); };
   window.whOpen = n => { const o = (S.rWheels || {})[n] || WH_PRE()[n]; if (!o || o.length < 2) return toast('Za mało opcji'); closeSheet(); wh = { n, o, a: 0, res: '' }; frGo('wheel'); setTimeout(whDraw, 30); };
@@ -751,11 +783,15 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   window.domSum = () => { if (!dom) return '—'; const on = dom.filter(d => swCode(d) && stOf(d, swCode(d))).length; return on + ' wł.'; };
   window.domLoad = async manual => { if (!S.url || domBusy) return; domBusy = true;
     try { const r = await post(S.url, { key: S.key, action: 'tuya', op: 'list' });
-      if (r && r.ok) { dom = r.dev; domAt = Date.now(); ST.set('rDom', dom); if (frView === 'dom' || frView === 'home') frRender(); }
+      if (r && r.ok) { const busy = (dom || []).filter(d => d.busy).map(d => d.id); dom = r.dev; dom.forEach(d => { if (busy.includes(d.id)) d.busy = 1; }); domAt = Date.now(); ST.set('rDom', dom); if (frView === 'dom' || frView === 'home') frRender(); }
       else if (manual) toast('Smart Life: ' + ((r && r.err) || 'brak odpowiedzi'), 6000); } finally { domBusy = false; } };
+  const domOne = async id => { const r = await post(S.url, { key: S.key, action: 'tuya', op: 'one', id }); const d = dom && dom.find(x => x.id === id);
+    if (r && r.ok && d) { d.on = r.on; if (r.st && r.st.length) d.st = r.st; ST.set('rDom', dom); if (frView === 'dom' || frView === 'home') frRender(); } };
   window.domTog = async (id, val) => { const d = dom.find(x => x.id === id), c = swCode(d); if (!c) return;
-    const st = d.st.find(x => x.code === c); st.value = val === undefined ? !st.value : val; frRender();
-    const r = await post(S.url, { key: S.key, action: 'tuya', op: 'cmd', id, code: c, value: st.value }); if (!r || !r.ok) { toast('Nie udało się: ' + ((r && r.err) || ''), 5000); st.value = !st.value; frRender(); } };
+    const st = d.st.find(x => x.code === c), was = st.value; st.value = val === undefined ? !st.value : val; d.busy = 1; frRender();
+    const r = await post(S.url, { key: S.key, action: 'tuya', op: 'cmd', id, code: c, value: st.value }); d.busy = 0;
+    if (!r || !r.ok) { toast((d.on ? 'Nie udało się: ' : d.n + ' jest offline w chmurze Tuya: ') + ((r && r.err) || ''), 5000); st.value = was; frRender(); }
+    else { d.on = true; frRender(); setTimeout(() => domOne(id), 2500); } };
   window.domAll = async on => { const L = (dom || []).filter(d => isLight(d) && swCode(d) && d.on); for (const d of L) { await domTog(d.id, on); } };
   function sensTxt(d) { const out = [], v = c => stOf(d, c);
     const t = v('va_temperature') ?? v('temp_current') ?? v('temp_indoor'); if (t !== undefined) out.push('🌡️ ' + (Math.abs(t) > 60 ? t / 10 : t) + '°');
@@ -769,16 +805,17 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   function vDom() {
     if (Date.now() - domAt > 3e4) domLoad();
     let h = bar('💡 Dom – Smart Life', `<button class="hb" onclick="domAll(true)">💡 Wszystkie WŁ</button><button class="hb" onclick="domAll(false)">🌑 Wszystkie WYŁ</button><button class="hb" onclick="domLoad(true)">↻</button>`) + '<div class="vw">';
+    h += `<div class="lab" style="margin:-4px 0 6px">${domAt ? 'odświeżono ' + new Date(domAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · co 15 s' : ''}</div>`;
     if (!dom) return h + '<p class="lab" style="font-size:20px">Wczytuję urządzenia… Jeśli długo nic: w telefonie AS Rodzina → Ramka w domu → Smart Life wpisz klucze Tuya.</p></div>';
-    const sw = dom.filter(d => swCode(d)), se = dom.filter(d => !swCode(d) && sensTxt(d));
+    const ord = (a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0), sw = dom.filter(d => swCode(d)).sort(ord), se = dom.filter(d => !swCode(d) && sensTxt(d)).sort(ord);
     h += `<div class="lab" style="margin:4px 0 8px">PRZEŁĄCZNIKI I ŚWIATŁA</div><div class="dgrid">${sw.map(d => { const on = !!stOf(d, swCode(d));
-      return `<button class="dv${on ? ' on' : ''}${d.on ? '' : ' off'}" onclick="domTog('${d.id}')"><span class="ic" style="background:${on ? '#f5d54733' : '#33343b'}">${isLight(d) ? '💡' : '🔌'}</span><b>${esc(d.n)}</b><span class="lab">${d.on ? (on ? 'włączone' : 'wyłączone') : 'offline'}</span></button>`; }).join('')}</div>`;
+      return `<button class="dv${d.on && on ? ' on' : ''}${d.on ? '' : ' off'}${d.busy ? ' busy' : ''}" onclick="domTog('${d.id}')"><span class="ic" style="background:${d.on && on ? '#f5d54755' : '#33343b'}">${isLight(d) ? '💡' : '🔌'}</span><b>${esc(d.n)}</b><span class="lab">${d.busy ? '⏳ chwilka…' : d.on ? (on ? 'włączone' : 'wyłączone') : '⚠️ offline'}</span></button>`; }).join('')}</div>`;
     if (se.length) h += `<div class="lab" style="margin:16px 0 8px">CZUJNIKI</div><div class="dgrid">${se.map(d => `<div class="dv${d.on ? '' : ' off'}"><span class="ic" style="background:#5aa9ff33">📟</span><b>${esc(d.n)}</b><span class="lab">${sensTxt(d)}</span></div>`).join('')}</div>`;
     return h + '</div>'; }
-  setInterval(() => { if (frView === 'dom' || frView === 'home') domLoad(); }, 6e4); setTimeout(domLoad, 5000);
+  setInterval(() => { if (frView === 'dom' || (frView === 'home' && Date.now() - domAt > 5 * 6e4)) domLoad(); }, 15e3); setTimeout(domLoad, 5000);
   document.head.insertAdjacentHTML('beforeend', `<style>#fr .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-gap:12px}
 #fr .dv{border:0;border-radius:22px;background:#2a2b31;color:#f2f2f4;font:inherit;padding:16px;text-align:left;display:flex;flex-direction:column}#fr .dv b{font-size:20px;font-weight:500;margin:6px 0 2px}
-#fr .dv.on{background:#3a3520;box-shadow:inset 0 0 0 2px #f5d547}#fr .dv.off{opacity:.45}</style>`);
+#fr .dv.on{background:#3a3520;box-shadow:inset 0 0 0 2px #f5d547}#fr .dv.off{opacity:.38;filter:grayscale(1)}#fr .dv.busy{animation:dvB 1s infinite alternate}@keyframes dvB{to{opacity:.55}}</style>`);
 
   // ================= CZAS – minutnik, stoper, budzik =================
   let tm = { tab: 'tim', end: 0, left: 0, run: false, sw: 0, swStart: 0, laps: [] }, ringOn = false, actx = null, ringT = null;
@@ -837,6 +874,155 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   // aktualizacja z Opcji ramki: sprawdź → od razu zaproponuj instalację
   window.frUpd = async () => { await checkUpd(true); if (typeof UPD !== 'undefined' && UPD)
     sheet(`<h2>⬆️ Dostępna wersja ${esc(UPD.v)}</h2><p>Masz ${esc(appVer())}. Ramka pobierze plik z Dysku i otworzy instalator – stuknij w nim <b>Zainstaluj</b>. Po instalacji AS Ramka uruchomi się sama.</p><div class="row2"><button class="b" onclick="closeSheet()">Później</button><button class="b pri" onclick="closeSheet();doUpd()">Pobierz i zainstaluj</button></div>`); };
+  // ================= MAŁY RATOWNIK – pierwsza pomoc dla dzieci =================
+  const HELP = [
+    { e: '📞', c: '#dc2626', t: 'Ktoś się nie budzi', s: ['Zawołaj go głośno i lekko potrząśnij za ramię.', 'Nie odpowiada? Zawołaj dorosłego albo od razu dzwoń 112.', 'Powiedz: KTO, CO SIĘ STAŁO i GDZIE JESTEŚ.', 'Nie rozłączaj się – pani albo pan z telefonu powie, co robić.'], rko: 1 },
+    { e: '🔥💧', c: '#ea580c', t: 'Oparzenie', s: ['Polewaj oparzone miejsce chłodną wodą z kranu przez 20 minut.', 'Bez lodu, masła i kremów!', 'Pokaż oparzenie dorosłemu.'] },
+    { e: '🩸', c: '#b91c1c', t: 'Rana i krew', s: ['Przyciśnij ranę czystym gazikiem albo ręcznikiem.', 'Trzymaj mocno.', 'Leci dużo krwi? Zawołaj dorosłego albo dzwoń 112.'] },
+    { e: '👃', c: '#db2777', t: 'Krew z nosa', s: ['Usiądź i pochyl głowę do przodu – nie do tyłu!', 'Ściśnij miękką część nosa i trzymaj około 10 minut.', 'Oddychaj buzią.'] },
+    { e: '😮‍💨', c: '#7c3aed', t: 'Ktoś się dławi', s: ['Powiedz: „Kaszl mocno!”', 'Nie może kaszleć ani mówić? Szybko zawołaj dorosłego albo dzwoń 112.', 'Nie wkładaj palców do buzi.'] },
+    { e: '🤕', c: '#0891b2', t: 'Uderzenie w głowę', s: ['Usiądź spokojnie.', 'Przyłóż coś zimnego owiniętego w ściereczkę.', 'Bardzo boli, wymiotujesz, kręci się w głowie? Powiedz dorosłemu od razu.'] },
+    { e: '🐝', c: '#16a34a', t: 'Ukąszenie, kleszcz', s: ['Pokaż ukąszenie dorosłemu.', 'Puchnie buzia albo trudno oddychać? Dzwoń 112.', 'Kleszcza wyjmuje dorosły.'] },
+    { e: '🧪', c: '#ca8a04', t: 'Coś połknął lub wypił', s: ['Na przykład leki, chemię albo baterię.', 'Od razu powiedz dorosłemu.', 'Zabierz opakowanie, żeby je pokazać.'] }
+  ];
+  let helpI = -1, met = null;
+  window.helpOpen = i => { helpI = i; frRender(); };
+  window.rkoBeat = () => {
+    if (met) { met.stop = true; clearInterval(met.sch); met = null; return frRender(); }
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { }
+    const P = 60 / 110, t0 = actx ? actx.currentTime + .15 : 0; met = { n: 1, next: 0, t0 }; frRender();
+    // dźwięk planowany z wyprzedzeniem na zegarze audio → równy rytm mimo pracy reszty ramki
+    met.sch = setInterval(() => { if (!actx) return; while (t0 + met.next * P < actx.currentTime + .4) { const at = t0 + met.next * P, k = met.next % 30;
+        const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = k === 29 ? 1200 : 700; g.gain.value = .22; o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + .05); met.next++; } }, 50);
+    const draw = () => { if (!met || met.stop) return; const b = actx ? Math.floor((actx.currentTime - t0) / P) : 0;
+      if (b >= 0 && b + 1 !== met.shown) { met.shown = b + 1; met.n = b % 30 + 1; const h = $('#rkoH'), c = $('#rkoN'); if (c) c.textContent = met.n; if (h) { h.classList.remove('b'); void h.offsetWidth; h.classList.add('b'); } }
+      requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+  };
+  function vHelp() {
+    const f = typeof fam === 'function' ? fam() : {}, addr = f.addr || '';
+    let h = bar('🦸 Mały ratownik', `<button class="hb" onclick="frRodzina('sos')">Karta ICE (dorośli)</button>`) + '<div class="vw">';
+    h += `<div class="k" style="display:flex;align-items:center;margin-bottom:12px;background:#3a1f1f"><span style="font-size:64px;margin-right:18px">📞</span><div><div style="font-size:40px;font-weight:800;color:#ff6b4a">112</div><div style="font-size:20px">Zawsze najpierw <b>zawołaj dorosłego</b>. Gdy nikogo nie ma – dzwoń <b>112</b>.</div>${addr ? `<div class="lab" style="font-size:18px;margin-top:4px">🏠 Nasz adres: <b style="color:#f2f2f4">${esc(addr)}</b></div>` : ''}</div></div>`;
+    if (helpI < 0) {
+      h += `<div class="hgrid">${HELP.map((x, i) => `<button class="hc" style="--c:${x.c}" onclick="helpOpen(${i})"><span>${x.e}</span><b>${x.t}</b></button>`).join('')}<button class="hc" style="--c:#ff6b4a" onclick="helpOpen(99)"><span>❤️</span><b>RKO – jak pomóc</b></button></div>`;
+    } else if (helpI === 99) {
+      h += `<button class="hb" onclick="helpOpen(-1)">‹ Wróć</button><div class="hstep"><h2>❤️ RKO – gdy ktoś nie oddycha</h2><ol>
+        <li>Sprawdź, czy jest <b>bezpiecznie</b>.</li><li>Zawołaj i potrząśnij za ramiona. <b>Nie reaguje?</b></li><li><b>Dzwoń 112</b>, włącz głośnik. Pani albo pan z telefonu pomoże.</li>
+        <li>Sprawdź, czy <b>normalnie oddycha</b> (patrz, słuchaj – do 10 sekund).</li><li>Nie oddycha? <b>Uciskaj środek klatki piersiowej</b> mocno i szybko – <b>30 razy</b>.</li>
+        <li>Rytm jak w piosence „Stayin’ Alive” – około 2 uciski na sekundę.</li><li>Uciskaj, aż przyjedzie pomoc albo dorosły przejmie.</li></ol>
+        <div style="text-align:center;margin-top:14px"><button class="hb pri big2" onclick="rkoBeat()">${met ? '⏹ Stop' : '▶ Ćwicz rytm uciśnięć'}</button>${met ? `<div id="rkoH" class="rkoh b">❤️</div><div id="rkoN" class="rkon">${met.n || 1}</div>` : ''}</div>
+        <p class="lab" style="font-size:16px">Ćwicz tylko na poduszce albo misiu – nigdy na zdrowej osobie! Zgodne z wytycznymi ERC 2025.</p></div>`;
+    } else { const x = HELP[helpI];
+      h += `<button class="hb" onclick="helpOpen(-1)">‹ Wróć</button><div class="hstep" style="--c:${x.c}"><div class="he">${x.e}</div><h2>${x.t}</h2><ol>${x.s.map(t => `<li>${t}</li>`).join('')}</ol>${x.rko ? '<button class="hb pri big2" onclick="helpOpen(99)">❤️ Nie oddycha? RKO</button>' : ''}</div>`; }
+    return h + '</div>'; }
+  document.head.insertAdjacentHTML('beforeend', `<style>#fr .hgrid{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:12px}
+#fr .hc{border:0;border-radius:22px;background:#2a2b31;color:#f2f2f4;font:inherit;padding:18px;display:flex;align-items:center;box-shadow:inset 6px 0 0 var(--c);min-height:110px;text-align:left}#fr .hc span{font-size:52px;margin-right:16px}#fr .hc b{font-size:24px;font-weight:600}
+#fr .hstep{background:#2a2b31;border-radius:24px;padding:22px 30px;margin-top:12px;box-shadow:inset 8px 0 0 var(--c,#ff6b4a)}#fr .hstep .he{font-size:80px}#fr .hstep h2{font-size:36px;margin:6px 0 10px}#fr .hstep ol{font-size:28px;line-height:1.5;padding-left:34px}#fr .hstep li{margin:6px 0}
+#fr .rkoh{font-size:110px;display:inline-block;margin:10px 30px 0 0;vertical-align:middle}#fr .rkoh.b{animation:hb .5s}#fr .rkon{display:inline-block;font-size:110px;font-weight:200;color:#7dff8a;vertical-align:middle;width:180px}
+@keyframes hb{0%{transform:scale(1.35)}100%{transform:scale(1)}}</style>`);
+
+  // ================= BALONOWE HASŁO (zamiast wisielca) =================
+  const W0 = [['KOT', 'zwierzę', '🐱'], ['PIES', 'zwierzę', '🐶'], ['SŁOŃ', 'zwierzę', '🐘'], ['ŻABA', 'zwierzę', '🐸'], ['BANAN', 'owoc', '🍌'], ['JABŁKO', 'owoc', '🍎'], ['TRUSKAWKA', 'owoc', '🍓'],
+    ['SAMOCHÓD', 'pojazd', '🚗'], ['ROWER', 'pojazd', '🚲'], ['RAKIETA', 'pojazd', '🚀'], ['CHOINKA', 'święta', '🎄'], ['MIKOŁAJ', 'święta', '🎅'], ['PREZENT', 'święta', '🎁'], ['BAŁWAN', 'zima', '⛄'],
+    ['SŁOŃCE', 'pogoda', '☀️'], ['TĘCZA', 'pogoda', '🌈'], ['PIŁKA', 'zabawka', '⚽'], ['LALKA', 'zabawka', '🪆'], ['KSIĄŻKA', 'w domu', '📖'], ['ŁÓŻKO', 'w domu', '🛏️']];
+  const ALPH = 'AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ'.split('');
+  let wd = null;
+  window.wordNew = () => { const own = live('words').filter(x => x.w), pool = own.length ? own.map(x => [x.w.toUpperCase(), x.cat || x.hint || '', x.e || '❓']) : W0;
+    const p = pool[Math.floor(Math.random() * pool.length)]; wd = { w: p[0], cat: p[1], e: p[2], got: [], miss: [], bal: 7 }; frGo('word'); };
+  window.wordTap = L => { const g = wd; if (!g || g.end || g.got.includes(L) || g.miss.includes(L)) return;
+    if (g.w.includes(L)) g.got.push(L); else { g.miss.push(L); g.bal--; }
+    const done = g.w.split('').every(c => c === ' ' || g.got.includes(c)); if (done) g.end = 'win'; else if (g.bal <= 0) g.end = 'lose';
+    frRender(); };
+  function vWord() { const g = wd;
+    const word = g.w.split('').map(c => c === ' ' ? '<i class="sp"></i>' : `<span class="lt${g.got.includes(c) || g.end ? ' on' : ''}">${g.got.includes(c) || g.end ? c : ''}</span>`).join('');
+    const bal = Array.from({ length: 7 }, (_, i) => `<span class="bl${i < g.bal ? '' : ' pop'}" style="--h:${i * 47}">${i < g.bal ? '🎈' : '💥'}</span>`).join('');
+    let h = bar('🎈 Balonowe hasło', `<button class="hb" onclick="wordNew()">Nowe hasło</button>`) + '<div class="vw" style="text-align:center">';
+    h += `<div class="bls">${bal}</div><div class="lab" style="font-size:24px;margin:6px 0">Podpowiedź: <b style="color:#f5b544">${esc(g.cat || '—')}</b> ${g.bal <= 4 || g.end ? `<span style="font-size:40px;vertical-align:middle">${g.e}</span>` : ''}</div><div class="wd">${word}</div>`;
+    if (g.end) h += `<div style="font-size:44px;font-weight:800;margin:18px 0">${g.end === 'win' ? '🎉 Brawo! Zgadliście!' : '🙈 Balony odleciały… To było: ' + esc(g.w)}</div><button class="hb pri big2" onclick="wordNew()">Następne hasło ▶</button>`;
+    else h += `<div class="kb">${ALPH.map(L => `<button class="${g.got.includes(L) ? 'ok' : g.miss.includes(L) ? 'no' : ''}" onclick="wordTap('${L}')">${L}</button>`).join('')}</div>`;
+    return h + '</div>'; }
+  document.head.insertAdjacentHTML('beforeend', `<style>#fr .bls{font-size:64px;letter-spacing:6px;min-height:84px}#fr .bl{display:inline-block;animation:fl 3s ease-in-out infinite;animation-delay:calc(var(--h) * 10ms);filter:hue-rotate(calc(var(--h) * 1deg))}#fr .bl.pop{animation:none;opacity:.5}
+@keyframes fl{50%{transform:translateY(-10px)}}#fr .wd{margin:14px 0 18px}#fr .wd .lt{display:inline-block;width:64px;height:80px;margin:0 5px;border-bottom:5px solid #9a9ba3;font-size:60px;font-weight:700;line-height:80px;color:#f2f2f4}#fr .wd .lt.on{border-color:#7dff8a}#fr .wd .sp{display:inline-block;width:40px}
+#fr .kb{display:grid;grid-template-columns:repeat(12,1fr);grid-gap:8px;max-width:1300px;margin:0 auto}#fr .kb button{height:72px;border:0;border-radius:16px;background:#2a2b31;color:#f2f2f4;font:inherit;font-size:30px;font-weight:600}#fr .kb .ok{background:#2f7d4f}#fr .kb .no{background:#3a2a2a;color:#6b6b6b}</style>`);
+
+  // ---- kostki i moneta ----
+  let lk = { m: 'd1', v: [], spin: false };
+  window.luck = m => { lk = { m, v: m === 'coin' ? [] : m === 'd2' ? [1, 1] : [1], spin: false }; frGo('luck'); };
+  window.luckGo = () => { if (lk.spin) return; lk.spin = true; lk.res = ''; let n = 0;
+    const t = setInterval(() => { n++; if (lk.m === 'coin') lk.v = [n % 2]; else lk.v = lk.v.map(() => 1 + Math.floor(Math.random() * 6)); frRender();
+      if (n >= 12) { clearInterval(t); lk.spin = false; if (lk.m === 'coin') lk.v = [Math.random() < .5 ? 0 : 1]; frRender(); } }, 80); };
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const die = v => `<div class="die${lk.spin ? ' sp' : ''}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i${PIPS[v].includes(i) ? ' class="p"' : ''}></i>`).join('')}</div>`;
+  function vLuck() {
+    const tabs = [['d1', '🎲 Kostka'], ['d2', '🎲🎲 Dwie'], ['coin', '🪙 Moneta']].map(([k, l]) => `<button class="hb${lk.m === k ? ' pri' : ''}" onclick="luck('${k}')">${l}</button>`).join('');
+    let h = bar('Losowanie', tabs + `<button class="hb" onclick="whStart()">🎡 Koło</button>`) + '<div class="vw" style="text-align:center;padding-top:40px">';
+    if (lk.m === 'coin') { const c = lk.v[0]; h += `<div class="coin${lk.spin ? ' sp' : ''}" onclick="luckGo()">${c === undefined ? '?' : c ? '1' : '🦅'}</div><div class="lres">${lk.spin || c === undefined ? 'Dotknij monetę' : c ? 'RESZKA' : 'ORZEŁ'}</div>`; }
+    else { h += `<div class="dice" onclick="luckGo()">${lk.v.map(die).join('')}</div><div class="lres">${lk.spin ? '…' : lk.v.length > 1 ? 'Razem: ' + lk.v.reduce((a, b) => a + b, 0) : 'Dotknij kostkę'}</div>`; }
+    return h + `<button class="hb pri big2" onclick="luckGo()">${lk.m === 'coin' ? '🪙 Rzuć monetą' : '🎲 Rzuć'}</button></div>`; }
+  document.head.insertAdjacentHTML('beforeend', `<style>#fr .dice{display:inline-flex}#fr .die{width:240px;height:240px;margin:0 24px;background:#f2f2f4;border-radius:40px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:26px;box-shadow:0 10px 30px #0008}
+#fr .die i{display:block;margin:12%;border-radius:50%}#fr .die i.p{background:#1b1c20}#fr .die.sp{transform:rotate(12deg) scale(.94)}
+#fr .coin{display:inline-flex;align-items:center;justify-content:center;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#d4a017 60%,#9a7210);color:#5b4307;font-size:140px;font-weight:900;box-shadow:0 10px 30px #0008,inset 0 0 0 12px #c9961466}#fr .coin.sp{transform:scaleX(.15)}
+#fr .lres{font-size:56px;font-weight:800;margin:26px 0 20px;color:#f5b544}</style>`);
+
+  // ================= KARTECZKI =================
+  window.notesHide = () => { const d = $('#notes'); if (d) d.innerHTML = ''; };
+  window.notesDraw = () => { if (ndr) return; let d = $('#notes'); if (!d) { document.body.insertAdjacentHTML('beforeend', '<div id="notes"></div>'); d = $('#notes'); }
+    if (frView !== 'home' || ssOn) return notesHide();
+    d.innerHTML = live('notes').slice(-8).map(n => `<div class="note" style="left:${8 + (n.x || .5) * 70}%;top:${12 + (n.y || .5) * 60}%;background:${n.c || '#fde68a'};transform:rotate(${(n.r || 0).toFixed(1)}deg)" data-id="${n.id}" onpointerdown="noteDrag(event,this)"><i></i><button class="nx" onpointerdown="event.stopPropagation()" onclick="noteDone('${n.id}',this.parentNode)">✕</button>${esc(n.t)}${n.by ? `<small>– ${esc(n.by)}</small>` : ''}</div>`).join(''); };
+  let ndr = null;
+  window.noteDrag = (ev, el) => { ev.preventDefault(); const r = el.getBoundingClientRect(); ndr = { el, id: el.dataset.id, dx: ev.clientX - r.left, dy: ev.clientY - r.top, mv: 0 }; el.style.zIndex = 5; el.style.transition = 'none';
+    try { el.setPointerCapture(ev.pointerId); } catch (e) { }
+    el.onpointermove = e => { if (!ndr) return; ndr.mv = 1; el.style.left = Math.max(0, Math.min(innerWidth - el.offsetWidth, e.clientX - ndr.dx)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - el.offsetHeight, e.clientY - ndr.dy)) + 'px'; };
+    el.onpointerup = el.onpointercancel = () => { const d = ndr; ndr = null; el.onpointermove = null; el.style.transition = ''; if (!d || !d.mv) return;
+      const n = byId('notes', d.id); if (!n) return; const lx = el.offsetLeft / innerWidth * 100, ty = el.offsetTop / innerHeight * 100;
+      n.x = Math.max(-0.1, Math.min(1.3, (lx - 8) / 70)); n.y = Math.max(-0.2, Math.min(1.4, (ty - 12) / 60)); put('notes', n); }; };
+  window.noteDone = (id, el) => { el.classList.add('off'); setTimeout(() => { del('notes', id); notesDraw(); }, 400); };
+  // ================= CHIPY: odliczania + śmieci =================
+  window.clkChips = () => { const n = new Date(), tm = new Date(); tm.setDate(tm.getDate() + 1); let c = '';
+    const tr = n.getHours() >= 16 ? trashOn(dstr(tm)) : trashOn(today()).filter(() => n.getHours() < 10);
+    if (tr.length) c += `<span class="chip2 tr">🗑️ ${n.getHours() >= 16 ? 'Jutro' : 'Dziś'}: ${tr.map(t => (TRASH_E[t.type] || '') + ' ' + esc(t.type)).join(', ')}</span>`;
+    c += cntList().map(x => `<span class="chip2${x.d <= 7 ? ' hot' : ''}">${x.e} ${esc(x.n)} ${x.d === 0 ? '– dziś!' : x.d === 1 ? 'jutro' : x.e === '🎂' ? x.d + ' d.' : 'za ' + x.d + ' dni'}</span>`).join('');
+    return c ? `<div class="chips2">${c}</div>` : ''; };
+  // ================= SZYBKIE ZAKUPY =================
+  const QE = { mleko: '🥛', chleb: '🍞', masło: '🧈', jajka: '🥚', ser: '🧀', jogurt: '🥛', banany: '🍌', jabłka: '🍎', woda: '💧', makaron: '🍝', ryż: '🍚', kawa: '☕', herbata: '🍵', 'papier toaletowy': '🧻', pieluchy: '👶', ziemniaki: '🥔', pomidory: '🍅', ogórki: '🥒', kurczak: '🍗', szynka: '🥓', cukier: '🍬', mąka: '🌾', płatki: '🥣', sok: '🧃', keczup: '🥫', marchew: '🥕', cebula: '🧅' };
+  function qList() { const cnt = {}; (D.shop || []).forEach(x => { const k = String(x.name || '').toLowerCase().trim(); if (k) cnt[k] = (cnt[k] || 0) + 1; });
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 24); Object.keys(QE).forEach(k => { if (top.length < 24 && !top.includes(k)) top.push(k); }); return top; }
+  window.qAdd = n => { const on = live('shop').find(x => !x.done && String(x.name).toLowerCase() === n);
+    if (on) { on.del = 1; put('shop', on); toast('Usunięto: ' + n); } else { const p = (typeof prodMap === 'function' ? prodMap() : {})[n] || {}; put('shop', { name: p.name || n.charAt(0).toUpperCase() + n.slice(1), qty: '', shop: p.shop || '', cat: p.cat || 'Inne', done: 0 }); toast('🛒 Dopisano: ' + n); }
+    sync(false); frRender(); };
+  function vQshop() { const on = live('shop').filter(x => !x.done), onN = on.map(x => String(x.name).toLowerCase());
+    let h = bar('🛒 Szybkie zakupy', `<button class="hb" onclick="frRodzina('shop')">Pełna lista ›</button>`) + '<div class="vw">';
+    h += `<div class="lab" style="margin:4px 0 8px">STUKNIJ, ŻEBY DOPISAĆ (DRUGI RAZ – USUŃ)</div><div class="qgrid">${qList().map(n => `<button class="${onN.includes(n) ? 'on' : ''}" onclick="qAdd('${esc(n).replace(/'/g, '')}')"><span>${QE[n] || '🛍️'}</span><b>${esc(n)}</b></button>`).join('')}</div>`;
+    h += `<div class="lab" style="margin:16px 0 8px">NA LIŚCIE (${on.length})</div><div style="font-size:22px">${on.map(x => esc(x.name)).join(' · ') || '—'}</div>`;
+    return h + '</div>'; }
+  // ================= LAMPKA NOCNA =================
+  let lampOn = false, lampT = null;
+  window.lamp = (min) => { const d = document.createElement('div'); d.id = 'lamp'; lampOn = true; if (N && N.bright) N.bright(.35);
+    d.innerHTML = `<div class="lw"><div class="lt">🌙 Dobranoc</div><div class="lb">${[0, 20, 40, 60].map(m => `<button onclick="event.stopPropagation();lampSet(${m})">${m ? m + ' min' : 'bez końca'}</button>`).join('')}<button onclick="event.stopPropagation();lampOff()">✕ Wyłącz</button></div></div>`;
+    document.body.appendChild(d); lampSet(min || 0); };
+  window.lampSet = m => { clearTimeout(lampT); if (m) lampT = setTimeout(lampOff, m * 6e4); const b = $('#lamp .lw'); if (b) { b.style.opacity = 1; setTimeout(() => { if (b) b.style.opacity = 0; }, 2500); } };
+  window.lampOff = () => { lampOn = false; clearTimeout(lampT); const d = $('#lamp'); if (d) d.remove(); if (N && N.bright) N.bright(-1); last = Date.now(); };
+  document.addEventListener('click', e => { if (lampOn && e.target.id === 'lamp') { const b = $('#lamp .lw'); if (b) { b.style.opacity = 1; setTimeout(() => { b.style.opacity = 0; }, 3000); } } });
+  { const s0 = window.ssShow; window.ssShow = f => { if (lampOn) return; s0(f); }; }
+  // ================= WI-FI QR =================
+  function vWifi() { const w = S.rWifi || {};
+    if (!w.s) return bar('📶 Wi-Fi dla gości') + '<div class="vw"><p class="lab" style="font-size:22px">Wpisz nazwę sieci i hasło w telefonie: AS Rodzina → Ramka w domu → Wi-Fi dla gości.</p></div>';
+    const esc2 = x => String(x || '').replace(/([\\;,:"])/g, '\\$1'), qr = qrcode(0, 'M'); qr.addData('WIFI:T:WPA;S:' + esc2(w.s) + ';P:' + esc2(w.p) + ';;'); qr.make();
+    return bar('📶 Wi-Fi dla gości') + `<div class="vw" style="text-align:center"><div class="qrw">${qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true })}</div><div style="font-size:34px;margin-top:16px">📶 <b>${esc(w.s)}</b></div><div class="lab" style="font-size:24px">hasło: <b style="color:#f2f2f4">${esc(w.p || '—')}</b></div><p class="lab" style="font-size:18px">Zeskanuj aparatem telefonu, żeby się połączyć.</p></div>`; }
+  document.body.insertAdjacentHTML('beforeend', '<div id="frTop"><button onclick="lamp()" title="Lampka nocna">🌙</button><button onclick="frGo(\'wifi\')" title="Wi-Fi dla gości">📶</button></div>');
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#notes{position:fixed;top:0;left:0;right:0;bottom:0;z-index:35;pointer-events:none}.note{position:absolute;pointer-events:auto;touch-action:none;width:320px;min-height:200px;padding:38px 24px 20px;color:#2a2416;font-size:32px;font-weight:600;line-height:1.25;box-shadow:0 10px 24px #0007;border-radius:3px 3px 18px 3px;transition:transform .35s,opacity .35s;font-family:Caveat,'Segoe Print',cursive}
+.note i{position:absolute;top:-10px;left:50%;width:70px;height:24px;margin-left:-35px;background:#ffffff88;transform:rotate(-3deg)}.note .nx{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:50%;background:#0000001f;color:#2a2416;font-size:22px;font-weight:900}
+.note small{display:block;font-size:20px;font-weight:400;margin-top:8px;opacity:.7}.note.off{transform:scale(.2) rotate(40deg)!important;opacity:0}
+#fr .chips2{margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center}#fr .chip2{background:#33343b;border-radius:14px;padding:4px 11px;margin:3px;font-size:16px;color:#f2f2f4;white-space:nowrap}.chip2.hot{background:#4a3a12;color:#ffd77a}#fr .chip2.tr{background:#4a3a14;color:#f5d547}
+#fr .pplk{position:relative}#fr .heroB{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#f5b544,#f97316);color:#1b1c20;border-radius:18px;padding:10px 20px;font-size:24px;font-weight:700}#fr .pp{position:relative}#fr .crown{position:absolute;top:-14px;left:50%;margin-left:-18px;font-size:36px;z-index:2}
+#fr .qgrid{display:grid;grid-template-columns:repeat(8,1fr);grid-gap:10px}#fr .qgrid button{border:0;border-radius:18px;background:#2a2b31;color:#f2f2f4;font:inherit;padding:14px 6px;display:flex;flex-direction:column;align-items:center}#fr .qgrid span{font-size:44px}#fr .qgrid b{font-size:16px;font-weight:500;margin-top:4px}#fr .qgrid .on{background:#2f4a33;box-shadow:inset 0 0 0 2px #7dff8a}
+#lamp{position:fixed;top:0;left:0;right:0;bottom:0;z-index:97;background:radial-gradient(circle at 50% 45%,#ffcf8a,#ff9a4a 55%,#b4542a)}#lamp .lw{position:absolute;bottom:40px;left:0;right:0;text-align:center;transition:opacity 1s}#lamp .lt{font-size:44px;color:#5a2a10;margin-bottom:16px}#lamp .lb button{border:0;border-radius:20px;background:#ffffff66;color:#5a2a10;font:inherit;font-size:22px;padding:14px 20px;margin:0 6px}
+#frTop{position:fixed;top:14px;right:16px;z-index:36;display:flex}#frTop button{border:0;width:52px;height:52px;border-radius:50%;background:#2a2b31cc;color:#f2f2f4;font-size:24px;margin-left:8px}html:not(.frHome) #frTop{display:none}
+#fr .qrw{display:inline-block;background:#fff;padding:18px;border-radius:24px;width:440px;height:440px}#fr .qrw svg{width:100%;height:100%}
+</style>`);
+  setInterval(() => { if (frView === 'home' && !ssOn) notesDraw(); }, 30000);
+
   frApply();
   frView = 'home'; frRender();
   setTimeout(() => { loadWx(); loadEv(); }, 1500);
@@ -856,10 +1042,96 @@ function photoPick(id) {
   i.click();
 }
 function lessonsOf(id) { return live('lessons').find(l => l.who === id); }
-function lessonsDlg(id) {
-  const l = lessonsOf(id) || { who: id };
-  sheet(`<h2>Plan lekcji – ${esc(kidName(id))}</h2><p class="mut">Jedna lekcja w linii, np. „8:00 Matematyka”.</p>${[1, 2, 3, 4, 5].map(d => `<label>${['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek'][d - 1]}<textarea id="ld${d}" rows="4">${esc(l['d' + d] || '')}</textarea></label>`).join('')}<div class="row2"><button class="b pri" id="lOk">Zapisz</button></div>`);
-  $('#lOk').onclick = () => { [1, 2, 3, 4, 5].forEach(d => l['d' + d] = $('#ld' + d).value.trim()); put('lessons', l); closeSheet(); refreshAll(); };
+// ---- plan lekcji: tabela (przedmiot z listy, godziny z dzwonków, przerwy, zajęcia po lekcjach) ----
+const SUBJ = ['Matematyka', 'J. polski', 'J. angielski', 'Edukacja wczesnoszkolna', 'Przyroda', 'Historia', 'Plastyka', 'Muzyka', 'Technika', 'Informatyka', 'WF', 'Religia', 'Godz. wychowawcza', 'Biologia', 'Geografia', 'Fizyka', 'Chemia', 'J. niemiecki', 'Zajęcia rozwijające', 'Logopeda', 'Świetlica', 'Basen'];
+const tAdd = (t, m) => { const [h, mi] = String(t || '08:00').split(':').map(Number), x = h * 60 + mi + m; return String(Math.floor(x / 60) % 24).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+// Dzwonki szkoły (raz na dziecko): { start, rows:[{len, br}] } → godziny lekcji 1..10
+// Dzień: { first: 1, rows:[{ sub }], out: '' } – godziny biorą się z dzwonków
+const BELL0 = () => ({ start: '08:00', rows: [45, 45, 45, 45, 45, 45, 45, 45, 45, 45].map((len, i) => ({ len, br: [10, 10, 15, 10, 20, 10, 10, 5, 5, 5][i] })) });
+function bellTimes(B) { B = B || BELL0(); let t = B.start || '08:00'; return B.rows.map(r => { const s = t, e = tAdd(s, +r.len || 45); t = tAdd(e, +r.br || 0); return [s, e]; }); }
+function lesMig(l) { // stare formaty → dzwonki + dni
+  if (l.bells) return { bells: l.bells, days: l.days || {} };
+  const B = BELL0(), days = {};
+  const d1 = Object.values(l.days || {}).find(D => D && D.rows && D.rows.length && D.rows[0].len);
+  if (d1) { B.start = d1.in || B.start; d1.rows.forEach((r, i) => { if (B.rows[i]) B.rows[i] = { len: +r.len || 45, br: +r.br || 0 }; }); }
+  else if (l.cfg) { B.start = l.cfg.start || B.start; B.rows.forEach((r, i) => { r.len = +l.cfg.len || 45; if (l.cfg.br && l.cfg.br[i] != null) r.br = +l.cfg.br[i]; }); }
+  [1, 2, 3, 4, 5].forEach(d => { const D = (l.days || {})[d];
+    if (D && D.rows) days[d] = { first: +D.first || 1, rows: D.rows.map(r => ({ sub: r.sub })), out: D.out || '' };
+    else if (D && D.sub) days[d] = { first: (+D.off || 0) + 1, rows: D.sub.filter(Boolean).map(x => ({ sub: x })), out: D.out || '' };
+    else { const L = (l['d' + d] || '').split('\n').map(x => x.trim()).filter(Boolean); days[d] = { first: 1, rows: L.map(x => ({ sub: x.replace(/^\d{1,2}[:.]\d{2}\s*/, '') })), out: '' }; } });
+  return { bells: B, days };
+}
+function lesDay(l, d) {
+  const M = lesMig(l), D = M.days[d]; if (!D || !D.rows.length) return null; const T = bellTimes(M.bells), f = +D.first || 1;
+  const rows = D.rows.map((r, i) => ({ n: f + i, s: (T[f - 1 + i] || T[T.length - 1])[0], e: (T[f - 1 + i] || T[T.length - 1])[1], sub: r.sub })).filter(r => r.sub);
+  return { rows, in: rows.length ? rows[0].s : '', out: D.out || (rows.length ? rows[rows.length - 1].e : '') };
+}
+function lesText(l, d) { const r = lesDay(l, d); return r ? r.rows.map(x => x.s.replace(/^0/, '') + ' ' + x.sub).join('\n') : ''; }
+// wybór godziny dwiema listami (bez systemowego zegara – na ramce się ucinał)
+const tSel = (v, on, id) => { const [h, m] = String(v || '').split(':'); const mm = Math.round((+m || 0) / 5) * 5 % 60;
+  return `<span style="display:inline-flex;align-items:center;white-space:nowrap"${id ? ` id="${id}"` : ''} data-v="${esc(v || '')}"><select onchange="const p=this.parentNode,m=p.children[2].value;if(this.value){p.dataset.v=this.value+':'+m;${on}}" style="width:auto;padding-right:22px">${v ? '' : '<option value="">--</option>'}${Array.from({ length: 17 }, (_, i) => String(i + 6).padStart(2, '0')).map(x => `<option${x === h ? ' selected' : ''}>${x}</option>`).join('')}</select><b style="margin:0 3px">:</b><select onchange="const p=this.parentNode,hh=p.children[0].value;if(hh){p.dataset.v=hh+':'+this.value;${on}}" style="width:auto;padding-right:22px">${Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).map(x => `<option${+x === mm ? ' selected' : ''}>${x}</option>`).join('')}</select></span>`; };
+const nSel = (v, list, on) => `<select onchange="${on}" style="width:auto;padding-right:22px">${list.map(x => `<option value="${x}"${+x === +v ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
+let LE = null;
+function lessonsDlg(id, day) {
+  const l0 = lessonsOf(id) || { who: id };
+  if (!LE || LE.id !== id) { const dw = (new Date().getDay() + 6) % 7 + 1, M = lesMig(l0); LE = { id, d: dw <= 5 ? dw : 1, bells: JSON.parse(JSON.stringify(M.bells)), days: JSON.parse(JSON.stringify(M.days)), bOpen: !l0.bells }; LE.last = l0.bells ? JSON.stringify([LE.bells, LE.days]) : ''; }
+  else leAuto();
+  if (day) LE.d = day;
+  const all = [...new Set(SUBJ.concat(...Object.values(LE.days).map(x => x.rows.map(r => r.sub))).filter(Boolean))];
+  const T = bellTimes(LE.bells), D = LE.days[LE.d], F = +D.first || 1, td = 'style="padding:5px 4px;vertical-align:middle"';
+  const last = D.rows.length ? (T[F - 2 + D.rows.length] || T[T.length - 1])[1] : '';
+  const acts = live('acts').filter(a => a.child === id && (a.days || []).includes(LE.d - 1)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const sel = (i, v) => `<select onchange="leSub(${i},this.value,this)" style="width:100%">${v ? '' : '<option value="">＋ dodaj lekcję…</option>'}${all.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__">✏️ inny…</option></select>`;
+  const others = live('lessons').filter(x => x.who !== id && x.bells);
+  const bells = `<details${LE.bOpen ? ' open' : ''} ontoggle="LE.bOpen=this.open?1:0" style="margin:8px 0;background:var(--chip);border-radius:12px;padding:8px 10px"><summary><b>🔔 Dzwonki szkoły</b> <span class="mut">– wpisz raz: ${T[0][0]}–${T[0][1]}, ${T[1][0]}–${T[1][1]}…</span></summary>
+    <div class="row" style="gap:8px;align-items:center;margin:8px 0">1. lekcja o ${tSel(LE.bells.start, `LE.bells.start=p.dataset.v;lessonsDlg('${id}')`)}</div>
+    <table style="width:100%;border-collapse:collapse"><tr class="mut" style="font-size:12px"><td>Nr</td><td>Godziny</td><td>Lekcja (min)</td><td>Przerwa (min)</td></tr>
+    ${LE.bells.rows.map((r, i) => `<tr style="border-top:1px solid var(--ln)"><td ${td}><b>${i + 1}.</b></td><td ${td} style="white-space:nowrap;padding:5px 4px">${T[i][0].replace(/^0/, '')}–${T[i][1].replace(/^0/, '')}</td><td ${td}>${nSel(r.len, [30, 35, 40, 45, 50, 55, 60, 90], `LE.bells.rows[${i}].len=+this.value;lessonsDlg('${id}')`)}</td><td ${td}>${i < 9 ? nSel(r.br, [0, 5, 10, 15, 20, 25, 30, 40, 45, 60], `LE.bells.rows[${i}].br=+this.value;lessonsDlg('${id}')`) : ''}</td></tr>`).join('')}</table>
+    ${others.length ? `<div class="btns" style="margin-top:6px">${others.map(o => `<button class="b sm" onclick="LE.bells=JSON.parse(JSON.stringify(lessonsOf('${o.who}').bells));lessonsDlg('${id}');toast('Skopiowano dzwonki')">📋 jak u ${esc(kidName(o.who))}</button>`).join('')}</div>` : ''}</details>`;
+  const keep = LE.open && $('#ov.on') ? $('#sheet').scrollTop : 0; LE.open = 1;
+  sheet(`<h2>📚 Plan lekcji – ${esc(kidName(id))}</h2>${bells}
+  <div class="chips">${[1, 2, 3, 4, 5].map(d => `<button class="chip${d === LE.d ? ' on' : ''}" onclick="lessonsDlg('${id}',${d})">${['Pon', 'Wt', 'Śr', 'Czw', 'Pt'][d - 1]}${LE.days[d].rows.length ? ' · ' + LE.days[d].rows.length : ''}</button>`).join('')}</div>
+  <table style="width:100%;border-collapse:collapse;margin-top:8px">
+  <tr style="background:var(--chip)"><td ${td} colspan="2"><b>🚪 Zaczyna od</b></td><td ${td}><select onchange="LE.days[LE.d].first=+this.value;lessonsDlg('${id}')" style="width:100%">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${n === F ? ' selected' : ''}>${n}. lekcja · ${T[n - 1][0].replace(/^0/, '')}–${T[n - 1][1].replace(/^0/, '')}</option>`).join('')}</select></td><td></td></tr>
+  ${D.rows.map((r, i) => { const t = T[F - 1 + i] || ['?', '?']; return `<tr style="border-top:1px solid var(--ln)"><td ${td}><b>${F + i}.</b></td><td ${td} style="white-space:nowrap;padding:5px 4px;font-size:13px">${t[0]}<br><span class="mut">${t[1]}</span></td><td ${td} style="width:100%;padding:5px 4px">${sel(i, r.sub)}</td><td ${td}><button class="b sm" onclick="leDel(${i})">✕</button></td></tr>`; }).join('')}
+  ${F - 1 + D.rows.length < 10 ? `<tr style="border-top:1px solid var(--ln)"><td ${td}><b class="mut">${F + D.rows.length}.</b></td><td ${td} class="mut" style="font-size:13px;padding:5px 4px">${(T[F - 1 + D.rows.length] || [''])[0]}</td><td ${td} colspan="2" style="padding:5px 4px">${sel(D.rows.length, '')}</td></tr>` : ''}
+  <tr style="background:var(--chip)"><td ${td} colspan="2"><b>🏠 Wyjście</b></td><td ${td} colspan="2">${tSel(D.out || last, `LE.days[LE.d].out=p.dataset.v===('${last}')?'':p.dataset.v`)} ${D.out ? `<button class="b sm" onclick="LE.days[LE.d].out='';lessonsDlg('${id}')">↺ ${last}</button>` : '<span class="mut">koniec lekcji</span>'}</td></tr></table>
+  <h3 style="margin-top:16px">🎯 Po lekcjach</h3>
+  <table style="width:100%;border-collapse:collapse">${acts.map(a => `<tr style="border-top:1px solid var(--ln)"><td ${td}><b>${esc(a.time || '')}</b></td><td ${td} style="width:100%;padding:5px 4px">${esc(a.name)}${a.place ? ` <span class="mut">· ${esc(a.place)}</span>` : ''}</td><td ${td}><button class="b sm" onclick="leActDel('${a.id}')">✕</button></td></tr>`).join('')}
+</table>
+  <div style="background:var(--chip);border-radius:12px;padding:10px;margin-top:6px"><div class="mut" style="font-size:12px;margin-bottom:4px">Dodaj zajęcia w ${['poniedziałek', 'wtorek', 'środę', 'czwartek', 'piątek'][LE.d - 1]}:</div>
+    <input id="leAn" placeholder="co? np. Hokej, Śpiew, Basen" list="leAL" style="width:100%;box-sizing:border-box"><datalist id="leAL">${['Basen', 'Piłka nożna', 'Hokej', 'Śpiew', 'Taniec', 'Angielski', 'Pianino', 'Gitara', 'Karate', 'Szachy', 'Robotyka', 'Plastyka', 'Logopeda', 'Korepetycje', 'Harcerstwo', 'Katecheza'].map(x => `<option>${x}</option>`).join('')}</datalist>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;margin-top:6px">o ${tSel(tAdd(D.out || last || '13:00', 60), '', 'leAt')}<input id="leAp" placeholder="gdzie? (nieobowiązkowe)" style="flex:1;min-width:120px;margin-left:8px"></div>
+    <button class="b pri" style="width:100%;margin-top:8px" onclick="leActAdd()">＋ Dodaj zajęcia</button></div>
+  <div class="row2" style="margin-top:12px"><button class="b" onclick="leCopy()">📋 Kopiuj na inny dzień</button><button class="b pri" onclick="leSave()">Zapisz</button></div>`);
+  if (keep) $('#sheet').scrollTop = keep;
+}
+window.leSub = (i, v, el) => { const D = LE.days[LE.d]; if (v === '__') { const inp = document.createElement('input'); inp.placeholder = 'wpisz przedmiot'; inp.style.width = '100%'; inp.onchange = () => leSub(i, inp.value.trim()); el.replaceWith(inp); inp.focus(); return; } if (!v) return;
+  if (D.rows[i]) D.rows[i].sub = v; else D.rows.push({ sub: v }); lessonsDlg(LE.id); };
+window.leDel = i => { LE.days[LE.d].rows.splice(i, 1); lessonsDlg(LE.id); };
+window.leCopy = () => { const id = LE.id, src = LE.d; sheet(`<h2>Kopiuj ${['poniedziałek', 'wtorek', 'środę', 'czwartek', 'piątek'][src - 1]} na:</h2><div class="chips">${[1, 2, 3, 4, 5].filter(d => d !== src).map(d => `<button class="chip" onclick="LE.days[${d}]=JSON.parse(JSON.stringify(LE.days[${src}]));LE.d=${d};lessonsDlg('${id}');toast('Skopiowano – zmień przedmioty')">${['Pon', 'Wt', 'Śr', 'Czw', 'Pt'][d - 1]}</button>`).join('')}</div><div class="row2"><button class="b" onclick="lessonsDlg('${id}')">Wróć</button></div>`); };
+window.leActAdd = () => { const n = $('#leAn').value.trim(); if (!n) return toast('Wpisz, jakie zajęcia'); put('acts', { name: n, child: LE.id, days: [LE.d - 1], time: $('#leAt').dataset.v, place: $('#leAp').value.trim(), pack: '', who: '' }); packSync(LE.id); lessonsDlg(LE.id); };
+window.leActDel = aid => { const a = byId('acts', aid); if (!a) return; a.days = (a.days || []).filter(x => x !== LE.d - 1); if (a.days.length) put('acts', a); else del('acts', aid); packSync(LE.id); lessonsDlg(LE.id); };
+function leAuto() { if (!LE) return; const js = JSON.stringify([LE.bells, LE.days]); if (js === LE.last) return; LE.last = js;
+  const l = lessonsOf(LE.id) || { who: LE.id }; l.bells = JSON.parse(JSON.stringify(LE.bells)); l.days = JSON.parse(JSON.stringify(LE.days)); delete l.cfg; [1, 2, 3, 4, 5].forEach(d => l['d' + d] = lesText(l, d)); put('lessons', l); packSync(LE.id); }
+window.leSave = () => { const pn = $('#leAn'); if (pn && pn.value.trim()) leActAdd(); leAuto(); LE.open = 0; LE = null; closeSheet(); refreshAll(); toast('Zapisano ✓'); };
+// ---- przypomnienia „spakuj” dzień wcześniej o 22:00 (WF, basen…) – cotygodniowe w Kalendarzu Google ----
+const PACK_RE = /basen|pływ|\bwf\b|w-f|wychowanie fiz|gimnast|sport/i, PACK_DN = ['poniedziałek', 'wtorek', 'środę', 'czwartek', 'piątek', 'sobotę', 'niedzielę'];
+const packT = {};
+function packSync(id) { if (!id) return; clearTimeout(packT[id]); packT[id] = setTimeout(() => packDo(id), 2000); }
+async function packDo(id) {
+  if (!S.url || !S.key) return; const k = byId('children', id); if (!k) return;
+  const l = lessonsOf(id) || null, M = l ? lesMig(l) : { days: {} }, want = {};
+  for (let dw = 0; dw < 7; dw++) { const it = [];
+    if (dw < 5) ((M.days[dw + 1] || {}).rows || []).forEach(r => { if (PACK_RE.test(r.sub)) it.push(r.sub); });
+    live('acts').filter(a => a.child === id && (a.days || []).includes(dw) && PACK_RE.test(a.name)).forEach(a => it.push(a.name));
+    if (it.length) want[(dw + 6) % 7] = `🎒 ${k.name}: spakuj na jutro (${PACK_DN[dw]}) – ${[...new Set(it)].join(' + ')}`; }
+  const rec = l || { who: id }, have = Object.assign({}, rec.pack || {}); let ch = 0;
+  for (let pd = 0; pd < 7; pd++) { const h = have[pd], w = want[pd]; if ((h && h.t) === w) continue;
+    const r = await post(S.url, { key: S.key, action: 'packser', del: h ? h.id : '', t: w || '', dow: pd, time: '22:00', cal: k.fcal || '', desc: 'AS Rodzina – przypomnienie o pakowaniu' });
+    if (!r || !r.ok) { if (r && /Nieznana|akcj/i.test(r.err || '')) toast('Przypomnienia o pakowaniu: wgraj nowy skrypt arkusza'); return; }
+    if (w) have[pd] = { id: r.id, t: w }; else delete have[pd]; ch = 1; }
+  if (ch) { const cur = lessonsOf(id) || rec; cur.pack = have; put('lessons', cur); toast('📅 Przypomnienia o pakowaniu zaktualizowane w kalendarzu'); }
 }
 function wishDlg(who, id) {
   const w = id ? byId('wishes', id) : { who };
@@ -881,8 +1153,12 @@ function personHtml(id, big) {
     return `<button class="chore${ok ? ' ok' : ''}" onclick="tickChore('${c.id}','${td}')"><i>${c.ico || '⭐'}</i><span>${esc(c.name)}</span><b>${ok ? '✓' : '+' + (c.pts || 0)}</b></button>`; }).join('') || '<p class="mut">Brak zadań na dziś 🎉</p>', `<button class="b sm" onclick="choreDlg()">＋</button>`)
     + (acts.length ? `<div style="margin-top:8px">${acts.map(a => `<div class="mut">🕒 ${esc(a.time || '')} ${esc(a.name)}${a.place ? ' · ' + esc(a.place) : ''}</div>`).join('')}</div>` : '');
   let lt = '';
-  if (L) { lt = '<div class="lgrid">' + [1, 2, 3, 4, 5].map(d => `<div class="${d === dw ? 'td' : ''}"><b>${RDOW[d - 1]}</b>${(L['d' + d] || '').split('\n').filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('') || '<div class="mut">—</div>'}</div>`).join('') + '</div>'; }
-  h += box('📚 Plan lekcji', lt || '<p class="mut">Dodaj plan lekcji ✎</p>', `<button class="b sm" onclick="lessonsDlg('${id}')">✎</button>`);
+  if (L) { lt = '<div class="lgrid">' + [1, 2, 3, 4, 5].map(d => { const r = lesDay(L, d), A = (typeof actsOn === 'function' ? live('acts') : []).filter(a => a.child === id && (a.days || []).includes(d - 1)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const body = r ? r.rows.map(x => `<div><span class="mut">${x.s.replace(/^0/, '')}</span> ${esc(x.sub)}</div>`).join('') + (r.out ? `<div class="mut">🏠 ${r.out.replace(/^0/, '')}</div>` : '') : (L['d' + d] || '').split('\n').filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('');
+      return `<div class="${d === dw ? 'td' : ''}"><b>${RDOW[d - 1]}</b>${body || '<div class="mut">—</div>'}${A.map(a => `<div style="color:#ffd77a">🎯 ${esc(a.time || '')} ${esc(a.name)}</div>`).join('')}</div>`; }).join('') + '</div>';
+    const r = dw <= 5 && lesDay(L, dw), A = dw <= 5 ? live('acts').filter(a => a.child === id && (a.days || []).includes(dw - 1)).sort((a, b) => (a.time || '').localeCompare(b.time || '')) : [];
+    if (r && r.rows.length) lt = `<div style="margin-bottom:8px;font-size:${big ? 20 : 15}px">Dziś: <b>${r.rows[0].s.replace(/^0/, '')}–${r.out.replace(/^0/, '')}</b>${A.length ? ', potem <b>' + A.map(a => esc(a.name) + (a.time ? ' o ' + esc(a.time) : '')).join(', ') + '</b>' : ''}</div>` + lt; }
+  h += box('📚 Plan lekcji', lt || '<p class="mut">Dodaj plan lekcji ✎</p>', `<button class="b sm" onclick="LE=null;lessonsDlg('${id}')">✎</button>`);
   h += box('🌈 Lista marzeń', W.map(w => `<div class="wish${w.done ? ' ok' : ''}"><button onclick="wishTog('${w.id}')">${w.done ? '🌟' : '☆'}</button><span onclick="wishDlg('${id}','${w.id}')">${esc(w.name)}${w.note ? `<small>${esc(w.note)}</small>` : ''}</span></div>`).join('') || '<p class="mut">Jeszcze pusto – dopisz marzenie!</p>', `<button class="b sm" onclick="wishDlg('${id}')">＋</button>`);
   const R = live('rewards').sort((a, b) => a.cost - b.cost), p = points(id);
   h += box('🎁 Nagrody', R.map(r => `<div class="prow"><b>${r.ico || '🎁'} ${esc(r.name)}</b><span>${r.cost} ⭐</span>${p >= r.cost ? `<button class="b sm pri" onclick="claimFor('${r.id}','${id}')">Odbierz</button>` : `<small class="mut" style="width:auto">brakuje ${r.cost - p}</small>`}</div>`).join('') || '<p class="mut">Brak nagród</p>');
@@ -898,7 +1174,7 @@ PAGES.kidp = { title: p => kidName(p.id), r: p => personHtml(p.id) };
 document.head.insertAdjacentHTML('beforeend', `<style>
 .phead{display:flex;align-items:center;margin-bottom:12px}.phead .av{margin-right:16px;flex:none;box-shadow:0 3px 12px #0003}.phead h2{margin:0}.phead .pts{color:var(--warn);font-weight:700;margin:4px 0 8px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));grid-gap:12px}.pbox{background:var(--card);border-radius:16px;padding:12px 14px}.pbox h3{margin:0 0 8px}
-.lgrid{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:6px;font-size:13px}.lgrid>div{background:var(--chip);border-radius:10px;padding:6px}.lgrid .td{outline:2px solid var(--pri)}.lgrid b{display:block;margin-bottom:3px}
+.lgrid{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:13px;padding-bottom:4px;max-width:100%}.lgrid>div{flex:0 0 140px;margin-right:6px;word-break:break-word}html.ramka .lgrid>div{flex-basis:200px}.pbox{min-width:0;overflow:hidden}#sheet{overflow-x:hidden}body{overflow-x:hidden}.lgrid>div{background:var(--chip);border-radius:10px;padding:6px}.lgrid .td{outline:2px solid var(--pri)}.lgrid b{display:block;margin-bottom:3px}
 .wish{display:flex;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}.wish button{border:0;background:none;font-size:24px;margin-right:8px;color:var(--warn)}.wish span{flex:1}.wish small{display:block;color:var(--mut)}.wish.ok span{opacity:.6}
 </style>`);
 
@@ -934,10 +1210,45 @@ function calHelp() {
   <div class="row2"><button class="b" onclick="closeSheet()">Zamknij</button><button class="b pri" onclick="closeSheet();window.FRAME ? frCals() : frCalsPhone()">Pobierz listę kalendarzy</button></div>`);
 }
 
+// ---------- wspólne: odliczania, śmieci, bohater tygodnia ----------
+function easter(Y) { const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(Y, mo - 1, da); }
+function cntList() {   // własne odliczania + urodziny + Wigilia
+  const td = toDate(today()), out = [], add = (e, n, d) => { const dd = Math.round((d - td) / 864e5); if (dd >= 0 && dd <= 400) out.push({ e, n, d: dd }); };
+  live('cnt').forEach(c => { if (c.date) add(c.e || '⏳', c.name, toDate(c.date)); });
+  kids().forEach(k => { if (!k.birth) return; const b = toDate(k.birth); let d = new Date(td.getFullYear(), b.getMonth(), b.getDate()); if (d < td) d.setFullYear(d.getFullYear() + 1); add('🎂', k.name, d); });
+  // Wigilia – od 1. niedzieli Adwentu; Pascha – od Środy Popielcowej
+  const y = td.getFullYear(), w = new Date(y, 11, 24), adw = new Date(y, 11, 24 - w.getDay() - 21);
+  if (td >= adw && td <= w) add('🎄', 'Wigilia', w);
+  [y, y + 1].forEach(yy => { const e = easter(yy), pop = new Date(e); pop.setDate(pop.getDate() - 46); if (td >= pop && td <= e) add('✝️', 'Pascha', e); });
+  return out.sort((a, b) => a.d - b.d);
+}
+const TRASH_E = { 'plastik': '🟡', 'metale i tworzywa': '🟡', 'papier': '🔵', 'szkło': '🟢', 'bio': '🟤', 'zmieszane': '⚫', 'gabaryty': '🛋️', 'elektro': '🔌' };
+function trashDates(t) {
+  const out = String(t.dates || '').split(/[\s,;]+/).map(x => { let m = x.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return x; m = x.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?$/);
+    if (!m) return null; let y = m[3] ? +m[3] : new Date().getFullYear(); if (y < 100) y += 2000; return y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); }).filter(Boolean);
+  if (t.every && t.from) { const d = toDate(t.from), end = new Date(); end.setDate(end.getDate() + 60); for (; d <= end; d.setDate(d.getDate() + 7 * +t.every)) out.push(dstr(d)); }
+  return out;
+}
+function trashOn(day) { return live('trash').filter(t => trashDates(t).includes(day)); }
+function weekStart(d) { const x = toDate(d || today()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dstr(x); }
+function heroOfWeek(ws) { const we = toDate(ws); we.setDate(we.getDate() + 6); const e = dstr(we); let best = null;
+  kids().filter(k => !isAdult(k)).forEach(k => { const p = live('done').filter(x => x.who === k.id && x.date >= ws && x.date <= e).reduce((a, x) => a + (+x.pts || 0), 0); if (p > 0 && (!best || p > best.p)) best = { k, p }; });
+  return best; }
+
+// ---------- hasła do gry „Balonowe hasło” (dodawane w telefonie) ----------
+PAGES.words = { title: () => '🎈 Hasła do gry', r: () => {
+  const L = live('words');
+  return `<div class="card"><p class="mut">Dodaj słowa, które dzieci będą zgadywać na ramce. Gdy lista jest pusta, ramka używa wbudowanych haseł dla dzieci.</p>
+    <label>Hasło<input id="wW" placeholder="np. WIEWIÓRKA" autocapitalize="characters"></label><label>Podpowiedź / kategoria<input id="wC" placeholder="np. zwierzę"></label><label>Obrazek-podpowiedź (emoji, opcjonalnie)<input id="wE" placeholder="🐿️"></label>
+    <div class="btns"><button class="b pri" onclick="const w=$('#wW').value.trim().toUpperCase();if(!w)return toast('Wpisz hasło');put('words',{w,cat:$('#wC').value.trim(),e:$('#wE').value.trim()});render()">＋ Dodaj</button></div></div>
+    <div class="card">${L.map(x => `<div class="prow"><b>${x.e || ''} ${esc(x.w)}</b><span class="mut">${esc(x.cat || '')}</span><button class="b sm" onclick="del('words','${x.id}');render()">✕</button></div>`).join('') || '<p class="mut">Brak własnych haseł.</p>'}</div>`; } };
+
 // ---------- AS Rodzina (telefon): sterowanie ramką ----------
 function frRec() { return byId('frame', 'frame') || { id: 'frame', rDrive: 'https://drive.google.com/drive/folders/1C1fXvBjt7fvFrzc3Wj2LGArtEsvJEZti', rIdle: 5, rSlide: 12, rOff: { on: true, from: '22:30', to: '06:30' }, rCals: [], rCity: { n: 'Giżycko', lat: 54.0383, lon: 21.7666 }, theme: 'auto', rClock: 1 }; }
 function frSet(k, v) { const r = frRec(); r[k] = v; put('frame', r); }
 function frOff(k, v) { const r = frRec(); r.rOff = Object.assign({ on: true, from: '22:30', to: '06:30' }, r.rOff, { [k]: v }); put('frame', r); }
+function noteSend() { const t = $('#ntT').value.trim(); if (!t) return toast('Wpisz treść'); const c = ($('.nc.on') || {}).dataset ? $('.nc.on').dataset.c : '#fde68a';
+  put('notes', { t, c, by: S.me || '', at: Date.now(), x: Math.random(), y: Math.random(), r: Math.random() * 10 - 5 }); toast('📝 Przyklejone – pojawi się na ramce'); render(); }
 async function tuyaSave() { const id = $('#tyI').value.trim(), secret = $('#tyS').value.trim(); if (!id || !secret) return toast('Wpisz oba klucze');
   toast('Sprawdzam…'); const x = await post(S.url, { key: S.key, action: 'tuyaset', id, secret, region: $('#tyR').value });
   toast(x && x.ok ? '✓ Smart Life połączony – ramka pokaże urządzenia w kafelku DOM' : 'Błąd: ' + ((x && x.err) || 'brak odpowiedzi'), 6000); }
@@ -951,6 +1262,13 @@ async function frCalsPhone() {
   const r = frRec(); r.rCals = x.cals.map(c => ({ id: c.id, name: c.name, color: c.color, on: ((r.rCals || []).find(y => y.id === c.id) || { on: c.own }).on })); put('frame', r); render();
 }
 function frCalTog(i, on) { const r = frRec(); r.rCals[i].on = on; put('frame', r); }
+function wifiPick() {
+  if (!N || !N.wifiList) return '';
+  if (!N.wifiPermOk()) return `<div class="btns"><button class="b" onclick="N.wifiPerm()">📡 Pokaż sieci w pobliżu</button></div><div class="mut" style="font-size:12px">Android wymaga zgody na lokalizację, żeby pokazać nazwy sieci.</div>`;
+  let L = []; try { L = JSON.parse(N.wifiList() || '[]'); } catch (e) { }
+  if (!L.length) return `<div class="mut" style="font-size:13px">Nie widzę sieci – włącz Wi-Fi i lokalizację w telefonie. <button class="b sm" onclick="render()">↻</button></div>`;
+  return `<div class="mut" style="font-size:13px;margin-bottom:4px">Wybierz sieć (hasło wpisz ręcznie – Android go nie udostępnia):</div><div class="btns">${L.slice(0, 8).map(w => `<button class="b sm${w.cur ? ' pri' : ''}" onclick="$('#wfS').value=this.dataset.s;frSet('rWifi',Object.assign({},frRec().rWifi,{s:this.dataset.s}));toast('Wybrano: '+this.dataset.s)" data-s="${esc(w.s)}">${w.cur ? '✓ ' : '📶 '}${esc(w.s)}</button>`).join('')}<button class="b sm" onclick="render()">↻</button></div>`;
+}
 PAGES.ramka = {
   title: () => 'Ramka w domu',
   r: () => {
@@ -958,7 +1276,7 @@ PAGES.ramka = {
     let h = `<div class="card"><h2>🖼️ Ramka ${on ? '<span style="color:var(--ok)">● online</span>' : '<span class="mut">● brak kontaktu' + (r.seen ? ' od ' + new Date(r.seen).toLocaleString('pl-PL') : '') + '</span>'}</h2>${r.ver ? `<div class="mut">Wersja na ramce: ${esc(r.ver)}</div>` : ''}
       <div class="btns"><button class="b pri" onclick="frCmd('ss','pokaz zdjęć')">🖼️ Pokaz zdjęć teraz</button><button class="b" onclick="frCmd('off','wygaszenie')">🌙 Wygaś ekran</button><button class="b" onclick="frCmd('home','ekran główny')">⌂ Ekran główny</button><button class="b" onclick="frCmd('reload','odśwież')">↻ Odśwież ramkę</button></div></div>`;
     h += `<div class="card"><h2>👨‍👩‍👧‍👦 Osoby</h2><p class="mut">Dotknij osoby: zdjęcie, plan lekcji, lista marzeń, punkty.</p><div class="list">${kids().map(k => `<div class="it" onclick="openP({t:'kidp',id:'${k.id}'})">${avatar(k, 40)}<b class="grow">${esc(k.name)}</b><span class="mut">${k.photo ? '📷' : 'brak zdjęcia'} ›</span></div>`).join('')}</div>
-      <div class="btns"><button class="b" onclick="editChild()">＋ Dodaj osobę</button><button class="b" onclick="openP({t:'chores'})">⭐ Obowiązki i nagrody</button>${typeof actsOn === 'function' ? `<button class="b" onclick="openP({t:'acts'})">🗓️ Plan tygodnia</button>` : ''}</div></div>`;
+      <div class="btns"><button class="b" onclick="editChild()">＋ Dodaj osobę</button><button class="b" onclick="openP({t:'chores'})">⭐ Obowiązki i nagrody</button><button class="b" onclick="openP({t:'words'})">🎈 Hasła do gry</button>${typeof actsOn === 'function' ? `<button class="b" onclick="openP({t:'acts'})">🗓️ Plan tygodnia</button>` : ''}</div></div>`;
     h += `<div class="card"><h2>📅 Kalendarze na ramce</h2><div class="btns"><button class="b" onclick="frCalsPhone()">Pobierz listę kalendarzy</button><button class="b" onclick="calHelp()">＋ Dodaj kalendarz (np. żony)</button></div>${(r.rCals || []).map((c, i) => `<label style="display:block"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="frCalTog(${i},this.checked)"> <span style="color:${c.color}">●</span> ${esc(c.name)}</label>`).join('') || '<p class="mut">Brak – pobierz listę.</p>'}
       <label>Ukryj wydarzenia zawierające (po przecinku)<input value="${esc(r.rIgnore == null ? 'supl, witamin' : r.rIgnore)}" placeholder="np. supl, witamin, tabletka" onchange="frSet('rIgnore',this.value)"></label></div>`;
     h += `<div class="card"><h2>🖼️ Wygaszacz i zdjęcia</h2>
@@ -976,6 +1294,19 @@ PAGES.ramka = {
       <div class="prow"><b>PIN rodzica</b><span>${L.pin ? '🔒 ustawiony' : 'brak'}</span><button class="b sm" onclick="pinSet('PIN rodzica do ramki',p=>frLock('pin',p))">${L.pin ? 'Zmień' : 'Ustaw'}</button></div>
       <p class="mut">Co wymaga PIN-u (PIN rodzica otwiera wszystko, także strony osób):</p>${LI.map(([k, l]) => `<label style="display:block"><input type="checkbox" ${(L.items || { opts: 1, rodzina: 1 })[k] ? 'checked' : ''} onchange="frLockItem('${k}',this.checked)"> ${l}</label>`).join('')}
       <p class="mut">PIN dla każdej osoby ustawisz na jej stronie (dotknij osoby wyżej).</p></div>`;
+    h += `<div class="card"><h2>📝 Karteczka na ramkę</h2><textarea id="ntT" rows="2" placeholder="np. Obiad o 14! 🍝  /  Brawo Noemi! ⭐"></textarea>
+      <div class="btns">${['#fde68a', '#fbcfe8', '#bfdbfe', '#bbf7d0', '#fed7aa'].map((c, i) => `<button class="b nc${i ? '' : ' on'}" data-c="${c}" style="background:${c};width:44px" onclick="$$('.nc').forEach(x=>x.classList.remove('on'));this.classList.add('on')">&nbsp;</button>`).join('')}<button class="b pri" onclick="noteSend()">Przyklej na ramce</button></div>
+      ${live('notes').map(n => `<div class="prow"><span style="background:${n.c};color:#222;padding:2px 8px;border-radius:6px">${esc(n.t)}</span><button class="b sm" onclick="del('notes','${n.id}');render()">✕</button></div>`).join('')}</div>`;
+    h += `<div class="card"><h2>⏳ Odliczania</h2><div class="grid2"><label>Na co<input id="cnN" placeholder="np. Wakacje"></label><label>Dzień<input id="cnD" type="date"></label></div><label>Emoji<input id="cnE" placeholder="🏖️"></label>
+      <div class="btns"><button class="b pri" onclick="const n=$('#cnN').value.trim(),d=$('#cnD').value;if(!n||!d)return toast('Nazwa i dzień');put('cnt',{name:n,date:d,e:$('#cnE').value.trim()});render()">＋ Dodaj</button></div>
+      ${live('cnt').map(c => `<div class="prow"><b>${esc(c.e || '⏳')} ${esc(c.name)}</b><span class="mut">${esc(fmtD(c.date))}</span><button class="b sm" onclick="del('cnt','${c.id}');render()">✕</button></div>`).join('')}<p class="mut">Urodziny i Wigilia liczą się same.</p></div>`;
+    h += `<div class="card"><h2>🗑️ Wywóz śmieci</h2><p class="mut">Przepisz daty z harmonogramu gminy (np. 5.01, 19.01, 2.02) albo podaj „co ile tygodni” od pierwszej daty. Ramka przypomni wieczorem dzień wcześniej.</p>
+      <label>Rodzaj<select id="trT">${Object.keys(TRASH_E).map(k => `<option>${k}</option>`).join('')}</select></label><label>Daty<textarea id="trD" rows="2" placeholder="5.01, 19.01, 2.02, 16.02"></textarea></label>
+      <div class="grid2"><label>albo co ile tygodni<input id="trE" type="number" min="1" max="8" placeholder="2"></label><label>od dnia<input id="trF" type="date"></label></div>
+      <div class="btns"><button class="b pri" onclick="const t=$('#trT').value;put('trash',{type:t,dates:$('#trD').value.trim(),every:+$('#trE').value||0,from:$('#trF').value});render()">＋ Dodaj</button></div>
+      ${live('trash').map(t => `<div class="prow"><b>${TRASH_E[t.type] || '🗑️'} ${esc(t.type)}</b><span class="mut">${esc(t.every ? 'co ' + t.every + ' tyg.' : (t.dates || '').slice(0, 40))}</span><button class="b sm" onclick="del('trash','${t.id}');render()">✕</button></div>`).join('')}</div>`;
+    const wf = r.rWifi || {};
+    h += `<div class="card"><h2>📶 Wi-Fi dla gości</h2><p class="mut">Ramka pokaże kod QR – gość skanuje aparatem i od razu się łączy.</p>${wifiPick()}<label>Nazwa sieci<input id="wfS" value="${esc(wf.s || '')}" onchange="frSet('rWifi',Object.assign({},frRec().rWifi,{s:this.value.trim()}))"></label><label>Hasło<input value="${esc(wf.p || '')}" onchange="frSet('rWifi',Object.assign({},frRec().rWifi,{p:this.value}))"></label></div>`;
     h += `<div class="card"><h2>💡 Smart Life (Tuya)</h2><p class="mut">Klucze z <b>iot.tuya.com</b> (Cloud → Twój projekt → Overview: Access ID i Access Secret; projekt musi mieć połączone konto Smart Life: Devices → Link App Account). Zapisują się w skrypcie arkusza, nie w danych rodziny.</p>
       <label>Access ID<input id="tyI" autocomplete="off"></label><label>Access Secret<input id="tyS" type="password" autocomplete="off"></label>
       <label>Region<select id="tyR"><option value="eu">Europa (Central)</option><option value="weu">Europa (Western)</option><option value="us">USA</option><option value="in">Indie</option><option value="cn">Chiny</option></select></label>
@@ -990,7 +1321,10 @@ async function frCityPhone(q) {
 }
 if (!window.FRAME) {
   // kafelek na Pulpicie
-  { const d0 = TABS.dash.r; TABS.dash.r = function () { const r = byId('frame', 'frame'); return d0() + `<div class="card" onclick="openP({t:'ramka'})" style="cursor:pointer"><b>🖼️ Ramka w domu</b> <span class="mut">${r && r.seen && Date.now() - r.seen < 20 * 6e4 ? '● online' : 'ustawienia, zdjęcia, wygaszacz, kalendarze'} ›</span></div>`; }; }
+  // kafelek „Ramka w domu” w siatce pulpitu (kolejność i widoczność jak inne kafelki)
+  if (!TILES.some(t => t.k === 'ramka')) TILES.push({ k: 'ramka', ic: '🖼️', c: '#7c3aed', t: 'Ramka w domu', on: "openP({t:'ramka'})" });
+  { const s0 = window.dashSub; window.dashSub = () => { const r = byId('frame', 'frame'), on = r && r.seen && Date.now() - r.seen < 20 * 6e4;
+    return Object.assign(s0 ? s0() : {}, { ramka: [r && r.seen ? (on ? '🟢 online' : '⚪ brak kontaktu') : 'połącz ramkę', r && r.seen && !on] }); }; }
   // alarm SOS z ramki
   { const r0 = render; render = function () { r0(); const a = live('alerts').filter(x => x.at > Date.now() - 36e5 && x.at > (S.alSeen || 0)).sort((p, q) => q.at - p.at)[0];
       if (a) { if (S.alN !== a.id) { S.alN = a.id; saveAll(); if (N && N.notifyNow) N.notifyNow('🆘 ' + a.t, 'Ktoś nacisnął SOS na ramce – ' + new Date(a.at).toLocaleTimeString('pl-PL')); if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 800]); }

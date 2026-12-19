@@ -166,9 +166,9 @@ function actEdit(id) {
     if (!n || !days.length) return toast('Podaj nazwę i dni');
     Object.assign(a, { name: n, child: $('#ac').value, days, time: $('#at').value, place: $('#ap').value.trim(), pack: $('#ak').value.trim() });
     if ($('#aw')) a.who = $('#aw').value.trim();
-    put('acts', a); closeSheet(); render(); if (typeof reAlarms === 'function') reAlarms();
+    put('acts', a); closeSheet(); render(); if (typeof reAlarms === 'function') reAlarms(); if (typeof packSync === 'function') packSync(a.child);
   };
-  if (id) $('#ax').onclick = () => { del('acts', id); closeSheet(); render(); };
+  if (id) $('#ax').onclick = () => { const ch = a.child; del('acts', id); closeSheet(); render(); if (typeof packSync === 'function') packSync(ch); };
 }
 function planSet() {
   const f = fam();

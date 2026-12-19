@@ -24,18 +24,28 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 async function checkUpd(manual) {
   try {
-    if (N) {
+    let pubOk = false;
+    if (N && N.get) {
+      const r = await pubUpd(); pubOk = r.ok;
+      if (r.ok) { UPD = r.apk && cmpV(r.apk.v, appVer()) > 0 ? { kind: 'pub', v: r.apk.v, fid: r.apk.fid, name: r.apk.name } : null; }
+      else if (!S.url || !S.key) { if (manual) toast('Aktualizacje: ' + r.err); return; }
+    }
+    if (N && !pubOk) {
       if (!S.url || !S.key || !N.installApk) { if (manual) toast('Najpierw połącz aplikację z arkuszem'); return; }
       const r = await post(S.url, { key: S.key, action: 'update', app: window.FRAME ? 'ramka' : 'rodzina' });
       if (!r || !r.ok) { if (manual) toast('Sprawdzanie: ' + ((r && r.err) || 'błąd') + (r && /Nieznana akcja/.test(r.err || '') ? ' – zaktualizuj Rodzina.gs' : '')); return; }
       UPD = r.apk && cmpV(r.apk.v, appVer()) > 0 ? { kind: 'apk', v: r.apk.v, fid: r.apk.fid } : null;
-    } else if (DESK) {
+    } else if (!N && DESK && DESK.pubCheck && !S.updDir) {
+      const r = await DESK.pubCheck(S.updLink || UPD_LINK);
+      if (!r.ok) { if (manual) toast('Aktualizacje: ' + r.err); return; }
+      UPD = r.newer ? { kind: 'pubexe', v: r.v, fid: r.fid, name: r.name } : null;
+    } else if (!N && DESK) {
       if (!S.updDir) { if (manual) toast('Wybierz folder z aktualizacjami'); return; }
       const r = await DESK.checkUpdate(S.updDir);
       if (!r.ok) { if (manual) toast(r.err); return; }
       UPD = r.newer ? { kind: 'exe', v: r.v, path: r.path } : null;
       if (manual && r.none) { toast('W folderze nie ma pliku AS-Rodzina-Setup-….exe'); return; }
-    } else { if (manual) toast('Wersja web aktualizuje się sama przy uruchomieniu'); return; }
+    } else if (!N) { if (manual) toast('Wersja web aktualizuje się sama przy uruchomieniu'); return; }
     S.updChk = Date.now(); saveAll();
     if (manual) toast(UPD ? 'Dostępna wersja ' + UPD.v : 'Masz najnowszą wersję (' + appVer() + ')');
     render();
@@ -45,6 +55,8 @@ let updBusy = false;
 async function doUpd() {
   if (!UPD || updBusy) return; updBusy = true;
   try {
+    if (UPD.kind === 'pub') { toast('Pobieram wersję ' + UPD.v + '… (ok. 1 min)'); N.dlInstall('https://drive.usercontent.google.com/download?id=' + UPD.fid + '&export=download&confirm=t', UPD.name); return; }
+    if (UPD.kind === 'pubexe') { toast('Pobieram wersję ' + UPD.v + '… (1–2 min)'); const ok = await DESK.pubInstall(UPD.fid, UPD.name); if (!ok) toast('Pobieranie nie udało się'); return; }
     if (UPD.kind === 'exe') { toast('Uruchamiam instalator…'); await DESK.install(UPD.path); return; }
     toast('Pobieram wersję ' + UPD.v + '…');
     const r = await post(S.url, { key: S.key, action: 'apk', fid: UPD.fid });
@@ -59,8 +71,8 @@ render = function () { render2(); if (UPD && !pages.length && tab !== 'more') $(
 const vMore2 = vMore;
 vMore = function () {
   let box = `<div class="card"><h2>🔄 Aktualizacje</h2><div class="mut">Wersja: ${esc(appVer())}${N ? ' (Android)' : DESK ? ' (Windows)' : ' (web)'}</div>`;
-  if (N) box += `<p class="mut">Aplikacja szuka na Twoim Dysku Google plików <b>${window.FRAME ? 'AS-Ramka' : 'AS-Rodzina'}-X.Y.apk</b> (w dowolnym folderze) – przez skrypt arkusza. Wrzuć nowe APK do folderu z programami.</p><label>Folder z aktualizacjami (link do Dysku)<input id="sUpdL" value="${esc(S.updLink || UPD_LINK)}" onchange="S.updLink=this.value.trim();saveAll()"></label><div class="btns"><button class="b" onclick="openUpdDir()">📂 Otwórz folder</button><button class="b" onclick="checkUpd(true)">Sprawdź teraz</button></div>`;
-  else if (DESK) box += `<p class="mut">Program sprawdza folder na komputerze (np. zsynchronizowany z Dyskiem Google) i szuka pliku <b>AS-Rodzina-Setup-X.Y.Z.exe</b>.</p><label>Folder z aktualizacjami<input id="sUpd" value="${esc(S.updDir || '')}" placeholder="np. G:\\Mój dysk\\MOJE PROGRAMY"></label><div class="btns"><button class="b" onclick="pickUpdDir()">📁 Wybierz folder</button><button class="b" onclick="S.updDir=$('#sUpd').value.trim();saveAll();checkUpd(true)">Sprawdź teraz</button></div>`;
+  if (N) box += `<p class="mut">Aplikacja szuka plików <b>${window.FRAME ? 'AS-Ramka' : 'AS-Rodzina'}-X.Y.apk</b> w folderze z aktualizacjami (udostępnionym „Każdy z linkiem”), a jeśli się nie uda – na Dysku właściciela arkusza.</p><label>Folder z aktualizacjami (link do Dysku)<input id="sUpdL" value="${esc(S.updLink || UPD_LINK)}" onchange="S.updLink=this.value.trim();saveAll()"></label><div class="btns"><button class="b" onclick="openUpdDir()">📂 Otwórz folder</button><button class="b" onclick="checkUpd(true)">Sprawdź teraz</button></div>`;
+  else if (DESK) box += `<p class="mut">Program szuka pliku <b>AS-Rodzina-Setup-X.Y.Z.exe</b> w folderze z aktualizacjami na Dysku (link poniżej). Zamiast tego możesz wskazać folder na komputerze.</p><label>Folder z aktualizacjami (link do Dysku)<input id="sUpdL" value="${esc(S.updLink || UPD_LINK)}" onchange="S.updLink=this.value.trim();saveAll()"></label><label>Folder z aktualizacjami<input id="sUpd" value="${esc(S.updDir || '')}" placeholder="np. G:\\Mój dysk\\MOJE PROGRAMY"></label><div class="btns"><button class="b" onclick="pickUpdDir()">📁 Wybierz folder</button><button class="b" onclick="S.updDir=$('#sUpd').value.trim();saveAll();checkUpd(true)">Sprawdź teraz</button></div>`;
   else box += '<p class="mut">Wersja web pobiera nowe pliki sama przy uruchomieniu z internetem.</p>';
   box += updBanner() + '</div>';
   return box + vMore2();
@@ -76,3 +88,17 @@ async function pickUpdDir() { const d = await DESK.pickFolder(); if (d) { S.updD
 
 // folder z aktualizacjami (link do Dysku) – domyślnie „MOJE POGRAMY”
 function openUpdDir() { const u = ($('#sUpdL') && $('#sUpdL').value.trim()) || S.updLink || UPD_LINK; S.updLink = u; saveAll(); window.open(u, '_blank'); }
+
+// publiczny folder z aktualizacjami (udostępniony „Każdy z linkiem”) – bez skryptu
+const nget = url => new Promise(res => { const id = ++cbN; CB[id] = (ok, t) => res({ ok, t }); N.get(url, id); });
+async function pubUpd() {
+  const link = S.updLink || UPD_LINK, m = String(link).match(/folders\/([\w-]{10,})|[?&]id=([\w-]{10,})/);
+  if (!m) return { ok: false, err: 'zły adres folderu' };
+  const r = await nget('https://drive.google.com/embeddedfolderview?id=' + (m[1] || m[2]));
+  if (!r.ok) return { ok: false, err: r.t };
+  const P = window.FRAME ? 'AS-Ramka-' : 'AS-Rodzina-', re = /id="entry-([\w-]{15,})"[\s\S]*?flip-entry-title">([^<]+)</g;
+  let x, apk = null, n = 0;
+  while ((x = re.exec(r.t))) { n++; const nm = x[2].trim(), v = nm.match(new RegExp('^' + P + '(\\d+(?:\\.\\d+)+)\\.apk$', 'i')); if (v && (!apk || cmpV(v[1], apk.v) > 0)) apk = { v: v[1], fid: x[1], name: nm }; }
+  if (!n && !/flip-entry|folder-view/.test(r.t)) return { ok: false, err: 'folder niedostępny – udostępnij go „Każdy z linkiem”' };
+  return { ok: true, apk };
+}
