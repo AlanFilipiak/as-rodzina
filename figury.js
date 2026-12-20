@@ -52,7 +52,7 @@ function figFace(fk, B, L) {
 }
 bodyMarkup = function (k, view, marks) {
   const fk = figKey(k, view), B = figBox(fk), L = FIG[fk].lm, f = view !== 'b';
-  const face = f ? figFace(fk, B, L) : '';
+  const face = '';   // twarze wyłączone (wyglądały jak karykatury) – stuknięcie w oko/nos/usta dalej działa
   return `<image class="fimg" data-fig="${fk}" href="fig/${fk}.webp" x="${B.x.toFixed(1)}" y="${B.y}" width="${B.w.toFixed(1)}" height="${B.h}"/>${face}${marks || ''}`;
 };
 bodyTap = function (ev, child) {
