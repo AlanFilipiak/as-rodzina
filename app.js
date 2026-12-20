@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.61';
+const WEB_VER = '1.9.63';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -148,6 +148,8 @@ function form(title, fields, vals, onSave, o = {}) {
       const extra = arr.filter(x => !known.includes(x)).join(', ');
       return `<div class="lab">${f.l}</div><div class="chips" id="${id}" data-multi="${f.single ? 0 : 1}">${f.o.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<button type="button" class="chip${arr.includes(val) ? ' on' : ''}" data-v="${esc(val)}">${esc(lab)}</button>`; }).join('')}</div>` + (f.extra ? `<input id="${id}_x" placeholder="${esc(f.extra)}" value="${esc(extra)}">` : '');
     }
+    if (f.list && (f.pick || ['grp', 'spec'].includes(f.k))) { const L = f.list.slice(); if (v && !L.includes(v)) L.unshift(v);   // lista do wyboru zamiast datalist (na Androidzie się nie rozwija)
+      return `<label>${f.l}<select id="${id}" onchange="if(this.value==='__'){const i=document.createElement('input');i.id=this.id;i.placeholder='wpisz';this.replaceWith(i);i.focus()}"><option value="">—</option>${L.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__">✏️ inna…</option></select></label>`; }
     return `<label>${f.l}<input id="${id}" type="${f.t || 'text'}" value="${esc(f.t === 'number' ? fmtN(v).replace(',', '.') : v)}"${f.list ? ` list="dl_${f.k}"` : ''}${f.t === 'number' ? ' inputmode="decimal" step="any"' : ''} placeholder="${esc(f.ph || '')}">${f.list ? `<datalist id="dl_${f.k}">${f.list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}</label>`;
   }).join('');
   sheet(`<h2>${esc(title)}</h2>${o.top || ''}<div class="form">${h}</div><div class="btns" style="margin-top:16px">${o.del ? '<button class="b danger" id="fDel">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" id="fCancel">Anuluj</button><button class="b pri" id="fSave">${o.save || 'Zapisz'}</button></div>`);

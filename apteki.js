@@ -41,9 +41,14 @@ function aptCard(full) {
   const next = L.filter(x => !x.s.open && /otwiera/.test(x.s.txt)).sort((a, b) => aptMin(a.s.h.replace('*', '').split('-')[0]) - aptMin(b.s.h.replace('*', '').split('-')[0]));
   const row = x => `<div class="it" style="align-items:center"><span class="grow"><b>${esc(x.p.n)}</b> <span class="mut">· ${esc(x.p.a)}</span><br><span style="color:${x.s.open ? '#22c55e' : 'var(--mut)'};font-size:13px">${x.s.open ? '🟢 ' : '⚪ '}${esc(x.s.txt)}</span></span>${window.FRAME ? `<span class="mut" style="font-size:13px">${esc(x.p.t)}</span>` : `<button class="b sm" onclick="aptCall('${x.p.t}')">📞</button>`}</div>`;
   const star = L.some(x => x.s.star) ? '<div class="mut" style="font-size:12px;margin-top:6px">* na wywieszce godziny niedzielne oznaczone gwiazdką – mogą dotyczyć tylko wybranych niedziel; w razie wątpliwości zadzwoń.</div>' : '';
-  return `<div class="card"><div class="rowb"><h2 style="margin:0">💊 Apteki w Giżycku – teraz</h2><button class="b sm" onclick="aptAll()">Wszystkie</button></div>
-    ${open.length ? open.map(row).join('') : `<div class="warn">Teraz wszystkie apteki z listy są zamknięte.${next.length ? '' : ' Najbliższa otwiera się jutro.'}</div>${next.slice(0, 2).map(row).join('')}`}
-    ${star}<div class="mut" style="font-size:11px;margin-top:6px">Godziny z wywieszki powiatu giżyckiego (12.2026). Dyżury nocne – sprawdź na drzwiach apteki lub u lekarza.</div></div>`;
+  const tm = new Date(d); tm.setDate(tm.getDate() + 1); tm.setHours(0, 0, 0, 0);
+  const tmL = APT.map(p => ({ p, s: aptState(p, tm) })).filter(x => /otwiera/.test(x.s.txt)).sort((a, b) => aptMin(a.s.h.replace('*', '').split('-')[0]) - aptMin(b.s.h.replace('*', '').split('-')[0]));
+  tmL.forEach(x => x.s = Object.assign({}, x.s, { txt: 'jutro ' + x.s.txt }));
+  const top = open[0] || next[0] || tmL[0], head = top ? `${top.s.open ? '🟢' : '⚪'} <b>${esc(top.p.n)}</b> <span class="mut">${esc(top.p.a)}</span> · <span style="color:${top.s.open ? '#22c55e' : 'var(--mut)'}">${esc(top.s.txt)}</span>` : 'Wszystkie apteki z listy zamknięte do jutra';
+  return `<details class="card" style="padding:10px 14px"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px"><span style="font-size:20px">💊</span><span class="grow" style="font-size:14px">${head}${open.length > 1 ? ` <span class="mut">+${open.length - 1} otwarte</span>` : ''}</span><span class="mut">▾</span></summary>
+    <div style="margin-top:8px">${open.length ? open.map(row).join('') : (next.length ? next : tmL).slice(0, 4).map(row).join('')}</div>${star}
+    <div class="btns" style="margin-top:8px"><button class="b sm" onclick="aptAll()">📋 Wszystkie apteki i godziny</button></div>
+    <div class="mut" style="font-size:11px;margin-top:6px">Godziny z wywieszki powiatu giżyckiego (12.2026). Dyżurów nocnych na wywieszce nie ma – jeśli dostaniesz grafik dyżurów, dopiszemy go.</div></details>`;
 }
 function aptAll() {
   const d = new Date(), dn = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'][d.getDay()];
@@ -52,4 +57,4 @@ function aptAll() {
     <div class="row2"><button class="b" onclick="closeSheet()">Zamknij</button></div>`);
 }
 // karta na górze zakładki Zdrowie (telefon i AS Rodzina na ramce) – na ekranie głównym ramki jej nie ma
-if (typeof vKids === 'function') { const k0 = vKids; vKids = function () { return aptCard() + k0.apply(this, arguments); }; }
+if (typeof vKids === 'function') { const k0 = vKids; vKids = function () { return aptCard() + k0.apply(this, arguments).replace(/<button class="b" onclick="openP\(\{t:'sos',id:'[^']+'\}\)">🆘 Karta ICE<\/button>/, '').replace(/<button class="b pri" onclick="openP\(\{t:'flow',id:'[^']+'\}\)">📈 Przebieg[^<]*<\/button>/, ''); }; }

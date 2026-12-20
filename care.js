@@ -49,7 +49,10 @@ function tempDlg(child, id) {
     const t = num($('#t_v').value); if (t === '' || t < 34 || t > 43) { toast('Wpisz temperaturę 34–43 °C'); return; }
     const w = ($('#t_w .chip.on') || {}).dataset; S.lastWhere = w ? w.v : ''; saveAll();
     put('symptoms', Object.assign(ex || { kind: 'sym', region: '', rl: 'Ogólne', sym: ['Pomiar temperatury'], child: e.child }, { temp: t, dt: $('#t_dt').value || nowLocal(), where: S.lastWhere, note: $('#t_n').value.trim() }));
-    closeSheet(); render(); toast(t >= 38 ? 'Zapisano – gorączka ' + fmtN(t) + '°C' : 'Zapisano ' + fmtN(t) + '°C');
+    closeSheet(); render();
+    if (t >= 38 && !ex) sheet(`<h2>🌡 ${fmtN(t)} °C – ${esc(kidName(e.child))}</h2><p>Zapisano gorączkę. Podać lek przeciwgorączkowy?</p>${(() => { const ld = live('doses').filter(x => x.child === e.child).sort((a, b) => b.dt.localeCompare(a.dt))[0]; return ld ? `<div class="warn">Ostatni lek: <b>${esc(ld.med)}</b> ${esc(fmtN(ld.amt) + ' ' + ld.unit)} · ${esc(whenTxt(toDate(ld.dt)))}</div>` : ''; })()}
+      <div class="btns" style="margin-top:10px"><button class="b" onclick="closeSheet()">Nie teraz</button><button class="b pri" style="flex:1" onclick="doseDlg({child:'${e.child}',why:'gorączka'})">💊 Podaj lek na gorączkę</button></div>`);
+    else toast('Zapisano ' + fmtN(t) + '°C');
   };
 }
 const lastTemp = id => live('symptoms').filter(s => s.child === id && s.temp !== '' && s.temp != null).sort((a, b) => b.dt.localeCompare(a.dt))[0];

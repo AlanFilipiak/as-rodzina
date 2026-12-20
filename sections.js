@@ -63,7 +63,7 @@ TABS.dash.r = function () {
     h += `<h3>Chorują: ${sick.length}</h3>` + sick.map(x => `<div class="sick" onclick="S.person='${x.k.id}';saveAll();openP({t:'flow',id:'${x.k.id}'})">${avatar(x.k, 40)}<div><b>${esc(x.k.name)}</b><div style="font-size:13px;opacity:.92">${x.ep ? esc(x.ep.name) + ' · dzień ' + epDays(x.ep) : 'gorączka'}${nextDoseTxt(x.k.id) ? '<br>💊 ' + esc(nextDoseTxt(x.k.id)) : ''}</div></div>${x.t ? `<div class="t">${fmtN(x.t.temp)}°</div>` : ''}</div>`).join('');
   } else h += `<h3>${due.length ? 'Czas na dawkę: ' + esc(due[0].c.med) + ' – ' + esc(kidName(due[0].c.child)) : 'Wszyscy zdrowi 🎉'}</h3><p>${ct.filter(x => !x.done).length ? 'Zaplanowane dawki na dziś: ' + ct.filter(x => !x.done).length : 'Brak zaplanowanych dawek na dziś.'}</p>`;
   h += '</div>';
-  h += `<div class="qt"><button onclick="dashTemp()"><i style="color:var(--bad)">🌡</i>Temperatura</button><button onclick="pickPerson('Podaj lek – komu?',id=>doseDlg({child:id}))"><i>💊</i>Podaj lek</button><button onclick="go('shop');setTimeout(()=>$('#aName')&&$('#aName').focus(),150)"><i>🛒</i>Zakup</button></div>`;
+  h += `<div class="qt"><button onclick="dashTemp()"><i style="color:var(--bad)">🌡</i>Temperatura</button><button onclick="pickPerson('Podaj lek – komu?',id=>doseDlg({child:id}))"><i>💊</i>Podaj lek</button><button onclick="go('shop');setTimeout(()=>$('#aName')&&$('#aName').focus(),150)"><i>🛒</i>Zakup</button><button onclick="shopMic()"><i>🎤</i>Dyktuj</button></div>`;
   const nx = nextReminder(ps), sn = schoolNext()[0], tsn = termsSoon();
   if (nx) h += `<div class="card next" onclick="${nx.on}"><div class="ico">🕑</div><div class="grow"><div class="eyebrow">Następne przypomnienie</div><b style="font-size:16px">${nx.ico} ${esc(nx.title)}</b><div class="mut">${esc(whenTxt(nx.t))} • ${esc(nx.who)}</div></div><span class="mut" style="font-size:22px">›</span></div>`;
   if (ct.length) h += `<div class="card"><h2>Opieka dziś</h2><div class="list">${ct.map(x => `<div class="it ${x.done ? 'done' : ''}"><button class="ck rnd ${x.done ? 'on' : ''}" onclick="slotTog('${x.c.id}','${x.k}')">${x.done ? '✓' : ''}</button><div class="grow nm"><b>${esc(x.k.slice(11))}</b> ${esc(x.c.med)} ${esc(fmtN(x.c.amt) + ' ' + x.c.unit)}${x.c.how ? ` <span class="tag yel">${esc(x.c.how)}</span>` : ''}<div class="mut">${esc(kidName(x.c.child))}</div></div>${!x.done && x.t < now - 36e5 ? '<span class="tag red">spóźniona</span>' : ''}</div>`).join('')}</div></div>`;
@@ -103,10 +103,11 @@ const TILES = [
   { k: 'vacc', ic: '💉', c: '#0e7490', t: 'Szczepienia', on: "openP({t:'vacc'})" }
 ];
 function tilesAll() { const o = (S.tiles && S.tiles.order) || []; return TILES.slice().sort((a, b) => { const i = o.indexOf(a.k), j = o.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }); }
-function tilesOn() { const hd = (S.tiles && S.tiles.hide) || []; return tilesAll().filter(t => !hd.includes(t.k)); }
+const TILES_HIDE0 = ['health', 'shop'];   // domyślnie ukryte – są w dolnym pasku
+function tilesOn() { const hd = S.tiles ? (S.tiles.hide || []) : TILES_HIDE0; return tilesAll().filter(t => !hd.includes(t.k)); }
 function tilesSave(order, hide) { S.tiles = { order, hide: hide || (S.tiles && S.tiles.hide) || [] }; saveAll(); }
 function tilesDlg() {
-  const hd = (S.tiles && S.tiles.hide) || [];
+  const hd = S.tiles ? (S.tiles.hide || []) : TILES_HIDE0;
   sheet(`<h2>⚙ Kafelki na pulpicie</h2><p class="mut">Zaznacz, co ma być widać. Strzałkami (albo przeciągając kafelek na pulpicie) zmienisz kolejność.</p><div class="list" id="tlL">${tilesAll().map(t => `<div class="it" data-k="${t.k}"><label class="row grow" style="margin:0;color:var(--tx);font-size:15px"><input type="checkbox"${hd.includes(t.k) ? '' : ' checked'}> ${t.ic} ${esc(t.t)}</label><button class="b sm" data-m="-1">↑</button><button class="b sm" data-m="1">↓</button></div>`).join('')}</div>
   <div class="btns" style="margin-top:14px"><button class="b" id="tlR">Przywróć domyślne</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="tlOk">Zapisz</button></div>`);
   $('#tlL').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const r = b.closest('.it'), m = +b.dataset.m; if (m < 0 && r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); if (m > 0 && r.nextElementSibling) r.parentNode.insertBefore(r.nextElementSibling, r); };

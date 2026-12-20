@@ -1,0 +1,1 @@
+- 1.9.63 (2026-12-20): objawy ze szczegółami, Grupa leku jako lista, ampułka i nowe jednostki, Podaj lek od osoby + ostatnio podawane, gorączka→lek, apteka w jednej linijce (+jutro), postać ludzka + zoom twarz/klatka, Cofnij usunięcie, Więcej w grupach, bez dublujących kafelków. Ramka 1.6.13.

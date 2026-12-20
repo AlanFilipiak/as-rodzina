@@ -116,7 +116,21 @@ function bodyMarkup(k, view, marks) {
     + `<path data-r="nos" data-l="Nos" class="feat" d="M${CX},${ey + .05 * h}Q${CX - .07 * h},${ey + .2 * h} ${CX - .05 * h},${ey + .23 * h}L${CX + .05 * h},${ey + .23 * h}Q${CX + .07 * h},${ey + .2 * h} ${CX},${ey + .05 * h}Z"><title>Nos</title></path>`
     + `<path data-r="usta" data-l="Usta / zęby" class="feat" d="M${CX - .12 * h},${ey + .33 * h}Q${CX},${ey + .43 * h} ${CX + .12 * h},${ey + .33 * h}Q${CX},${ey + .37 * h} ${CX - .12 * h},${ey + .33 * h}Z"><title>Usta / zęby</title></path>`;
   else face = ears;
+  // detale „ludzkie” (nie przechwytują stuknięć)
+  const D = [], dc = 'class="dt"';
+  if (f) {
+    [1, -1].forEach(z => { D.push(`<circle ${dc} cx="${CX + z * ex}" cy="${ey}" r="${er * .5}" style="fill:#3b2f2a;opacity:.85"/><circle ${dc} cx="${CX + z * ex + er * .18}" cy="${ey - er * .2}" r="${er * .17}" style="fill:#fff;opacity:.9"/>`);
+      D.push(`<path ${dc} d="M${CX + z * (ex - er * 1.3)},${ey - er * 1.6}Q${CX + z * ex},${ey - er * 2.4} ${CX + z * (ex + er * 1.4)},${ey - er * 1.5}" style="fill:none;stroke:#6b4f3f;stroke-width:${(er * .45).toFixed(2)};stroke-linecap:round;opacity:.7"/>`);
+      D.push(`<ellipse ${dc} cx="${CX + z * ex * 1.25}" cy="${ey + .22 * h}" rx="${.09 * h}" ry="${.05 * h}" style="fill:#f08080;opacity:.28"/>`); });
+    D.push(`<path ${dc} d="M${CX - G.x(B.nW) * 1.6},${G.sy + .07 * h}Q${CX - G.x(B.nW) * .6},${G.sy + .14 * h} ${CX - 3},${G.sy + .1 * h}M${CX + 3},${G.sy + .1 * h}Q${CX + G.x(B.nW) * .6},${G.sy + .14 * h} ${CX + G.x(B.nW) * 1.6},${G.sy + .07 * h}" style="fill:none;stroke:var(--mut);stroke-width:1;opacity:.45"/>`);
+    D.push(`<ellipse ${dc} cx="${CX}" cy="${G.waY - .05 * h}" rx="1.6" ry="2.3" style="fill:var(--mut);opacity:.5"/>`);
+  } else {
+    D.push(`<path ${dc} d="M${CX},${G.sy + .2 * h}L${CX},${G.waY + .1 * h}" style="fill:none;stroke:var(--mut);stroke-width:1;opacity:.35"/>`);
+    [1, -1].forEach(z => D.push(`<path ${dc} d="M${CX + z * G.x(B.sw) * .25},${G.sy + .45 * h}Q${CX + z * G.x(B.sw) * .55},${G.sy + .7 * h} ${CX + z * G.x(B.sw) * .3},${G.sy + 1 * h}" style="fill:none;stroke:var(--mut);stroke-width:1;opacity:.35"/>`));
+  }
+  [1, -1].forEach(z => D.push(`<path ${dc} d="M${CX + z * G.x(B.nW) * .9},${G.chin + .02 * h}L${CX + z * G.x(B.nW) * .9},${G.sy - .02 * h}" style="fill:none;stroke:var(--mut);stroke-width:.8;opacity:.3"/>`));
+  face += D.join('');
   return `<defs><clipPath id="${u}B"><path d="${G.outline}"/></clipPath><clipPath id="${u}T"><path d="${G.torso}"/></clipPath>
   <clipPath id="${u}A0"><path d="${G.armP[0]}"/></clipPath><clipPath id="${u}A1"><path d="${G.armP[1]}"/></clipPath><clipPath id="${u}L0"><path d="${G.legP[0]}"/></clipPath><clipPath id="${u}L1"><path d="${G.legP[1]}"/></clipPath></defs>
-  ${hairBack}<path class="skin" d="${G.outline}"/><g clip-path="${clip.b}">${rg}</g><path class="outl" d="${G.outline}"/>${hairTop}${face}${marks || ''}`;
+  ${hairBack}<path class="skin" d="${G.outline}"/><path class="shade" d="${G.outline}"/><g clip-path="${clip.b}">${rg}</g><path class="outl" d="${G.outline}"/>${hairTop}${face}${marks || ''}`;
 }

@@ -200,7 +200,7 @@ const _dash0 = TABS.dash.r;
 TABS.dash.r = function () {
   let h = _dash0();
   const td = today(), tm = isoD(new Date(Date.now() + 864e5)), A = actsOn(td), B = actsOn(tm).filter(a => a.pack), dish = live('menu').filter(m => m.date === td);
-  const quick = `<div class="btns" style="margin:0 0 12px"><button class="b" style="flex:1" onclick="shopMic()">🎤 Dopisz do zakupów</button></div>`;
+  const quick = '';   // dublowało szybki przycisk „Zakup” (mikrofon jest na liście zakupów)
   let card = '';
   if (A.length || B.length || dish.length) {
     card = `<div class="card"><h2>Dziś</h2><div class="list">${dish.map(m => `<div class="it" onclick="openP({t:'menu'})"><span style="font-size:20px">🍲</span><div class="grow"><b>${esc(m.meal)}: ${esc(m.dish)}</b></div></div>`).join('')}${A.map(a => actRow(a, true)).join('')}</div>
@@ -391,7 +391,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>.sitem{padding:9px 12px!im
 { const vs1 = vShop; vShop = function () {
   let h = vs1.apply(this, arguments);
   const bar = shopAs == null ? `<button class="chip" onclick="shopAs='';render()">🏷 Przypisz do sklepu</button>`
-    : `</div><div class="asbar"><div style="font-weight:700;margin-bottom:6px">🏷 Wybierz sklep i stukaj produkty</div><div class="chips" style="margin:0">${shopList().map(s => `<button class="chip${s === shopAs ? ' on' : ''}" onclick="shopAs=${esc(JSON.stringify(s))};render()">${esc(s)}</button>`).join('')}<button class="chip" onclick="shopAs=null;render()">✓ Gotowe</button></div>${shopAs ? `<button class="b pri" style="width:100%;margin-top:8px" onclick="shopMic()">🎤 Dyktuj do: ${esc(shopAs)}</button>` : ''}${shopAs ? `<div class="mut" style="font-size:12.5px;margin-top:6px">Stuknięcie: dodaj do <b>${esc(shopAs)}</b> (ponowne – usuń ze sklepu)</div>` : ''}`;
+    : `</div><div class="asbar"><div class="rowb" style="margin-bottom:6px"><b>🏷 Wybierz sklep i stukaj produkty</b><button class="b pri sm" onclick="shopAs=null;render()">✓ Zakończ</button></div><div class="chips" style="margin:0">${shopList().map(s => `<button class="chip${s === shopAs ? ' on' : ''}" onclick="shopAs=${esc(JSON.stringify(s))};render()">${esc(s)}</button>`).join('')}<button class="chip" onclick="shopAs=null;render()">✓ Gotowe</button></div>${shopAs ? `<button class="b pri" style="width:100%;margin-top:8px" onclick="shopMic()">🎤 Dyktuj do: ${esc(shopAs)}</button>` : ''}${shopAs ? `<div class="mut" style="font-size:12.5px;margin-top:6px">Stuknięcie: dodaj do <b>${esc(shopAs)}</b> (ponowne – usuń ze sklepu)</div>` : ''}`;
   h = h.replace('<button class="chip" onclick="kdrDlg()">', bar + (shopAs == null ? '' : '<div class="chips" style="display:none">') + '<button class="chip" onclick="kdrDlg()">');
   return shopAs ? h.replace(/class="card list(?=[ "])/, 'class="card list asg') : h;
 }; }

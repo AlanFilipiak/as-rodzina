@@ -244,7 +244,18 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #fr .hb{border:0;border-radius:16px;background:var(--chip);color:var(--tx);font:inherit;font-size:20px;padding:12px 18px;margin-left:8px}
 #fr .hb.pri{background:var(--pri);color:#fff}
 #fr .calc{display:inline-block;padding:8px 14px;border-radius:20px;margin:0 8px 8px 0;border:2px solid var(--c);font-size:17px;background:transparent;color:var(--tx)}#fr .calc.on{background:var(--c);color:#fff}
-#fr .wk{display:grid;grid-template-columns:repeat(7,1fr);grid-gap:10px}#fr .wk>div{background:var(--card);border-radius:16px;padding:10px;min-height:300px}
+#fr .wk{display:grid;grid-template-columns:repeat(7,1fr);grid-gap:10px}
+#fr .gcal{margin-top:8px;background:#1f2025;border-radius:18px;overflow:hidden}
+#fr .gh,#fr .ga,#fr .gb{display:grid;grid-template-columns:64px repeat(var(--n),1fr)}
+#fr .gh>div{text-align:center;padding:8px 0;border-bottom:1px solid #34353c;color:#a9abb3;font-size:14px;text-transform:uppercase}#fr .gh b{display:block;font-size:28px;color:#f2f2f4;font-weight:600;margin-top:2px}
+#fr .gh .td b{background:#7dff8a;color:#111;border-radius:50%;width:46px;height:46px;line-height:46px;margin:2px auto 0}#fr .gh .td{color:#7dff8a}
+#fr .ga{border-bottom:1px solid #34353c}#fr .ga>div{padding:3px;border-left:1px solid #2c2d33}#fr .ga .gl{font-size:11px;color:#a9abb3;text-align:right;padding:6px 6px 0 0;border:0}
+#fr .gae{background:var(--c);color:#fff;border-radius:6px;padding:2px 6px;font-size:13px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fr .gt>div{height:var(--hh);font-size:12px;color:#8b8d95;text-align:right;padding-right:8px;transform:translateY(-7px)}
+#fr .gd{position:relative;border-left:1px solid #2c2d33;background:repeating-linear-gradient(#0000 0,#0000 calc(var(--hh) - 1px),#2c2d33 calc(var(--hh) - 1px),#2c2d33 var(--hh))}
+#fr .gd.td{background-color:#7dff8a0d}
+#fr .gev{position:absolute;background:var(--c);color:#fff;border-radius:8px;padding:3px 7px;font-size:14px;overflow:hidden;box-shadow:0 2px 6px #0006;line-height:1.2}#fr .gev b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fr .gev span{font-size:12px;opacity:.9}
+#fr .gnow{position:absolute;left:0;right:0;height:2px;background:#ef4444;z-index:3}#fr .gnow::before{content:'';position:absolute;left:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:#ef4444}#fr .wk>div{background:var(--card);border-radius:16px;padding:10px;min-height:300px}
 #fr .wk h4{margin:0 0 6px;font-size:17px;text-transform:capitalize}#fr .wk .td{outline:3px solid var(--pri)}
 #fr .e2{border-left:5px solid var(--c);background:var(--chip);border-radius:8px;padding:5px 7px;margin-bottom:6px;font-size:15px}#fr .e2 b{display:block;font-size:13px;color:var(--mut)}
 #fr .mo{display:grid;grid-template-columns:repeat(7,1fr);grid-gap:6px}#fr .mo>div{background:var(--card);border-radius:10px;padding:6px;min-height:104px;font-size:13px;overflow:hidden}#fr .mo .x{opacity:.4}#fr .mo .td{outline:3px solid var(--pri)}
@@ -282,7 +293,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   }
 
   // --- kalendarz Google (przez skrypt arkusza) + urodziny z AS Rodzina ---
-  let ev = ST.get('rEv', []), calOff = (S.rCalOff || []), calMode = 'week', calOfs = 0;
+  let ev = ST.get('rEv', []), calOff = (S.rCalOff || []), calMode = 'grid', calOfs = 0;
   async function loadEv() {
     const ids = S.rCals.filter(c => c.on).map(c => c.id); if (!S.url || !ids.length) return;
     const f = new Date(); f.setDate(f.getDate() - 35); const t = new Date(); t.setDate(t.getDate() + 70);
@@ -350,10 +361,31 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   const bar = (t, extra = '') => `<div class="vbar"><button class="hb pri" onclick="frGo('home')">⌂</button><h1>${t}</h1><span class="sp"></span>${extra}</div>`;
   function vCal() {
     const chips = S.rCals.filter(c => c.on).map(c => `<button class="calc${calOff.includes(c.id) ? '' : ' on'}" style="--c:${c.color}" onclick="frCalT('${c.id}')">${esc(c.name)}</button>`).join('');
-    let h = bar('Kalendarz', `<button class="hb" onclick="frCalM(-1)">‹</button><button class="hb" onclick="frCalM(0)">Dziś</button><button class="hb" onclick="frCalM(1)">›</button><button class="hb${calMode === 'week' ? ' pri' : ''}" onclick="frCalMode('week')">Tydzień</button><button class="hb${calMode === 'month' ? ' pri' : ''}" onclick="frCalMode('month')">Miesiąc</button><button class="hb" onclick="frEvRefresh()">↻</button><button class="hb" onclick="calHelp()">＋ Dodaj kalendarz</button>`);
+    let h = bar('Kalendarz', `<button class="hb" onclick="frCalM(-1)">‹</button><button class="hb" onclick="frCalM(0)">Dziś</button><button class="hb" onclick="frCalM(1)">›</button><button class="hb${calMode === 'day' ? ' pri' : ''}" onclick="frCalMode('day')">Dzień</button><button class="hb${calMode === 'grid' ? ' pri' : ''}" onclick="frCalMode('grid')">Tydzień</button><button class="hb${calMode === 'month' ? ' pri' : ''}" onclick="frCalMode('month')">Miesiąc</button><button class="hb${calMode === 'week' ? ' pri' : ''}" onclick="frCalMode('week')">Lista</button><button class="hb" onclick="frEvRefresh()">↻</button><button class="hb" onclick="calHelp()">＋ Dodaj kalendarz</button>`);
     h += `<div class="vw"><div>${chips || '<span class="sub">Wybierz kalendarze w Opcjach.</span>'}</div>`;
     const td = today();
-    if (calMode === 'week') {
+    if (calMode === 'grid' || calMode === 'day') {
+      // klasyczny widok jak w Kalendarzu Google: siatka godzin, kolorowe bloki, czerwona linia „teraz”
+      const days = []; if (calMode === 'day') { const d = new Date(); d.setDate(d.getDate() + calOfs); days.push(d); }
+      else { const m = new Date(); m.setDate(m.getDate() - (rDow(td) - 1) + calOfs * 7); for (let i = 0; i < 7; i++) { const d = new Date(m); d.setDate(m.getDate() + i); days.push(d); } }
+      const D = days.map(d => { const L = evDay(d); return { d, all: L.filter(e => e.all), tm: L.filter(e => !e.all) }; });
+      let h0 = 7, h1 = 21; D.forEach(x => x.tm.forEach(e => { const a = new Date(e.s), b = new Date(e.e); if (dstr(a) === dstr(x.d)) h0 = Math.min(h0, a.getHours()); if (dstr(b) === dstr(x.d)) h1 = Math.max(h1, b.getHours() + (b.getMinutes() ? 1 : 0)); }));
+      h0 = Math.max(0, h0); h1 = Math.min(24, Math.max(h1, h0 + 6)); const HH = Math.max(34, Math.floor((innerHeight - 260) / (h1 - h0))), now = new Date();
+      const maxAll = Math.max(0, ...D.map(x => x.all.length));
+      h += `<div class="gcal" style="--hh:${HH}px;--n:${days.length}"><div class="gh"><div></div>${D.map(x => `<div class="${dstr(x.d) === td ? 'td' : ''}"><span>${x.d.toLocaleDateString('pl-PL', { weekday: 'short' })}</span><b>${x.d.getDate()}</b></div>`).join('')}</div>`;
+      if (maxAll) h += `<div class="ga"><div class="gl">cały dzień</div>${D.map(x => `<div>${x.all.map(e => `<div class="gae" style="--c:${evCol(e)}">${esc(e.t)}</div>`).join('')}</div>`).join('')}</div>`;
+      h += `<div class="gb"><div class="gt">${Array.from({ length: h1 - h0 }, (_, i) => `<div>${h0 + i}:00</div>`).join('')}</div>`;
+      D.forEach(x => {
+        const ds = new Date(x.d); ds.setHours(0, 0, 0, 0); const base = ds.getTime() + h0 * 36e5, end = ds.getTime() + h1 * 36e5;
+        const E = x.tm.map(e => ({ e, a: Math.max(e.s, base), b: Math.min(Math.max(e.e, e.s + 15 * 6e4), end) })).filter(z => z.b > z.a).sort((p, q) => p.a - q.a || q.b - p.b);
+        const lanes = []; E.forEach(z => { let i = lanes.findIndex(t => t <= z.a); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = z.b; z.l = i; });
+        E.forEach(z => { z.n = Math.max(...E.filter(o => o.a < z.b && o.b > z.a).map(o => o.l)) + 1; });
+        h += `<div class="gd${dstr(x.d) === td ? ' td' : ''}">${E.map(z => { const top = (z.a - base) / 36e5 * HH, hgt = Math.max(18, (z.b - z.a) / 36e5 * HH - 2), w = 100 / z.n;
+          return `<div class="gev" style="--c:${evCol(z.e)};top:${top}px;height:${hgt}px;left:calc(${z.l * w}% + 2px);width:calc(${w}% - 4px)"><b>${esc(z.e.t)}</b>${hgt > 34 ? `<span>${hm(new Date(z.e.s))}–${hm(new Date(z.e.e))}${z.e.loc ? ' · ' + esc(z.e.loc) : ''}</span>` : ''}</div>`; }).join('')}
+          ${dstr(x.d) === td && now.getHours() >= h0 && now.getHours() < h1 ? `<i class="gnow" style="top:${(now - base) / 36e5 * HH}px"></i>` : ''}</div>`;
+      });
+      h += '</div></div>';
+    } else if (calMode === 'week') {
       const m = new Date(); m.setDate(m.getDate() - (rDow(td) - 1) + calOfs * 7);
       h += '<div class="wk">'; for (let i = 0; i < 7; i++) { const d = new Date(m); d.setDate(m.getDate() + i);
         h += `<div class="${dstr(d) === td ? 'td' : ''}"><h4>${d.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' })}</h4>${evDay(d).map(e => `<div class="e2" style="--c:${evCol(e)}"><b>${e.all ? 'cały dzień' : hm(new Date(e.s)) + '–' + hm(new Date(e.e))}</b>${esc(e.t)}${e.loc ? `<b>📍 ${esc(e.loc)}</b>` : ''}</div>`).join('')}</div>`; }
