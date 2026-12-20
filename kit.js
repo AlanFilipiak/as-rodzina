@@ -59,6 +59,17 @@ function kitUseDose(d) {
   setTimeout(() => toast('Apteczka: ' + s.name + ' – zostało ' + fmtN(s.n) + ' ' + s.unit + (kitLow(s) ? ' (kończy się)' : '')), 900);
 }
 window.kitUseDose = kitUseDose;
+// „Skończyło się” – stan 0, potem: do zakupów / usuń z apteczki / zostaw
+function kitOut(id) {
+  const s = byId('stock', id); if (!s) return;
+  if (s.n !== '' && s.n != null || kitShows(s.cat, 'n')) s.n = 0; if (kitShows(s.cat, 'qty')) s.qty = 'brak'; put('stock', s); render();
+  const nm = s.name.split(/\s*\(/)[0];
+  sheet(`<h2>🚫 ${esc(nm)} – skończyło się</h2><p class="mut">W apteczce stan ustawiony na 0. Co dalej?</p>
+    <div style="display:grid;gap:8px"><button class="b pri" id="ko_shop">🛒 Dodaj do listy zakupów (apteka)</button><button class="b" id="ko_del">🗑 Usuń z apteczki</button><button class="b" onclick="closeSheet()">Zostaw ze stanem 0</button></div>`);
+  $('#ko_shop').onclick = () => { if (!live('shop').some(x => !x.done && x.name.toLowerCase() === nm.toLowerCase())) put('shop', { name: nm, qty: '', shop: 'Apteka', cat: 'Apteka', done: 0 }); closeSheet(); render(); toast('Dopisano do zakupów: ' + nm); };
+  $('#ko_del').onclick = () => { closeSheet(); del('stock', id); render(); };
+}
+window.kitOut = kitOut;
 function kitInfo(id) {
   const s = byId('stock', id); if (!s) return;
   const st = stockStat(s), row = (l, v) => v ? `<div style="margin:10px 0"><div class="mut" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">${l}</div><div style="white-space:pre-wrap">${esc(v)}</div></div>` : '';
@@ -68,9 +79,11 @@ function kitInfo(id) {
   ${row('Dorośli', s.adult)}${row('Dzieci', s.child)}${row('Na kg masy ciała', s.kg)}${row('⚠️ Nie łączyć z', s.avoid)}${row('Uwagi', s.note)}
   ${s.exp && stockStat0(s)[1] < 0 ? `<label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="ki_ok"${s.expOk ? ' checked' : ''}> Ignoruj datę ważności</label>` : ''}
   <p class="mut" style="font-size:12px">Dawkowanie orientacyjne wg ulotek – przy dzieciach zawsze sprawdź ulotkę lub zapytaj lekarza/farmaceutę.</p>
+  <button class="b" id="ki_out" style="width:100%;margin:6px 0 8px;border:1px solid rgba(229,72,77,.5);color:#e5484d">🚫 Skończyło się</button>
   <div class="btns"><button class="b" id="ki_ed">✏️ Edytuj</button><button class="b" id="ki_g" title="Zobacz w Google">🔍</button><span style="flex:1"></span>${s.n !== '' && s.n != null ? `<button class="b" id="ki_m">− 1 ${esc(s.unit || '')}</button>` : ''}<button class="b pri" onclick="closeSheet()">OK</button></div>`);
   if ($('#ki_ok')) $('#ki_ok').onchange = e => { s.expOk = e.target.checked ? 1 : 0; put('stock', s); render(); kitInfo(id); };
   $('#ki_ed').onclick = () => { closeSheet(); stockEdit(id); };
+  $('#ki_out').onclick = () => kitOut(id);
   $('#ki_g').onclick = () => gSearch(s.name);
   if ($('#ki_m')) $('#ki_m').onclick = () => { closeSheet(); kitAdj(id, -1); };
 }
