@@ -142,8 +142,7 @@ function bodySvg(child) {
   const k = byId('children', child) || {};
   const act = activeEntries(child).filter(e => e.region && (e.view || 'f') === bodyView);
   const marks = act.map(e => `<circle class="mk" data-e="${e.id}" cx="${e.x}" cy="${e.y}" r="6.5" fill="${KINDS[e.kind || 'sym'][2]}"/>`).join('');
-  const G = bodyGeom(bodyKind(k)), hw = G.x(G.B.hw);
-  const VB = bodyZoom === 'twarz' ? [100 - hw * 2.1, G.top - .2 * G.h, hw * 4.2, G.sy - G.top + .45 * G.h] : bodyZoom === 'tulow' ? [100 - (G.x(G.B.sw) + .5 * G.h), G.sy - .35 * G.h, 2 * (G.x(G.B.sw) + .5 * G.h), G.hiY - G.sy + .6 * G.h] : [0, 0, 200, 404];
+  const VB = typeof figZoom === 'function' ? figZoom(k) : [0, 0, 200, 404];
   const zc = (z, t) => `<button class="chip${bodyZoom === z ? ' on' : ''}" onclick="bodyZoom='${z}';render()">${t}</button>`;
   return `<div class="row" style="justify-content:center;gap:6px;margin-bottom:4px;flex-wrap:wrap"><button class="chip${bodyView === 'f' ? ' on' : ''}" onclick="bodyView='f';render()">Przód</button><button class="chip${bodyView === 'b' ? ' on' : ''}" onclick="bodyView='b';render()">Tył</button><span style="width:10px"></span>${zc('all', '🧍 Cała')}${zc('twarz', '🙂 Twarz')}${zc('tulow', '👕 Klatka')}</div>
   <svg class="body" viewBox="${VB.map(v => v.toFixed(1)).join(' ')}" onclick="bodyTap(event,'${child}')"><defs><radialGradient id="bodyShade" cx="50%" cy="35%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#7a4a35" stop-opacity=".22"/></radialGradient></defs>${bodyMarkup(k, bodyView, marks)}</svg>
