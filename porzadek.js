@@ -22,6 +22,11 @@ if (!window.FRAME) {
     return MG.map(m => out[m[0]].length ? `<details class="mgrp"${open(m[0])}><summary>${m[1]}<span class="mut">▾</span></summary>${out[m[0]].join('')}</details>` : '').join('') + out.other.join('');
   };
   document.head.insertAdjacentHTML('beforeend', `<style>.mgrp{margin:0 0 12px}.mgrp>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:16px;background:var(--card);font-weight:700;font-size:16px;margin-bottom:8px}.mgrp>summary::-webkit-details-marker{display:none}.mgrp[open]>summary span{transform:rotate(180deg)}
+  .hero.alert{background:var(--card);color:var(--tx);box-shadow:none;border:1px solid rgba(217,72,95,.35);border-left:5px solid #e5484d;padding:10px 14px 12px;border-radius:18px}
+  .hero.alert small{display:none}.hero.alert h3{color:#e5484d;font-size:16px;margin:0 0 2px;letter-spacing:0}
+  .hero.alert .sick{background:transparent;padding:6px 0;margin-top:4px;gap:10px;border-radius:0;border-top:1px solid var(--chip)}.hero.alert .sick:first-of-type{border-top:0}
+  .hero.alert .sick img,.hero.alert .sick .av{width:32px!important;height:32px!important}.hero.alert .sick b{font-size:15px}.hero.alert .sick div div{font-size:12.5px!important;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero.alert .sick>div:not(.t):not(.av){min-width:0;flex:1}.hero.alert .sick .av{flex:none;font-size:14px!important}
+  .hero.alert .sick .t{font-size:20px!important;font-weight:800;color:#e5484d;flex:none}
   #main{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}
   #undoBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:99;background:#1f2937;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:92vw;font-size:14px}#undoBar button{background:#facc15;color:#111;border:0;border-radius:10px;padding:8px 12px;font-weight:700}</style>`);
 
