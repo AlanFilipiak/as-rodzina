@@ -78,9 +78,9 @@ function bodyRegions(G, view) {
   const f = view === 'f', side = s => f ? (s > 0 ? ['l', 'lewe', 'lewa', 'lewy'] : ['p', 'prawe', 'prawa', 'prawy']) : (s > 0 ? ['p', 'prawe', 'prawa', 'prawy'] : ['l', 'lewe', 'lewa', 'lewy']);
   const h = G.h, W = 110, t = f ? '' : ' (tył)', Rg = [];
   if (f) Rg.push(['glowa', 'Głowa', -W, 0, W, G.chin + .02 * h, 'b'], ['szyja', 'Szyja / gardło', -W, G.chin + .02 * h, W, G.sy + .06 * h, 'b'],
-    ['klatka', 'Klatka piersiowa', -W, 0, W, G.cbY + .1 * h, 't'], ['brzuch', 'Brzuch', -W, G.cbY + .1 * h, W, G.hiY + (G.crY - G.hiY) * .3, 't'], ['krocze', 'Krocze / pieluszka', -W, G.hiY + (G.crY - G.hiY) * .3, W, 420, 't']);
+    ['klatka', 'Klatka piersiowa', -W, G.sy + .06 * h, W, G.cbY + .1 * h, 't'], ['brzuch', 'Brzuch', -W, G.cbY + .1 * h, W, G.hiY + (G.crY - G.hiY) * .3, 't'], ['krocze', 'Krocze / pieluszka', -W, G.hiY + (G.crY - G.hiY) * .3, W, 420, 't']);
   else Rg.push(['glowa_t', 'Tył głowy', -W, 0, W, G.chin + .02 * h, 'b'], ['kark', 'Kark', -W, G.chin + .02 * h, W, G.sy + .06 * h, 'b'],
-    ['plecy_g', 'Plecy (góra)', -W, 0, W, G.waY - .1 * h, 't'], ['plecy_d', 'Plecy (dół)', -W, G.waY - .1 * h, W, G.hiY, 't']);
+    ['plecy_g', 'Plecy (góra)', -W, G.sy + .06 * h, W, G.waY - .1 * h, 't'], ['plecy_d', 'Plecy (dół)', -W, G.waY - .1 * h, W, G.hiY, 't']);
   [1, -1].forEach((s, i) => {
     const sd = side(s), X = (a, b) => s > 0 ? [a, b] : [-b, -a], [ax0, ax1] = X(0, W);
     Rg.push(['ramie_' + sd[0], 'Ramię ' + sd[1] + t, ax0, 0, ax1, G.elY - .04 * h, 'a' + i], ['przed_' + sd[0], 'Przedramię ' + sd[1] + t, ax0, G.elY - .04 * h, ax1, G.wrY + .02 * h, 'a' + i], ['dlon_' + sd[0], 'Dłoń ' + sd[2], ax0, G.wrY + .02 * h, ax1, 420, 'a' + i]);

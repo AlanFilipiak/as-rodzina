@@ -91,8 +91,8 @@ const RSYM = {
   glowa: ['Ból głowy', 'Zawroty głowy', 'Guz', 'Uderzenie'], ucho: ['Ból ucha', 'Wyciek z ucha', 'Zatkane ucho', 'Swędzenie ucha'],
   oko: ['Zaczerwienienie oka', 'Ropna wydzielina', 'Łzawienie', 'Swędzenie oka', 'Jęczmień', 'Obrzęk powieki'],
   nos: ['Katar wodnisty', 'Katar gęsty', 'Zatkany nos', 'Krwawienie z nosa'], usta: ['Ból zęba', 'Ząbkowanie', 'Afty / pleśniawki', 'Opryszczka', 'Ból przy przełykaniu'],
-  szyja: ['Ból gardła', 'Chrypka', 'Powiększone węzły chłonne', 'Sztywność karku'], kark: ['Ból karku', 'Sztywność karku'],
-  klatka: ['Kaszel suchy', 'Kaszel mokry', 'Duszność', 'Świszczący oddech', 'Ból w klatce'], brzuch: ['Ból brzucha', 'Nudności', 'Wymioty', 'Biegunka', 'Zaparcie', 'Wzdęcia'],
+  szyja: ['Ból gardła', 'Chrypka', 'Kaszel suchy', 'Kaszel mokry', 'Kaszel szczekający (krtaniowy)', 'Trudność w przełykaniu', 'Powiększone węzły chłonne', 'Sztywność karku'], kark: ['Ból karku', 'Sztywność karku'],
+  klatka: ['Kaszel suchy', 'Kaszel mokry', 'Kaszel szczekający (krtaniowy)', 'Kaszel napadowy / nocny', 'Duszność', 'Świszczący oddech', 'Ból w klatce'], brzuch: ['Ból brzucha', 'Nudności', 'Wymioty', 'Biegunka', 'Zaparcie', 'Wzdęcia'],
   krocze: ['Odparzenie', 'Pieczenie przy siusianiu', 'Częste siusianie', 'Swędzenie'], posladki: ['Odparzenie', 'Swędzenie', 'Ból'],
   plecy: ['Ból pleców', 'Wysypka'], konczyna: ['Ból', 'Obrzęk', 'Utykanie', 'Ograniczony ruch', 'Zaczerwienienie'], og: SYMPTOMS
 };
@@ -788,7 +788,7 @@ function repHtml(r) {
   const kv = (l, v) => v ? `<tr><th style="width:34%">${l}</th><td>${esc(v)}</td></tr>` : '';
   let h = `<h1 style="font-size:22px;margin:0">Raport dla lekarza – ${esc(k.name)}</h1><div class="mut">Przygotowano ${esc(fmtD(today()))} · okres od ${esc(fmtDT(r.from))}${r.to !== '9999' ? ' do ' + esc(fmtDT(r.to)) : ''}${r.ep ? ' · choroba: ' + esc(r.ep.name) + ' (dzień ' + epDays(r.ep) + ')' : ''}</div>`;
   if (r.next) h += `<p><b>Wizyta:</b> ${esc(fmtDT(r.next.dt))} · ${esc([r.next.spec, r.next.place].filter(Boolean).join(' · '))}</p>`;
-  h += `<h3>Dane pacjenta</h3><table>${kv('Data urodzenia', fmtD(k.birth) + (k.birth ? ' (' + ageTxt(k.birth) + ')' : ''))}${kv('PESEL', k.pesel)}${kv('Alergie', k.allergy || 'brak wpisu')}${kv('Grupa krwi', k.blood)}${kv('Choroby przewlekłe', k.chronic)}${kv('Leki stałe', k.meds)}`;
+  h += `<h3>Dane pacjenta</h3><table>${kv('Data urodzenia', fmtD(k.birth) + (k.birth ? ' (' + ageTxt(k.birth) + ')' : ''))}${k.pesel ? kv('PESEL', k.pesel) : '<tr><th style="width:34%">PESEL</th><td>………………………… (brak w aplikacji)</td></tr>'}${kv('Alergie', k.allergy || 'brak wpisu')}${kv('Grupa krwi', k.blood)}${kv('Choroby przewlekłe', k.chronic)}${kv('Leki stałe', k.meds)}`;
   if (m) h += kv('Ostatni pomiar (' + fmtD(m.date) + ')', [m.h && fmtN(m.h) + ' cm', m.w && fmtN(m.w) + ' kg', m.hc && 'obwód głowy ' + fmtN(m.hc) + ' cm'].filter(Boolean).join(', '));
   h += '</table>';
   const keys = Object.keys(r.sum);
@@ -810,7 +810,7 @@ function repHtml(r) {
 }
 function repPhotos(refs) { const fs = live('files').filter(f => refs.includes(f.ref) && f.th); return fs.length ? '<div>' + fs.map(f => `<img src="${f.th}" style="width:90px;height:90px;object-fit:cover;border-radius:6px;margin:3px 3px 0 0" alt="">`).join('') + '</div>' : ''; }
 function repText(r) {
-  const k = r.k, L = [`Raport dla lekarza – ${k.name}`, `Ur. ${fmtD(k.birth)} (${ageTxt(k.birth)})`];
+  const k = r.k, L = [`Raport dla lekarza – ${k.name}`, `Ur. ${fmtD(k.birth)} (${ageTxt(k.birth)})` + (k.pesel ? ` · PESEL ${k.pesel}` : '')];
   if (k.allergy) L.push('Alergie: ' + k.allergy); if (k.chronic) L.push('Choroby: ' + k.chronic); if (k.meds) L.push('Leki stałe: ' + k.meds);
   if (r.ep) L.push(`Choroba: ${r.ep.name}, od ${fmtDT(r.ep.start)}`);
   L.push('', 'Objawy od ' + fmtDT(r.from) + ':');

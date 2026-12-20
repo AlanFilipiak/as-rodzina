@@ -473,7 +473,9 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   function ssHide() { if (!ssOn) return; ssOn = false; clearInterval(ssT); $('#ss').style.display = 'none'; if (N && N.bright) N.bright(-1); frView = 'home'; frRender(); }
   // pierwsze dotknięcie tylko budzi ekran – nic pod spodem się nie klika
   let swallow = 0;
-  const wake = e => { last = Date.now(); if (ssOn || Date.now() < swallow) { if (ssOn) { ssHide(); swallow = Date.now() + 700; } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  const wake = e => { last = Date.now();
+    if (ssOn && e.target && e.target.closest && e.target.closest('#ssLamp')) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); ssHide(); swallow = Date.now() + 700; if (window.lamp) lamp(); return; }
+    if (ssOn || Date.now() < swallow) { if (ssOn) { ssHide(); swallow = Date.now() + 700; } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
   ['touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: false }));
 
   // --- zegar i odświeżanie ---
@@ -985,8 +987,12 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     return c ? `<div class="chips2">${c}</div>` : ''; };
   // ================= SZYBKIE ZAKUPY =================
   const QE = { mleko: '🥛', chleb: '🍞', masło: '🧈', jajka: '🥚', ser: '🧀', jogurt: '🥛', banany: '🍌', jabłka: '🍎', woda: '💧', makaron: '🍝', ryż: '🍚', kawa: '☕', herbata: '🍵', 'papier toaletowy': '🧻', pieluchy: '👶', ziemniaki: '🥔', pomidory: '🍅', ogórki: '🥒', kurczak: '🍗', szynka: '🥓', cukier: '🍬', mąka: '🌾', płatki: '🥣', sok: '🧃', keczup: '🥫', marchew: '🥕', cebula: '🧅' };
-  function qList() { const cnt = {}; (D.shop || []).forEach(x => { const k = String(x.name || '').toLowerCase().trim(); if (k) cnt[k] = (cnt[k] || 0) + 1; });
-    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 24); Object.keys(QE).forEach(k => { if (top.length < 24 && !top.includes(k)) top.push(k); }); return top; }
+  const QBASE = ['mleko', 'chleb', 'masło', 'woda 5 l', 'ziemniaki', 'cebula', 'szynka', 'pomidor', 'ogórek', 'mąka', 'cukier', 'coś słodkiego', 'jajka', 'ser żółty', 'jogurt', 'banany'];
+  Object.assign(QE, { 'woda 5 l': '💧', cebula: '🧅', pomidor: '🍅', ogórek: '🥒', cukier: '🧂', 'coś słodkiego': '🍫', 'ser żółty': '🧀', masło: '🧈', jajka: '🥚' });
+  function qList() { // stałe podstawy + najczęstsze jedzenie (bez rzeczy z apteczki)
+    const med = new Set(live('stock').map(x => String(x.name || '').toLowerCase().trim())), cnt = {};
+    (D.shop || []).forEach(x => { const k = String(x.name || '').toLowerCase().trim(); if (!k || med.has(k) || /apte|lek|zdrow|leki/i.test(x.cat || '') || /syrop|tabl|mg|plastr|bandaż|gaza|opatr|rękawiczk/i.test(k)) return; cnt[k] = (cnt[k] || 0) + 1; });
+    const top = (S.qBase || QBASE).slice(); Object.keys(cnt).filter(k => cnt[k] >= 3).sort((a, b) => cnt[b] - cnt[a]).forEach(k => { if (top.length < 24 && !top.includes(k)) top.push(k); }); return top; }
   window.qAdd = n => { const on = live('shop').find(x => !x.done && String(x.name).toLowerCase() === n);
     if (on) { on.del = 1; put('shop', on); toast('Usunięto: ' + n); } else { const p = (typeof prodMap === 'function' ? prodMap() : {})[n] || {}; put('shop', { name: p.name || n.charAt(0).toUpperCase() + n.slice(1), qty: '', shop: p.shop || '', cat: p.cat || 'Inne', done: 0 }); toast('🛒 Dopisano: ' + n); }
     sync(false); frRender(); };
@@ -1009,6 +1015,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     if (!w.s) return bar('📶 Wi-Fi dla gości') + '<div class="vw"><p class="lab" style="font-size:22px">Wpisz nazwę sieci i hasło w telefonie: AS Rodzina → Ramka w domu → Wi-Fi dla gości.</p></div>';
     const esc2 = x => String(x || '').replace(/([\\;,:"])/g, '\\$1'), qr = qrcode(0, 'M'); qr.addData('WIFI:T:WPA;S:' + esc2(w.s) + ';P:' + esc2(w.p) + ';;'); qr.make();
     return bar('📶 Wi-Fi dla gości') + `<div class="vw" style="text-align:center"><div class="qrw">${qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true })}</div><div style="font-size:34px;margin-top:16px">📶 <b>${esc(w.s)}</b></div><div class="lab" style="font-size:24px">hasło: <b style="color:#f2f2f4">${esc(w.p || '—')}</b></div><p class="lab" style="font-size:18px">Zeskanuj aparatem telefonu, żeby się połączyć.</p></div>`; }
+  $('#ss').insertAdjacentHTML('beforeend', '<button id="ssLamp" title="Lampka nocna">🌙</button>');
   document.body.insertAdjacentHTML('beforeend', '<div id="frTop"><button onclick="lamp()" title="Lampka nocna">🌙</button><button onclick="frGo(\'wifi\')" title="Wi-Fi dla gości">📶</button></div>');
   document.head.insertAdjacentHTML('beforeend', `<style>
 #notes{position:fixed;top:0;left:0;right:0;bottom:0;z-index:35;pointer-events:none}.note{position:absolute;pointer-events:auto;touch-action:none;width:320px;min-height:200px;padding:38px 24px 20px;color:#2a2416;font-size:32px;font-weight:600;line-height:1.25;box-shadow:0 10px 24px #0007;border-radius:3px 3px 18px 3px;transition:transform .35s,opacity .35s;font-family:Caveat,'Segoe Print',cursive}
@@ -1018,6 +1025,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #fr .pplk{position:relative}#fr .heroB{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#f5b544,#f97316);color:#1b1c20;border-radius:18px;padding:10px 20px;font-size:24px;font-weight:700}#fr .pp{position:relative}#fr .crown{position:absolute;top:-14px;left:50%;margin-left:-18px;font-size:36px;z-index:2}
 #fr .qgrid{display:grid;grid-template-columns:repeat(8,1fr);grid-gap:10px}#fr .qgrid button{border:0;border-radius:18px;background:#2a2b31;color:#f2f2f4;font:inherit;padding:14px 6px;display:flex;flex-direction:column;align-items:center}#fr .qgrid span{font-size:44px}#fr .qgrid b{font-size:16px;font-weight:500;margin-top:4px}#fr .qgrid .on{background:#2f4a33;box-shadow:inset 0 0 0 2px #7dff8a}
 #lamp{position:fixed;top:0;left:0;right:0;bottom:0;z-index:97;background:radial-gradient(circle at 50% 45%,#ffcf8a,#ff9a4a 55%,#b4542a)}#lamp .lw{position:absolute;bottom:40px;left:0;right:0;text-align:center;transition:opacity 1s}#lamp .lt{font-size:44px;color:#5a2a10;margin-bottom:16px}#lamp .lb button{border:0;border-radius:20px;background:#ffffff66;color:#5a2a10;font:inherit;font-size:22px;padding:14px 20px;margin:0 6px}
+#ssLamp{position:absolute;right:24px;bottom:24px;z-index:5;border:0;width:76px;height:76px;border-radius:50%;background:#0006;color:#fff;font-size:36px;opacity:.55}
 #frTop{position:fixed;top:14px;right:16px;z-index:36;display:flex}#frTop button{border:0;width:52px;height:52px;border-radius:50%;background:#2a2b31cc;color:#f2f2f4;font-size:24px;margin-left:8px}html:not(.frHome) #frTop{display:none}
 #fr .qrw{display:inline-block;background:#fff;padding:18px;border-radius:24px;width:440px;height:440px}#fr .qrw svg{width:100%;height:100%}
 </style>`);
@@ -1050,7 +1058,7 @@ const tAdd = (t, m) => { const [h, mi] = String(t || '08:00').split(':').map(Num
 const BELL0 = () => ({ start: '08:00', rows: [45, 45, 45, 45, 45, 45, 45, 45, 45, 45].map((len, i) => ({ len, br: [10, 10, 15, 10, 20, 10, 10, 5, 5, 5][i] })) });
 function bellTimes(B) { B = B || BELL0(); let t = B.start || '08:00'; return B.rows.map(r => { const s = t, e = tAdd(s, +r.len || 45); t = tAdd(e, +r.br || 0); return [s, e]; }); }
 function lesMig(l) { // stare formaty → dzwonki + dni
-  if (l.bells) return { bells: l.bells, days: l.days || {} };
+  if (l.bells) { const dd = Object.assign({}, l.days); [1, 2, 3, 4, 5].forEach(d => { if (!dd[d] || !dd[d].rows) dd[d] = { first: 1, rows: [], out: '' }; }); return { bells: l.bells, days: dd }; }
   const B = BELL0(), days = {};
   const d1 = Object.values(l.days || {}).find(D => D && D.rows && D.rows.length && D.rows[0].len);
   if (d1) { B.start = d1.in || B.start; d1.rows.forEach((r, i) => { if (B.rows[i]) B.rows[i] = { len: +r.len || 45, br: +r.br || 0 }; }); }
@@ -1089,7 +1097,7 @@ function lessonsDlg(id, day) {
     ${LE.bells.rows.map((r, i) => `<tr style="border-top:1px solid var(--ln)"><td ${td}><b>${i + 1}.</b></td><td ${td} style="white-space:nowrap;padding:5px 4px">${T[i][0].replace(/^0/, '')}–${T[i][1].replace(/^0/, '')}</td><td ${td}>${nSel(r.len, [30, 35, 40, 45, 50, 55, 60, 90], `LE.bells.rows[${i}].len=+this.value;lessonsDlg('${id}')`)}</td><td ${td}>${i < 9 ? nSel(r.br, [0, 5, 10, 15, 20, 25, 30, 40, 45, 60], `LE.bells.rows[${i}].br=+this.value;lessonsDlg('${id}')`) : ''}</td></tr>`).join('')}</table>
     ${others.length ? `<div class="btns" style="margin-top:6px">${others.map(o => `<button class="b sm" onclick="LE.bells=JSON.parse(JSON.stringify(lessonsOf('${o.who}').bells));lessonsDlg('${id}');toast('Skopiowano dzwonki')">📋 jak u ${esc(kidName(o.who))}</button>`).join('')}</div>` : ''}</details>`;
   const keep = LE.open && $('#ov.on') ? $('#sheet').scrollTop : 0; LE.open = 1;
-  sheet(`<h2>📚 Plan lekcji – ${esc(kidName(id))}</h2>${bells}
+  sheet(`<h2>📚 Plan lekcji – ${esc(kidName(id))}</h2>${bells}${typeof commuteBox === 'function' ? commuteBox(id) : ''}
   <div class="chips">${[1, 2, 3, 4, 5].map(d => `<button class="chip${d === LE.d ? ' on' : ''}" onclick="lessonsDlg('${id}',${d})">${['Pon', 'Wt', 'Śr', 'Czw', 'Pt'][d - 1]}${LE.days[d].rows.length ? ' · ' + LE.days[d].rows.length : ''}</button>`).join('')}</div>
   <table style="width:100%;border-collapse:collapse;margin-top:8px">
   <tr style="background:var(--chip)"><td ${td} colspan="2"><b>🚪 Zaczyna od</b></td><td ${td}><select onchange="LE.days[LE.d].first=+this.value;lessonsDlg('${id}')" style="width:100%">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${n === F ? ' selected' : ''}>${n}. lekcja · ${T[n - 1][0].replace(/^0/, '')}–${T[n - 1][1].replace(/^0/, '')}</option>`).join('')}</select></td><td></td></tr>
@@ -1155,9 +1163,10 @@ function personHtml(id, big) {
   let lt = '';
   if (L) { lt = '<div class="lgrid">' + [1, 2, 3, 4, 5].map(d => { const r = lesDay(L, d), A = (typeof actsOn === 'function' ? live('acts') : []).filter(a => a.child === id && (a.days || []).includes(d - 1)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       const body = r ? r.rows.map(x => `<div><span class="mut">${x.s.replace(/^0/, '')}</span> ${esc(x.sub)}</div>`).join('') + (r.out ? `<div class="mut">🏠 ${r.out.replace(/^0/, '')}</div>` : '') : (L['d' + d] || '').split('\n').filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('');
-      return `<div class="${d === dw ? 'td' : ''}"><b>${RDOW[d - 1]}</b>${body || '<div class="mut">—</div>'}${A.map(a => `<div style="color:#ffd77a">🎯 ${esc(a.time || '')} ${esc(a.name)}</div>`).join('')}</div>`; }).join('') + '</div>';
+      const bp = r && typeof busPlan === 'function' ? busPlan(L, d, r) : {};
+      return `<div class="${d === dw ? 'td' : ''}"><b>${RDOW[d - 1]}</b>${bp.to ? `<div style="color:#60a5fa">🚌 ${esc(bp.to.b.line || '')} ${bp.to.t}</div>` : ''}${body || '<div class="mut">—</div>'}${bp.back ? `<div style="color:#60a5fa">🚌 ${esc(bp.back.b.line || '')} ${bp.back.t}</div>` : ''}${A.map(a => `<div style="color:#ffd77a">🎯 ${esc(a.time || '')} ${esc(a.name)}</div>`).join('')}</div>`; }).join('') + '</div>';
     const r = dw <= 5 && lesDay(L, dw), A = dw <= 5 ? live('acts').filter(a => a.child === id && (a.days || []).includes(dw - 1)).sort((a, b) => (a.time || '').localeCompare(b.time || '')) : [];
-    if (r && r.rows.length) lt = `<div style="margin-bottom:8px;font-size:${big ? 20 : 15}px">Dziś: <b>${r.rows[0].s.replace(/^0/, '')}–${r.out.replace(/^0/, '')}</b>${A.length ? ', potem <b>' + A.map(a => esc(a.name) + (a.time ? ' o ' + esc(a.time) : '')).join(', ') + '</b>' : ''}</div>` + lt; }
+    if (r && r.rows.length) lt = `<div style="margin-bottom:8px;font-size:${big ? 20 : 15}px">Dziś: <b>${r.rows[0].s.replace(/^0/, '')}–${r.out.replace(/^0/, '')}</b>${A.length ? ', potem <b>' + A.map(a => esc(a.name) + (a.time ? ' o ' + esc(a.time) : '')).join(', ') + '</b>' : ''}${typeof busPlan === 'function' ? busLine(busPlan(L, dw, r), big) : ''}</div>` + lt; }
   h += box('📚 Plan lekcji', lt || '<p class="mut">Dodaj plan lekcji ✎</p>', `<button class="b sm" onclick="LE=null;lessonsDlg('${id}')">✎</button>`);
   h += box('🌈 Lista marzeń', W.map(w => `<div class="wish${w.done ? ' ok' : ''}"><button onclick="wishTog('${w.id}')">${w.done ? '🌟' : '☆'}</button><span onclick="wishDlg('${id}','${w.id}')">${esc(w.name)}${w.note ? `<small>${esc(w.note)}</small>` : ''}</span></div>`).join('') || '<p class="mut">Jeszcze pusto – dopisz marzenie!</p>', `<button class="b sm" onclick="wishDlg('${id}')">＋</button>`);
   const R = live('rewards').sort((a, b) => a.cost - b.cost), p = points(id);

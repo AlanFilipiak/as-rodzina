@@ -158,9 +158,10 @@ function kitPreset() {
     `<div class="btns" style="margin-top:14px"><button class="b" onclick="$$('#sheet input[type=checkbox]:not(:disabled)').forEach(i=>i.checked=true)">Zaznacz wszystko</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="kitGo">Dodaj zaznaczone</button></div>`);
   $('#kitGo').onclick = () => { let n = 0; $$('#sheet input[type=checkbox]:checked:not(:disabled)').forEach(i => { put('stock', { name: i.value, cat: i.dataset.c, n: 1, unit: 'szt.', min: 0, qty: '' }); n++; }); closeSheet(); render(); toast('Dodano: ' + n); };
 }
-const kitBar = () => { ST.set('kitBar', !ST.get('kitBar', false)); render(); };
+let KITBAR = null;
+const kitBar = () => { KITBAR = !(KITBAR == null ? ST.get('kitBar', false) : KITBAR); ST.set('kitBar', KITBAR); render(); };
 pStock = function () {
-  const bar = ST.get('kitBar', false);
+  const bar = KITBAR == null ? ST.get('kitBar', false) : KITBAR;
   const st = live('stock'), low = st.filter(kitLow), exp = st.filter(s => stockStat(s)[1] < 30);
   let h = `<div class="card hero-s"><div class="row" onclick="kitBar()" style="cursor:pointer"><div class="grow"><div class="mut">${st.length} ${plural(st.length, 'pozycja', 'pozycje', 'pozycji')} · <span style="color:${low.length ? 'var(--bad)' : 'inherit'}">do uzupełnienia: ${low.length}</span> · ważność: ${exp.length ? `<span style="color:var(--warn)">${exp.length} do sprawdzenia</span>` : 'OK'}</div></div><span class="b sm" style="white-space:nowrap">${bar ? '▲ Zwiń' : '▼ Opcje'}</span></div>
   <div class="btns" style="${bar ? '' : 'display:none'}"><button class="b pri" onclick="openP({t:'inv'})">📸 Szybki spis</button><button class="b" onclick="scanMed()">📷 Skanuj lek</button><button class="b" onclick="stockEdit()">＋ Dodaj ręcznie</button><button class="b" onclick="openP({t:'kitref'})">📋 Czego brakuje</button><button class="b" onclick="kitExport()">📤 Eksport</button><button class="b" onclick="kitReset()">🧹 Nowa lista</button>${low.length ? `<button class="b" onclick="live('stock').filter(kitLow).forEach(s=>toShop(s.id))">🛒 Braki na zakupy (${low.length})</button>` : ''}</div></div>`;
