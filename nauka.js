@@ -192,7 +192,7 @@ if (window.FRAME) (() => {
       const r = await post(S.url, { key: S.key, action: 'upload', id: 'rys_' + w, mime: 'image/jpeg', name: 'Rysunek ' + kidName(w) + ' ' + today() + '.jpg', data });
       if (!r || !r.ok) return toast('Nie udało się: ' + ((r && r.err) || 'błąd'));
       const old = byId('draws', 'dr_' + w); if (old && old.fid) post(S.url, { key: S.key, action: 'trash', fid: old.fid });
-      put('draws', { id: 'dr_' + w, who: w, fid: r.fid, date: new Date().toISOString() }); fanfare(); confetti(40); toast('Wysłane! Rodzice zobaczą rysunek w AS Rodzina 🎉');
+      put('draws', { id: 'dr_' + w, who: w, whoN: kidName(w), fid: r.fid, date: new Date().toISOString() }); fanfare(); confetti(40); toast('Wysłane! Rodzice zobaczą rysunek w AS Rodzina 🎉');
     });
   };
 
@@ -213,11 +213,11 @@ if (window.FRAME) (() => {
 if (!window.FRAME && typeof TABS !== 'undefined' && TABS.dash) (() => {
   const IMG = {};
   async function drLoad(d) { if (IMG[d.fid] || !S.url) return; IMG[d.fid] = 'ł'; const r = await post(S.url, { key: S.key, action: 'file', fid: d.fid }); if (r && r.ok) { IMG[d.fid] = 'data:' + r.mime + ';base64,' + r.data; if (tab === 'dash') render(); } else delete IMG[d.fid]; }
-  window.drShow = fid => { if (IMG[fid] && IMG[fid] !== 'ł') sheet(`<img src="${IMG[fid]}" style="width:100%;border-radius:12px;background:#fff">`); };
+  window.drShow = fid => { const d = live('draws').find(x => x.fid === fid) || {}; if (IMG[fid] && IMG[fid] !== 'ł') sheet(`<h2>🎨 Rysunek: ${esc(d.whoN || kidName(d.who) || '')} <span class="mut" style="font-size:14px">${d.date ? new Date(d.date).toLocaleDateString('pl-PL') : ''}</span></h2><img src="${IMG[fid]}" style="width:100%;border-radius:12px;background:#fff">`); };
   const d0 = TABS.dash.r;
   TABS.dash.r = function () {
     const L = live('draws').filter(d => d.fid).sort((a, b) => (b.date || '').localeCompare(a.date || '')); if (!L.length) return d0();
     L.forEach(drLoad);
-    return d0() + `<div class="card"><h2>🎨 Rysunki dzieci</h2><div style="display:flex;flex-wrap:wrap">${L.map(d => `<div style="margin:4px;text-align:center;width:46%" onclick="drShow('${d.fid}')">${IMG[d.fid] && IMG[d.fid] !== 'ł' ? `<img src="${IMG[d.fid]}" style="width:100%;border-radius:10px;background:#fff">` : '<div class="mut" style="padding:30px 0">⏳</div>'}<div style="font-size:13px"><b>${esc(kidName(d.who))}</b> · ${new Date(d.date).toLocaleDateString('pl-PL')}</div></div>`).join('')}</div></div>`;
+    return d0() + `<div class="card"><h2>🎨 Rysunki dzieci</h2><div style="display:flex;flex-wrap:wrap">${L.map(d => `<div style="margin:4px;text-align:center;width:46%" onclick="drShow('${d.fid}')">${IMG[d.fid] && IMG[d.fid] !== 'ł' ? `<img src="${IMG[d.fid]}" style="width:100%;border-radius:10px;background:#fff">` : '<div class="mut" style="padding:30px 0">⏳</div>'}<div style="font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px">${byId('children', d.who) ? avatar(byId('children', d.who), 24) : ''}<b>${esc(d.whoN || kidName(d.who) || '?')}</b><span class="mut">· ${new Date(d.date).toLocaleDateString('pl-PL')}</span></div></div>`).join('')}</div></div>`;
   };
 })();

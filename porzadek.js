@@ -45,3 +45,62 @@ if (!window.FRAME) {
     undoT = setTimeout(() => { b.style.display = 'none'; undoQ = []; }, 7000);
   };
 }
+
+// 3) Pulpit: foldery, kartka, „Powiedz”, zwinięta karta chorych
+if (!window.FRAME && typeof TILES !== 'undefined') {
+  const FOLD = {
+    f_zdr: { ic: '🩺', c: '#e5484d', t: 'Zdrowie', it: ['health', 'stock', 'vacc'] },
+    f_edu: { ic: '🎒', c: '#7c3aed', t: 'Edu', it: ['school', 'terms', 'bus', 'contacts'] },
+    f_dom: { ic: '🏠', c: '#d97706', t: 'Dom', it: ['wardrobe', 'exp', 'menu', 'acts', 'chores'] }
+  };
+  TILES.push({ k: 'chores', ic: '⭐', c: '#eab308', t: 'Obowiązki i nagrody', on: "openP({t:'chores'})" },
+    { k: 'note', ic: '📝', c: '#f59e0b', t: 'Kartka na ramkę', on: 'noteDlg()' });
+  Object.keys(FOLD).forEach(k => TILES.push({ k, ic: FOLD[k].ic, c: FOLD[k].c, t: FOLD[k].t, on: `foldOpen('${k}')` }));
+  const INF = Object.values(FOLD).flatMap(f => f.it);
+  const ord0 = ['f_zdr', 'f_edu', 'f_dom', 'ramka', 'note'];
+  tilesAll = function () { const o = (S.tiles && S.tiles.order) || ord0; return TILES.slice().sort((a, b) => { const r = x => { const i = o.indexOf(x); return i >= 0 ? i : ord0.includes(x) ? ord0.indexOf(x) - 20 : 99; }; return r(a.k) - r(b.k); }); };
+  tilesOn = function () { const hd = (S.tiles && S.tiles.hide) || []; return tilesAll().filter(t => !INF.includes(t.k) && !['shop', 'pack'].includes(t.k) && !hd.includes(t.k)); };
+  const sub0 = window.dashSub;
+  window.dashSub = function () {
+    const o = sub0 ? sub0() : {};
+    Object.keys(FOLD).forEach(k => { const its = foldItems(k), al = its.find(t => o[t.k] && o[t.k][1]);
+      o[k] = al ? [al.t + ': ' + o[al.k][0], 1] : [its.slice(0, 3).map(t => t.t.split(' ')[0]).join(' · '), 0]; });
+    o.note = ['napisz lub podyktuj', 0]; o.chores = o.chores || ['punkty dzieci', 0];
+    TILES.forEach(t => { if (!o[t.k]) o[t.k] = ['', 0]; });
+    return o;
+  };
+  window.foldItems = k => { const o = (S.fold && S.fold[k]) || FOLD[k].it; return FOLD[k].it.slice().sort((a, b) => (o.indexOf(a) < 0 ? 99 : o.indexOf(a)) - (o.indexOf(b) < 0 ? 99 : o.indexOf(b))).map(x => TILES.find(t => t.k === x)).filter(Boolean); };
+  window.foldOpen = k => {
+    const sub = window.dashSub();
+    sheet(`<h2>${FOLD[k].ic} ${FOLD[k].t}</h2><div class="secs" id="fsecs">${foldItems(k).map(t => `<button class="sec-t" data-k="${t.k}" style="--c:${t.c}" onclick="if(!window.__fdrag){closeSheet();${t.on.replace(/"/g, '&quot;')}}"><span class="si">${t.ic}</span><b>${t.t}</b><span class="${sub[t.k] && sub[t.k][1] ? 'al' : ''}">${(sub[t.k] || [''])[0]}</span></button>`).join('')}</div><p class="mut" style="text-align:center;font-size:12px">Przytrzymaj kafelek i przeciągnij, żeby zmienić kolejność</p>`);
+    let st = null, tm = 0;
+    const box = $('#fsecs');
+    box.addEventListener('pointerdown', e => { const el = e.target.closest('.sec-t'); if (!el) return; st = { el, x: e.clientX, y: e.clientY, on: false }; tm = setTimeout(() => { if (!st) return; st.on = true; window.__fdrag = 1; el.classList.add('drag'); if (navigator.vibrate) navigator.vibrate(25); }, 380); });
+    box.addEventListener('pointermove', e => { if (!st) return; if (!st.on) { if (Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) > 10) { clearTimeout(tm); st = null; } return; }
+      e.preventDefault(); const t = document.elementFromPoint(e.clientX, e.clientY), o = t && t.closest('#fsecs .sec-t');
+      if (o && o !== st.el) { const ts = $$('#fsecs .sec-t'); box.insertBefore(st.el, ts.indexOf(o) > ts.indexOf(st.el) ? o.nextSibling : o); } });
+    const end = () => { clearTimeout(tm); if (st && st.on) { st.el.classList.remove('drag'); S.fold = S.fold || {}; S.fold[k] = $$('#fsecs .sec-t').map(x => x.dataset.k); saveAll(); setTimeout(() => window.__fdrag = 0, 300); } st = null; };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    box.style.touchAction = 'none';
+  };
+  window.noteDlg = (pre) => {
+    const C = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#fed7aa'];
+    sheet(`<h2>📝 Kartka na ramkę</h2><textarea id="ntT" rows="3" style="font-family:Caveat,cursive;font-size:24px" placeholder="np. Obiad o 14! 🍝">${esc(pre || '')}</textarea>
+      <div class="row" style="gap:8px;margin:8px 0">${C.map((c, i) => `<button type="button" class="nc${i ? '' : ' on'}" data-c="${c}" style="width:34px;height:34px;border-radius:50%;border:3px solid ${i ? 'transparent' : 'var(--tx)'};background:${c}" onclick="$$('.nc').forEach(x=>{x.classList.remove('on');x.style.borderColor='transparent'});this.classList.add('on');this.style.borderColor='var(--tx)'"></button>`).join('')}</div>
+      <div class="btns"><button class="b" onclick="listen('Co napisać na kartce?',t=>{$('#ntT').value=($('#ntT').value+' '+t).trim()})">🎤 Podyktuj</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" onclick="if($('#ntT').value.trim()){noteSend();closeSheet()}else toast('Wpisz treść')">Przyklej</button></div>`);
+    setTimeout(() => { const t = $('#ntT'); if (t && !pre) t.focus(); }, 120);
+  };
+  // 🎤 Powiedz – jedno polecenie głosowe do wszystkiego
+  const who = t => { const w = t.toLowerCase(); return live('children').find(k => { const n = (k.name || '').toLowerCase(); return n.length > 1 && w.split(/[\s,.]+/).some(x => x.startsWith(n.slice(0, Math.max(3, n.length - 2)))); }); };
+  window.sayCmd = () => listen('Powiedz, np. „Noemi 38,3”, „Jeremi Nebbud”, „kup mleko”, „kartka obiad o 14”', t => {
+    const w = t.toLowerCase().trim();
+    if (/^(kartk|karteczk|na ramk|notatk)/.test(w)) return noteDlg(t.replace(/^\S+(\s+na ramkę)?[:,]?\s*/i, ''));
+    if (/^(kup|kupić|dopisz|zakup)/.test(w)) { const rest = t.replace(/^\S+\s*(do zakupów)?\s*/i, ''); const L = parseShopSpeech(rest); L.forEach(x => { if (!live('shop').some(s => !s.done && s.name.toLowerCase() === x.name.toLowerCase())) put('shop', { name: x.name, qty: x.qty, shop: x.shop || '', cat: 'Inne', done: 0 }); }); render(); return toast('Dopisano: ' + L.map(x => x.name).join(', ')); }
+    const k = who(w), m = w.replace(/przecinek|i\s(?=\d)/g, ',').match(/\b(3[4-9]|4[0-2])\s*[,.]?\s*(\d)?\b/);
+    if (k && m) { tempDlg(k.id); setTimeout(() => { $('#t_v').value = m[1] + (m[2] ? ',' + m[2] : ''); }, 60); return; }
+    const med = live('stock').filter(s => s.name && (s.cat || '') !== 'Opatrunki').find(s => { const f = s.name.toLowerCase().split(/[\s(]/)[0]; return f.length > 3 && w.includes(f.slice(0, f.length - 1)); });
+    if (med || /lek|podaj|dawk/.test(w)) return doseDlg({ child: k ? k.id : undefined, med: med ? med.name : '' });
+    sheet(`<h2>🎤 „${esc(t)}”</h2><p class="mut">Gdzie to zapisać?</p><div class="btns" style="flex-wrap:wrap"><button class="b" onclick="closeSheet();noteDlg(${esc(JSON.stringify(t))})">📝 Kartka na ramkę</button><button class="b" onclick="closeSheet();parseShopSpeech(${esc(JSON.stringify(t))}).forEach(x=>put('shop',{name:x.name,qty:x.qty,shop:x.shop||'',cat:'Inne',done:0}));render();toast('Dopisano do zakupów')">🛒 Do zakupów</button>${k ? `<button class="b" onclick="closeSheet();tempDlg('${k.id}')">🌡 Temperatura – ${esc(k.name)}</button>` : ''}</div>`);
+  });
+  document.head.insertAdjacentHTML('beforeend', `<style>.sickmini{display:flex;gap:12px;margin-top:6px;overflow-x:auto}.sickmini .sm{position:relative;flex:none;cursor:pointer}.sickmini .sm i{position:absolute;right:-6px;bottom:-4px;background:#e5484d;color:#fff;font-style:normal;font-weight:800;font-size:11px;border-radius:9px;padding:1px 5px}.sec-t.drag{opacity:.85;transform:scale(1.05)}</style>`);
+}

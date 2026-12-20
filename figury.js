@@ -30,11 +30,29 @@ function figRegion(fk, nx, ny) {
   return 'stopa_' + side;
 }
 const FIG_X = { oko_l: 'Oko lewe', oko_p: 'Oko prawe', ucho_l: 'Ucho lewe', ucho_p: 'Ucho prawe', nos: 'Nos', usta: 'Usta / zęby' };
+function figFace(fk, B, L) {
+  const kid = /^(boy|girl)/.test(fk), hw = (L.hx[1] - L.hx[0]) * B.w, cx = B.x + (L.hx[0] + L.hx[1]) / 2 * B.w, Y = v => B.y + v * L.chin * B.h;
+  const ey = Y(kid ? .6 : .57), ed = hw * (kid ? .155 : .15), ew = hw * (kid ? .12 : .125), eh = ew * (kid ? .52 : .45), ir = eh * (kid ? .62 : .66);
+  const brow = fk.startsWith('man') ? '#4a3426' : '#6b4a35', lw = hw * .012;
+  const eye = z => { const x = cx + z * ed;
+    return `<path d="M${x - ew / 2},${ey}Q${x},${ey - eh} ${x + ew / 2},${ey}Q${x},${ey + eh * .75} ${x - ew / 2},${ey}Z" fill="#fbf7f4" stroke="none"/>
+      <circle cx="${x}" cy="${ey + eh * .05}" r="${ir}" fill="${kid ? '#6a8fb0' : '#6b4f3a'}"/><circle cx="${x}" cy="${ey + eh * .05}" r="${ir * .48}" fill="#1d1612"/><circle cx="${x + ir * .35}" cy="${ey - ir * .3}" r="${ir * .26}" fill="#fff"/>
+      <path d="M${x - ew / 2},${ey}Q${x},${ey - eh * 1.05} ${x + ew / 2},${ey + eh * .05}" fill="none" stroke="#3b2a22" stroke-width="${lw * 1.6}" stroke-linecap="round"/>
+      <path d="M${x - ew * .4},${ey + eh * .55}Q${x},${ey + eh * .85} ${x + ew * .4},${ey + eh * .5}" fill="none" stroke="#c59a86" stroke-width="${lw * .7}"/>
+      <path d="M${x - z * ew * .6},${ey - eh * 1.55}Q${x - z * ew * .05},${ey - eh * 2.25} ${x + z * ew * .62},${ey - eh * 1.45}" fill="none" stroke="${brow}" stroke-width="${lw * (kid ? 1.8 : 2.4)}" stroke-linecap="round" opacity=".85"/>`; };
+  const ny = Y(kid ? .74 : .72), nw = hw * (kid ? .055 : .065);
+  const nose = `<path d="M${cx + nw * .25},${ey + eh * .6}Q${cx + nw * .55},${ny - nw * .9} ${cx + nw * .7},${ny - nw * .2}" fill="none" stroke="#c9937c" stroke-width="${lw}" stroke-linecap="round"/>
+    <path d="M${cx - nw},${ny}Q${cx - nw * 1.1},${ny + nw * .55} ${cx - nw * .35},${ny + nw * .45}Q${cx},${ny + nw * .75} ${cx + nw * .35},${ny + nw * .45}Q${cx + nw * 1.1},${ny + nw * .55} ${cx + nw},${ny}" fill="none" stroke="#b9826c" stroke-width="${lw * 1.1}" stroke-linecap="round"/>`;
+  const my = Y(kid ? .85 : .84), mw = hw * (kid ? .13 : fk.startsWith('man') ? .15 : .145), lc = fk.startsWith('woman') ? '#c9706b' : kid ? '#df8c86' : '#c98a7c';
+  const mouth = `<path d="M${cx - mw},${my}Q${cx - mw * .45},${my - mw * .32} ${cx - mw * .12},${my - mw * .2}Q${cx},${my - mw * .1} ${cx + mw * .12},${my - mw * .2}Q${cx + mw * .45},${my - mw * .32} ${cx + mw},${my}Q${cx},${my + mw * .05} ${cx - mw},${my}Z" fill="${lc}" opacity=".9"/>
+    <path d="M${cx - mw},${my}Q${cx},${my + mw * .55} ${cx + mw},${my}Q${cx},${my + mw * .1} ${cx - mw},${my}Z" fill="${lc}" opacity=".75"/>
+    <path d="M${cx - mw * 1.02},${my}Q${cx},${my + mw * .12} ${cx + mw * 1.02},${my}" fill="none" stroke="#8f4f48" stroke-width="${lw}" stroke-linecap="round"/>`;
+  const cheek = kid ? [1, -1].map(z => `<ellipse cx="${cx + z * ed * 1.15}" cy="${Y(.75)}" rx="${ew * .55}" ry="${ew * .32}" fill="#f2a0a0" opacity=".25"/>`).join('') : '';
+  return `<g class="fface">${cheek}${eye(1)}${eye(-1)}${nose}${mouth}</g>`;
+}
 bodyMarkup = function (k, view, marks) {
   const fk = figKey(k, view), B = figBox(fk), L = FIG[fk].lm, f = view !== 'b';
-  let face = '';
-  if (f) { const X = v => B.x + (L.hx[0] + v * (L.hx[1] - L.hx[0])) * B.w, Y = v => B.y + v * L.chin * B.h, hw = (L.hx[1] - L.hx[0]) * B.w;
-    face = `<g class="fface">${[.33, .67].map(v => `<path d="M${X(v) - hw * .07},${Y(.52)}q${hw * .07},${-hw * .045} ${hw * .14},0"/>`).join('')}<path d="M${X(.5)},${Y(.6)}l${-hw * .025},${hw * .1}l${hw * .04},0"/><path d="M${X(.43)},${Y(.8)}q${hw * .07},${hw * .045} ${hw * .14},0"/></g>`; }
+  const face = f ? figFace(fk, B, L) : '';
   return `<image class="fimg" data-fig="${fk}" href="fig/${fk}.webp" x="${B.x.toFixed(1)}" y="${B.y}" width="${B.w.toFixed(1)}" height="${B.h}"/>${face}${marks || ''}`;
 };
 bodyTap = function (ev, child) {
@@ -49,4 +67,4 @@ function figZoom(k) { const fk = figKey(k, bodyView), B = figBox(fk), L = FIG[fk
   if (bodyZoom === 'twarz') { const w = (L.hx[1] - L.hx[0]) * B.w * 2; return [100 - w / 2, Y(0) - 4, w, Y(L.sh + .03) - Y(0) + 4]; }
   if (bodyZoom === 'tulow') { const x0 = X(L.tL) - 38, x1 = X(L.tR) + 38; return [x0, Y(L.chin), x1 - x0, Y(L.cr + .05) - Y(L.chin)]; }
   return [0, 0, 200, 404]; }
-document.head.insertAdjacentHTML('beforeend', '<style>.body .fimg{cursor:pointer}.body .fface path{fill:none;stroke:#b07a62;stroke-width:1.1;stroke-linecap:round;opacity:.75;pointer-events:none}.body .mk{stroke:#fff;stroke-width:2}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style>.body .fimg{cursor:pointer}.body .fface{pointer-events:none}.body .mk{stroke:#fff;stroke-width:2}</style>');
