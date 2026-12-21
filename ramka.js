@@ -165,20 +165,16 @@ if (window.FRAME) {
   saveAll();
 
   // --- Chromium 83 (WebView ramki) nie zna „gap” we flexie: dokładamy marginesy ---
-  (function flexGapShim() {
-    const t = document.createElement('div'); t.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute';
-    t.innerHTML = '<div></div><div></div>'; document.body.appendChild(t); const ok = t.scrollHeight === 1; t.remove(); if (ok) return;
-    let css = '';
-    for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
-      for (const r of rs) { const st = r.style; if (!st || !r.selectorText) continue;
-        const disp = st.display, g = st.getPropertyValue('gap') || st.getPropertyValue('column-gap') || st.getPropertyValue('row-gap'); if (!g || !/flex/.test(disp || '')) continue;
-        const gg = g.split(' '), rg = gg[0], cg = gg[1] || gg[0];
-        const col = /column/.test(st.flexDirection || ''), wrap = /wrap/.test(st.flexWrap || st.flexFlow || '');
-        css += r.selectorText.split(',').map(s => s + '>*:not(:last-child)').join(',') + `{${col ? 'margin-bottom:' + rg : 'margin-right:' + cg}}`;
-        if (wrap && !col) css += r.selectorText.split(',').map(s => s + '>*').join(',') + `{margin-bottom:${rg}}`;
-      } }
-    document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
-  })();
+  { const t = document.createElement('div'); t.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute';
+    t.innerHTML = '<div></div><div></div>'; document.body.appendChild(t); window.FR_NOGAP = t.scrollHeight !== 1; t.remove(); }
+  window.gapFix = root => { if (!root) return; root.querySelectorAll('*').forEach(el => {
+    const cs = getComputedStyle(el); if (!/flex/.test(cs.display)) return;
+    const rg = parseFloat(cs.rowGap) || 0, cg = parseFloat(cs.columnGap) || 0; if (!rg && !cg) return;
+    const col = /column/.test(cs.flexDirection), wrap = cs.flexWrap === 'wrap', ch = [...el.children];
+    ch.forEach((c, i) => { const last = i === ch.length - 1;
+      if (col) { if (!last && !parseFloat(c.style.marginBottom)) c.style.marginBottom = rg + 'px'; }
+      else { if (!last && c.style.marginRight !== 'auto' && !parseFloat(c.style.marginRight)) c.style.marginRight = cg + 'px'; if (wrap && rg) c.style.marginBottom = rg + 'px'; } }); }); };
+  if (window.FR_NOGAP) { let gt = 0; new MutationObserver(() => { if (gt) return; gt = setTimeout(() => { gt = 0; gapFix(document.body); }, 30); }).observe(document.body, { childList: true, subtree: true }); }
 
   document.head.insertAdjacentHTML('beforeend', `<style>
 html.ramka{font-size:18px}html.ramka #main{max-width:none!important;padding:18px 32px 110px!important}html.ramka #people{max-width:none!important}html.ramka .tiles{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))!important}html.ramka #sheet{max-width:980px}html.ramka .secs{grid-template-columns:repeat(4,1fr)!important}html.ramka .hub{grid-template-columns:repeat(6,1fr)!important}
@@ -352,8 +348,8 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     h += sm("frRodzina()", '🏠', '#5aa9ff', 'AS RODZINA', 'Otwórz', 'zdrowie · leki · wyjazdy')
       + sm("frGo('qshop')", '🛒', '#f5b544', 'ZAKUPY', shop.length || '0', shop.slice(0, 2).map(x => esc(x.name)).join(', ') || 'lista pusta')
       + sm("frGo('plan')", '⭐', '#7dff8a', 'OBOWIĄZKI', ch.length ? chd + '/' + ch.length : '—', 'odhaczone dziś')
-      + sm("frGames()", '🎮', '#b38cff', 'GRY', 'Graj', 'memory · koło · warcaby')
-      + sm("frGo('dom')", '💡', '#f5d547', 'DOM', domSum(), 'światła · czujniki')
+      + sm("frGames()", '🎮', '#b38cff', 'GRY', 'Graj', 'memory · koło · warcaby').replace('class="k sm"', domSum() === '—' ? 'class="k sm" style="grid-column:span 2"' : 'class="k sm"')
+      + (domSum() === '—' ? '' : sm("frGo('dom')", '💡', '#f5d547', 'DOM', domSum(), 'światła · czujniki'))
       + `<div class="k sm duo q4"><button onclick="frSos()">${ic('🆘', '#ff6b4a')}<span class="lab" style="color:#ff6b4a">SOS</span></button><button onclick="frGo('time')">${ic('⏱️', '#7dff8a')}<span class="lab">CZAS</span></button><button onclick="frGo('help')">${ic('⛑️', '#ff6b4a')}<span class="lab">POMOC</span></button><button onclick="frGo('opts')">${ic('⚙️', '#9a9ba3')}<span class="lab">OPCJE</span></button></div>`;
     h = h.replace('<div class="k clkk">', '<div class="k clkk"><button class="fmode" onclick="event.stopPropagation();ssShow(true)">🖼️ Tryb ramki</button>');
     return h + '</div>';
@@ -422,12 +418,13 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
       <label>Po ilu minutach bez dotyku<input type="number" min="1" max="120" value="${S.rIdle}" onchange="S.rIdle=+this.value||5;saveAll()"></label>
       <label>Sekund na zdjęcie<input type="number" min="4" max="300" value="${S.rSlide}" onchange="S.rSlide=+this.value||12;saveAll()"></label>
       <label><input type="checkbox" ${o.on ? 'checked' : ''} onchange="S.rOff.on=this.checked;saveAll()"> Wyłącz ekran w nocy (czarny ekran, dotknij by obudzić)</label>
-      <label>Od<input type="time" value="${o.from}" onchange="S.rOff.from=this.value;saveAll()"></label><label>Do<input type="time" value="${o.to}" onchange="S.rOff.to=this.value;saveAll()"></label>
+      <div class="hmr">Od ${hmSel(o.from, 'rOff', 'from')} do ${hmSel(o.to, 'rOff', 'to')}</div>
       <label>Folder ze zdjęciami na Dysku Google (link)<input value="${esc(S.rDrive || '')}" placeholder="https://drive.google.com/drive/folders/..." onchange="S.rDrive=this.value.trim();saveAll();drvSync(true)"></label>
       <label><input type="checkbox" ${S.rLocal ? 'checked' : ''} onchange="S.rLocal=this.checked;saveAll();phReset()"> Pokazuj też zdjęcia z pamięci ramki (DCIM, Pictures, Download)</label>
       <button class="hb" onclick="drvSync(true)">⟳ Pobierz zdjęcia z Dysku teraz</button>
       <p class="sub">Zdjęcia z Dysku + folder „AS Ramka” w pamięci ramki. Znaleziono: <b id="frPhN">…</b></p>
       <button class="hb" onclick="frPhPerm()">Zezwól na zdjęcia</button><button class="hb" onclick="ssShow(true)">Pokaż wygaszacz teraz</button></div>`;
+    h += frPlusOpts();
     h += `<div class="opt"><h2>🆘 SOS</h2><label>Adresy e-mail do alarmu (po przecinku)<input value="${esc(S.rSos || '')}" onchange="S.rSos=this.value.trim();saveAll()"></label></div>`;
     h += `<div class="opt"><h2>🎨 Motyw</h2>${[['light', '☀️ Jasny'], ['dark', '🌙 Ciemny'], ['auto', '🌗 Automatyczny']].map(([k, l]) => `<button class="hb${th === k ? ' pri' : ''}" onclick="S.theme='${k}';saveAll();applyTheme();frRender()">${l}</button>`).join('')}</div>`;
     h += `<div class="opt"><h2>🔄 Aktualizacje i system</h2><p class="sub">Wersja: ${esc(appVer())}. Ramka szuka na Dysku plików <b>AS-Ramka-X.Y.apk</b> (przez skrypt arkusza).</p>
@@ -621,7 +618,9 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #fr .mpl{display:inline-flex;align-items:center;margin-right:14px;font-size:24px;font-weight:800;padding:4px 10px;border-radius:30px}#fr .mpl .av{margin-right:6px}#fr .mpl.on{background:#f59e0b;color:#fff}
 </style>`);
 
-  window.frGames = () => sheet(`<h2>🎮 Gry</h2><div class="btns"><button class="b pri" style="font-size:24px;padding:18px 26px" onclick="closeSheet();memStart()">🧠 Memory</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#db2777" onclick="closeSheet();whStart()">🎡 Koło losowania</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#0ea5e9" onclick="pick2('ttt')">⭕ Kółko i krzyżyk</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#65a30d" onclick="pick2('chk')">⚫ Warcaby</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#f59e0b" onclick="pick2('dot')">⬚ Kropki i kreski</button><button class="b pri" style="font-size:24px;padding:18px 26px;background:#0ea5e9" onclick="closeSheet();wordNew()">🎈 Balonowe hasło</button></div>`);
+  window.frGames = () => { const T = [['📚', 'Nauka', '#16a34a', 'nkMenu()'], ['🎨', 'Malowanie', '#ec4899', 'nkPaint()'], ['🧠', 'Memory', '#8b5cf6', 'memStart()'], ['🎡', 'Koło', '#db2777', 'whStart()'],
+    ['⭕', 'Kółko i krzyżyk', '#0ea5e9', "pick2('ttt')"], ['⚫', 'Warcaby', '#65a30d', "pick2('chk')"], ['⬚', 'Kropki i kreski', '#f59e0b', "pick2('dot')"], ['🎈', 'Balonowe hasło', '#ef4444', 'wordNew()']];
+    sheet(`<h2>🎮 Gry</h2><div class="gmg">${T.map(([e, t, c, on]) => `<button class="gmi" onclick="closeSheet();${on}"><span style="background:${c}">${e}</span><b>${t}</b></button>`).join('')}</div>`); };
   // ---- wybór 2 graczy ----
   window.pick2 = g => sheet(`<h2>Kto gra? (2 osoby)</h2><div class="pk2">${kids().map(k => `<button class="pkb" data-id="${k.id}" onclick="pk2tog(this)">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>
     <div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="g2go('${g}')">Start ▶</button></div>`);
@@ -1002,14 +1001,14 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   window.notesHide = () => { const d = $('#notes'); if (d) d.innerHTML = ''; };
   window.notesDraw = () => { if (ndr) return; let d = $('#notes'); if (!d) { document.body.insertAdjacentHTML('beforeend', '<div id="notes"></div>'); d = $('#notes'); }
     if (frView !== 'home' || ssOn) return notesHide();
-    d.innerHTML = live('notes').slice(-8).map(n => `<div class="note" style="left:${8 + (n.x || .5) * 70}%;top:${12 + (n.y || .5) * 60}%;background:${n.c || '#fde68a'};transform:rotate(${(n.r || 0).toFixed(1)}deg)" data-id="${n.id}" onpointerdown="noteDrag(event,this)"><i></i><button class="nx" onpointerdown="event.stopPropagation()" onclick="noteDone('${n.id}',this.parentNode)">✕</button>${esc(n.t)}${n.by ? `<small>– ${esc(n.by)}</small>` : ''}</div>`).join(''); };
+    d.innerHTML = live('notes').slice(-8).map((n, i) => `<div class="note${n.m ? '' : ' auto'}" style="${n.m ? `left:${8 + (n.x || .5) * 70}%;top:${12 + (n.y || .5) * 60}%` : `right:${18 + i * 14}px;bottom:calc(28vh + ${i * 46}px)`};background:${n.c || '#fde68a'};transform:rotate(${(n.r || 0).toFixed(1)}deg)" data-id="${n.id}" onpointerdown="noteDrag(event,this)"><i></i><button class="nx" onpointerdown="event.stopPropagation()" onclick="noteDone('${n.id}',this.parentNode)">✕</button>${esc(n.t)}${n.by ? `<small>– ${esc(n.by)}</small>` : ''}</div>`).join(''); };
   let ndr = null;
-  window.noteDrag = (ev, el) => { ev.preventDefault(); const r = el.getBoundingClientRect(); ndr = { el, id: el.dataset.id, dx: ev.clientX - r.left, dy: ev.clientY - r.top, mv: 0 }; el.style.zIndex = 5; el.style.transition = 'none';
+  window.noteDrag = (ev, el) => { ev.preventDefault(); const r = el.getBoundingClientRect(); el.style.left = el.offsetLeft + 'px'; el.style.top = el.offsetTop + 'px'; el.style.right = el.style.bottom = 'auto'; ndr = { el, id: el.dataset.id, dx: ev.clientX - r.left, dy: ev.clientY - r.top, mv: 0 }; el.style.zIndex = 5; el.style.transition = 'none';
     try { el.setPointerCapture(ev.pointerId); } catch (e) { }
     el.onpointermove = e => { if (!ndr) return; ndr.mv = 1; el.style.left = Math.max(0, Math.min(innerWidth - el.offsetWidth, e.clientX - ndr.dx)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - el.offsetHeight, e.clientY - ndr.dy)) + 'px'; };
     el.onpointerup = el.onpointercancel = () => { const d = ndr; ndr = null; el.onpointermove = null; el.style.transition = ''; if (!d || !d.mv) return;
       const n = byId('notes', d.id); if (!n) return; const lx = el.offsetLeft / innerWidth * 100, ty = el.offsetTop / innerHeight * 100;
-      n.x = Math.max(-0.1, Math.min(1.3, (lx - 8) / 70)); n.y = Math.max(-0.2, Math.min(1.4, (ty - 12) / 60)); put('notes', n); }; };
+      n.m = 1; n.x = Math.max(-0.1, Math.min(1.3, (lx - 8) / 70)); n.y = Math.max(-0.2, Math.min(1.4, (ty - 12) / 60)); put('notes', n); }; };
   window.noteDone = (id, el) => { el.classList.add('off'); setTimeout(() => { del('notes', id); notesDraw(); }, 400); };
   // ================= CHIPY: odliczania + śmieci =================
   window.clkChips = () => { const n = new Date(), tm = new Date(); tm.setDate(tm.getDate() + 1); let c = '';
@@ -1063,11 +1062,125 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 </style>`);
   setInterval(() => { if (frView === 'home' && !ssOn) notesDraw(); }, 30000);
 
+  // ================= czytelność, przyciski, gry =================
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#fr{--mut:#c4c5cd}#fr .lab{color:#c4c5cd;font-size:19px}#fr .sm .v{font-size:48px}#fr .ev2{font-size:19px}#fr .ev2 b{width:58px;color:#c4c5cd}#fr .dh2{font-size:17px}#fr .pp .lab{font-size:19px}#fr .pp b{font-size:24px}
+#fr .duo.q4 .lab{font-size:16px}#fr .gh>div{font-size:17px;color:#c4c5cd}#fr .ga .gl{font-size:15px}#fr .gae{font-size:17px}#fr .gt>div{font-size:16px;color:#b6b7bf}#fr .gev{font-size:18px}#fr .gev span{font-size:16px}#fr .mo>div{font-size:16px}#fr .mo .d{font-size:19px}#fr .e2{font-size:18px}#fr .e2 b{font-size:16px}#fr .wk h4{font-size:20px}#fr .chip2{font-size:18px}#fr .chore small,#fr .chore .due{font-size:15px}
+#fr .vbar .hb{min-height:58px;min-width:58px;font-size:22px}#fr .vbar>.hb:first-child{width:76px;height:66px;font-size:36px}#fr .calc{min-height:48px;font-size:19px}
+.hmr{display:flex;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:20px}.hmr span{display:inline-flex;align-items:center;margin:0 10px}#fr .hmr select{width:auto;font-size:24px;padding:10px 14px;min-width:92px}
+.gmg{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:16px;margin:14px 0 6px}.gmi{border:0;border-radius:24px;background:#2a2b31;color:#f2f2f4;font:inherit;padding:20px 8px 16px;display:flex;flex-direction:column;align-items:center}.gmi span{width:104px;height:104px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:58px;margin-bottom:12px;box-shadow:0 6px 16px #0006}.gmi b{font-size:20px;font-weight:600;line-height:1.2;min-height:48px;text-align:center}
+#fr .kb{max-width:1760px;grid-gap:10px}#fr .kb button{height:11vh;font-size:46px}
+html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-pad button{height:13vh;font-size:58px}
+#fr .opt label{font-size:21px}#fr .opt .sub{font-size:18px}#fr .opt label input[type=checkbox]{width:26px;height:26px;vertical-align:middle;margin-right:8px}
+#fr .dots .ln{background:#4a4b55}#fr .dots .ln.h{height:24px;border-radius:12px}#fr .dots .ln.v{width:24px;border-radius:12px}
+.note{width:270px;min-height:150px;font-size:30px}
+#eve,#morn,#stars{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Roboto,sans-serif;color:#f2f2f4;text-align:center;overflow:hidden}
+#eve{z-index:92;background:#05060a}#eve .c{font-size:24vh;font-weight:300;color:#5fbf6c;line-height:1}#eve h3{font-size:4vh;color:#8d8f99;font-weight:500;margin:3vh 0 1vh}#eve .l{font-size:4vh;color:#a9abb3;margin:.6vh 0}
+#morn{z-index:93;background:linear-gradient(160deg,#1d3b5c,#6a3f6f 60%,#c9773b)}#morn h1{font-size:8vh;margin:0}#morn .w{font-size:5vh;margin:1vh 0 3vh}#morn .g{display:flex;justify-content:center;align-items:stretch;width:96%}#morn .p{background:#0006;border-radius:28px;padding:2vh 1.4vw;margin:0 .6vw;flex:1;max-width:420px}#morn .p b{display:block;font-size:4.2vh;margin:1vh 0}#morn .p div{font-size:3vh;margin:.8vh 0;line-height:1.3}#morn .p .av{margin:0 auto}#morn small{font-size:2.6vh;opacity:.75;margin-top:3vh}
+#stars{z-index:94;background:#0d0f18f2}#stars h1{font-size:7vh;margin:0 0 3vh}#stars .r{display:flex;align-items:center;width:80%;margin:1vh 0}#stars .r b{font-size:4vh;width:20%;text-align:left;margin-left:2vw}#stars .r .s{flex:1;text-align:left;font-size:4.4vh;line-height:1.1}#stars .r .s i{font-style:normal;display:inline-block;animation:stin .5s backwards}#stars .r em{font-style:normal;font-size:5vh;font-weight:800;color:#f5b544;width:10%}
+@keyframes stin{from{opacity:0;transform:scale(3) rotate(-90deg)}}
+#doseBar{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:37;display:flex}#doseBar div{background:#7c2d12;color:#fff;border:2px solid #fdba74;border-radius:20px;padding:8px 18px;margin:0 6px;font-size:21px;font-weight:700;white-space:nowrap}#doseBar div.now{background:#dc2626}
+</style>`);
+  if (!S.rNight) S.rNight = { on: true, from: '21:00', to: '07:00' };
+  if (!S.rMorn) S.rMorn = { on: true, from: '07:45' };
+  const hmSel = (v, o, k) => { const [h, m] = String(v || '00:00').split(':').map(Number);
+    const opt = (n, sel, step) => Array.from({ length: n }, (_, i) => i * step).map(x => `<option value="${pad(x)}"${x === sel ? ' selected' : ''}>${pad(x)}</option>`).join('');
+    return `<span><select onchange="frHm('${o}','${k}',0,this.value)">${opt(24, h, 1)}</select>&nbsp;:&nbsp;<select onchange="frHm('${o}','${k}',1,this.value)">${opt(12, Math.floor(m / 5) * 5, 5)}</select></span>`; };
+  window.frHm = (o, k, i, val) => { const p = String(S[o][k] || '00:00').split(':'); p[i] = val; S[o][k] = p.join(':'); saveAll(); };
+  window.frSw = (o, on) => { if (o === 'rStars') S.rStars = on; else S[o].on = on; saveAll(); frTopUpd(); doseDraw(); };
+  const micExt = () => { try { return !!(N && N.micExt && N.micExt()); } catch (e) { return false; } };
+  function frPlusOpts() {
+    const ck = (o, on, t) => `<label><input type="checkbox" ${on ? 'checked' : ''} onchange="frSw('${o}',this.checked)"> ${t}</label>`;
+    return `<div class="opt"><h2>🌙 Tryb nocny</h2>${ck('rNight', S.rNight.on, 'Po minucie bez dotyku: ciemny ekran, duży zegar i plan na jutro')}<div class="hmr">Od ${hmSel(S.rNight.from, 'rNight', 'from')} do ${hmSel(S.rNight.to, 'rNight', 'to')}</div><p class="sub">Czarny ekran („Wyłącz ekran w nocy” wyżej) ma pierwszeństwo.</p><button class="hb" onclick="frEve(true)">Pokaż teraz</button></div>
+      <div class="opt"><h2>☀️ Dzień dobry</h2>${ck('rMorn', S.rMorn.on, 'Rano przez 15 minut: plan dzieci, pogoda, co spakować, leki')}<div class="hmr">Od godziny ${hmSel(S.rMorn.from, 'rMorn', 'from')}</div><button class="hb" onclick="frMorn(true)">Pokaż teraz</button></div>
+      <div class="opt"><h2>⭐ Tablica gwiazdek</h2>${ck('rStars', S.rStars, 'Po odhaczeniu obowiązku pokaż gwiazdki z ostatnich 7 dni')}<button class="hb" onclick="frStars()">Pokaż teraz</button></div>
+      <div class="opt"><h2>🎤 Kartka głosem</h2><p class="sub">Mikrofon na słuchawkach (jack lub USB-C): <b>${micExt() ? 'wykryty – przycisk 🎤 jest na ekranie głównym' : 'nie wykryty'}</b></p><button class="hb" onclick="frTopUpd();frRender()">Sprawdź ponownie</button></div>`;
+  }
+  // --- kartka głosem ---
+  window.frVoice = () => listen('Powiedz, co napisać na kartce', t => { const x = String(t).trim().replace(/^kartka[:,]?\s*/i, ''); if (!x) return;
+    put('notes', { t: x.charAt(0).toUpperCase() + x.slice(1), c: '#fde68a', by: 'Ramka', at: Date.now(), x: .5, y: .5, r: Math.random() * 6 - 3 }); toast('📝 Przyklejone'); notesDraw(); });
+  function frTopUpd() { const box = $('#frTop'); if (!box) return;
+    const btn = (id, on, html, title, fn) => { let b = $('#' + id); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = id; b.title = title; b.innerHTML = html; b.onclick = fn; box.insertBefore(b, box.firstChild); } };
+    btn('frMicB', micExt(), '🎤', 'Kartka głosem', () => frVoice()); btn('frStarB', !!S.rStars, '⭐', 'Tablica gwiazdek', () => frStars()); }
+  // --- następna dawka leku ---
+  function doseNext() {
+    const out = [];
+    kids().forEach(k => { const last = {}; live('doses').filter(x => x.child === k.id && Date.now() - toDate(x.dt).getTime() < 864e5).sort((a, b) => a.dt.localeCompare(b.dt)).forEach(d => { last[subOf(d)] = d; });
+      const sick = live('episodes').some(e => e.child === k.id && !e.end);
+      Object.entries(last).forEach(([sub, d]) => {   // „przypomnij” przy dawce, a w chorobie także odstęp wpisany przy leku
+        const gap = sick ? Math.max(0, ...medsAll().filter(x => String(x.s || x.n).toLowerCase() === sub).map(x => +x.gap || 0)) : 0;
+        const at = d.remAt ? toDate(d.remAt).getTime() : gap ? toDate(d.dt).getTime() + gap * 36e5 : 0;
+        if (at && Date.now() - at < 2 * 36e5) out.push({ k, d, at }); }); });
+    return out.sort((a, b) => a.at - b.at).slice(0, 3);
+  }
+  const doseRang = {};
+  function doseDraw() {
+    let box = $('#doseBar'); if (!box) { document.body.insertAdjacentHTML('beforeend', '<div id="doseBar"></div>'); box = $('#doseBar'); }
+    const L = doseNext(), now = Date.now();
+    box.innerHTML = frView === 'home' && !ssOn ? L.map(x => `<div class="${x.at <= now ? 'now' : ''}">💊 ${esc(x.k.name)}: ${esc(x.d.med)} – ${x.at <= now ? 'można podać' : 'następna ' + hm(new Date(x.at))}</div>`).join('') : '';
+    L.forEach(x => { const key = x.d.id + x.at; if (x.at <= now && now - x.at < 6e4 * 2 && !doseRang[key] && !isNight()) { doseRang[key] = 1; beep(); toast(`💊 ${x.k.name}: można podać ${x.d.med}`, 8000); if (ssOn) ssHide(); } });
+  }
+  // --- plan dziecka na dany dzień ---
+  function dayLines(k, d) {
+    const out = [], l = lessonsOf(k.id), wd = rDow(dstr(d)), r = l && wd <= 5 ? lesDay(l, wd) : null;
+    if (r && r.rows.length) { out.push(`🏫 ${r.in}–${r.out}`); const pk = r.rows.filter(x => PACK_RE.test(x.sub)); if (pk.length) out.push('🎒 spakuj: ' + [...new Set(pk.map(x => /basen|pływ/i.test(x.sub) ? 'strój na basen' : 'strój na WF'))].join(', ')); }
+    (typeof actsOn === 'function' ? actsOn(dstr(d)) : []).filter(a => a.child === k.id).forEach(a => out.push(`📌 ${a.time || ''} ${a.name}`));
+    return out;
+  }
+  // --- tryb nocny ---
+  let touched = Date.now(), eveT = null;
+  window.frEve = force => {
+    if ($('#eve')) return; const d = document.createElement('div'); d.id = 'eve'; if (force) d.dataset.f = '1'; document.body.appendChild(d); closeSheet(); eveFill(); if (N && N.bright) N.bright(.08); };
+  function eveFill() {
+    const e = $('#eve'); if (!e) return; const n = new Date(), d = new Date(n); if (n.getHours() >= 12) d.setDate(d.getDate() + 1);
+    const lines = kids().filter(k => !isAdult(k)).map(k => { const L = dayLines(k, d); return L.length ? `<div class="l"><b>${esc(k.name)}</b> · ${L.map(esc).join(' · ')}</div>` : ''; }).join('');
+    const ev2 = evDay(d).filter(x => x.cal !== '_act').slice(0, 4).map(x => `<div class="l">${x.all ? '•' : hm(new Date(x.s))} ${esc(x.t)}</div>`).join('');
+    e.innerHTML = `<div class="c">${hm(n)}</div><h3>${n.getHours() >= 12 ? 'Jutro' : 'Dziś'}, ${d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>${lines + ev2 || '<div class="l">Nic zaplanowanego</div>'}`;
+  }
+  // --- dzień dobry ---
+  window.frMorn = force => {
+    if ($('#morn')) return; const n = new Date(), c = wx && wx.current, w = c ? (WX[c.weather_code] || ['🌡️', '']) : null, dy = wx && wx.daily, doses = doseNext();
+    const P = kids().filter(k => !isAdult(k)).map(k => { const L = dayLines(k, n); doses.filter(x => x.k.id === k.id).forEach(x => L.push(`💊 ${x.d.med} ${x.at <= Date.now() ? '– można podać' : hm(new Date(x.at))}`));
+      return `<div class="p">${avatar(k, 110)}<b>${esc(k.name)}</b>${(L.length ? L : ['wolne 🙂']).map(x => `<div>${esc(x)}</div>`).join('')}</div>`; }).join('');
+    const d = document.createElement('div'); d.id = 'morn'; if (force) d.dataset.f = '1';
+    d.innerHTML = `<h1>☀️ Dzień dobry!</h1><div class="w">${n.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}${c ? ` · ${w[0]} ${Math.round(c.temperature_2m)}°${dy ? `, w dzień do ${Math.round(dy.temperature_2m_max[0])}°${dy.precipitation_probability_max[0] > 30 ? ' · weźcie coś od deszczu 💧' : ''}` : ''}` : ''}</div><div class="g">${P}</div><small>dotknij, żeby zamknąć</small>`;
+    document.body.appendChild(d); closeSheet(); if (N && N.bright) N.bright(-1); };
+  // --- tablica gwiazdek ---
+  window.frStars = () => {
+    let e = $('#stars'); if (e) e.remove(); e = document.createElement('div'); e.id = 'stars';
+    const L = kids().filter(k => !isAdult(k)).map(k => ({ k, p: weekPts(k.id) })).sort((a, b) => b.p - a.p);
+    e.innerHTML = `<h1>⭐ Gwiazdki – ostatnie 7 dni</h1>` + L.map((x, i) => `<div class="r">${avatar(x.k, 90)}<b>${i === 0 && x.p > 0 ? '👑 ' : ''}${esc(x.k.name)}</b><span class="s">${Array.from({ length: Math.min(30, Math.max(0, x.p)) }, (_, j) => `<i style="animation-delay:${(j * .05).toFixed(2)}s">⭐</i>`).join('')}</span><em>${x.p}</em></div>`).join('');
+    document.body.appendChild(e); clearTimeout(eveT); eveT = setTimeout(() => e.remove(), 8000); };
+  { const ch0 = cheer; cheer = function (who, pts) { ch0.apply(this, arguments); if (S.rStars && pts > 0) setTimeout(frStars, 2000); }; }
+  // dotknięcie zamyka nakładki i nie klika niczego pod spodem
+  let ovSwallow = 0;
+  ['touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click'].forEach(t => window.addEventListener(t, ev => {
+    touched = Date.now(); const o = $('#eve') || $('#morn') || $('#stars');
+    if (!o && Date.now() >= ovSwallow) return;
+    ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); last = Date.now();
+    if (o && (t === 'pointerdown' || t === 'touchstart' || t === 'mousedown')) { o.remove(); ovSwallow = Date.now() + 700; if (o.id === 'eve' && N && N.bright) N.bright(-1); if (ssOn) ssHide(); }
+  }, { capture: true, passive: false }));
+  const inSpan = (from, to) => { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), f = mins(from), t = mins(to); return f < t ? m >= f && m < t : m >= f || m < t; };
+  function plusTick() {
+    const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), busy = $('#ring') || $('#lamp');
+    const mf = mins(S.rMorn.from), inMorn = m >= mf && m < mf + 15;
+    const mo = $('#morn'); if (mo && !mo.dataset.f && !inMorn) mo.remove();
+    if (S.rMorn.on && inMorn && !busy && S.rMornDay !== today()) { S.rMornDay = today(); saveAll(); frMorn(); }
+    const eve = $('#eve'), want = S.rNight.on && inSpan(S.rNight.from, S.rNight.to) && !isNight() && !busy;
+    if (eve) { if (!eve.dataset.f && !want) { eve.remove(); if (N && N.bright) N.bright(isNight() ? .01 : -1); } else eveFill(); }
+    else if (want && !$('#morn') && Date.now() - touched > 6e4) frEve();
+    doseDraw();
+  }
+  setInterval(plusTick, 5000);
+  { const f0 = window.frRender; window.frRender = function () { f0.apply(this, arguments); doseDraw(); }; }
+  setTimeout(() => { frTopUpd(); doseDraw(); }, 800);
+  setInterval(frTopUpd, 6e4);
+
   frApply();
   frView = 'home'; frRender();
   setTimeout(() => { loadWx(); loadEv(); }, 1500);
   // po synchronizacji odśwież ekran ramki
-  { const r0 = render; render = function () { r0(); if (frView && !ssOn) frRender(); }; }
+  { const r0 = render; render = function () { if (frView) { if (!ssOn) frRender(); return; } r0(); }; }
 }
 
 // ---------- zdjęcie osoby (avatar), plan lekcji, lista marzeń, strona osoby ----------
