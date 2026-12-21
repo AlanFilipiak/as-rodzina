@@ -10,7 +10,7 @@ const TUTS = {
     ['#nav', 'Dolny pasek: Pulpit, Zdrowie, Zakupy, Wyjazdy (pakowanie) i Więcej (ustawienia).'],
     ['#sync, .sync, header .dot, header i', 'Kropka synchronizacji: zielona – dane wysłane do arkusza rodziny, szara – brak połączenia.']],
   kids: [['.sec', 'Zdrowie wybranej osoby – profil zmieniasz na górze ekranu.'],
-    ['.b.ink', 'Dodaj pomiar: temperatura, waga, wzrost, ciśnienie…'],
+    ['.addm', 'Dodaj pomiar: temperatura, waga, wzrost, ciśnienie…'],
     ['.hub', 'Leki i kursy (np. antybiotyk), przebieg choroby, apteczka, objawy, wizyty, szczepienia.'],
     ['.card.vit', 'Ostatnie pomiary. Dotknij, żeby zobaczyć wykres.'],
     ['.btns', 'Karta ICE (dane na wypadek nagłego wypadku), raport dla lekarza w PDF i przebieg leczenia.']],

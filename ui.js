@@ -190,7 +190,7 @@ function addMeasureDlg(id) {
 const vKids2 = vKids;
 vKids = function () {
   const cur = curP(); if (!cur) return `<div class="sec"><h2>Rodzina</h2><button class="b ink" onclick="editChild()">＋ Osoba</button></div>` + vKids2().replace(/<div class="btns"><button class="b pri" onclick="editChild\(\)">＋ Osoba<\/button>/, '<div class="btns">');
-  return `<div class="sec"><div><h2>Parametry życiowe</h2><div class="mut">Profil: <b style="color:var(--tx)">${esc(cur.name)}</b> ${esc(ageTxt(cur.birth))}</div></div><button class="b ink" onclick="addMeasureDlg('${cur.id}')">＋ Dodaj pomiar</button></div>` + vitCards(cur) + pChild(cur.id);
+  return `<div class="sec"><div><h2>Parametry życiowe</h2><div class="mut">Profil: <b style="color:var(--tx)">${esc(cur.name)}</b> ${esc(ageTxt(cur.birth))}</div></div></div><button class="addm" onclick="addMeasureDlg('${cur.id}')"><i>＋</i>Dodaj pomiar</button>` + vitCards(cur) + pChild(cur.id);
 };
 
 // ---------- Opieka: leki osoby ----------
@@ -268,7 +268,7 @@ function pushPeople() {
   if (!N || !N.personWidgets) return;
   const L = kids().map(k => {
     const lt = lastTemp(k.id), o = { id: k.id, name: k.name, color: k.color || '#2f9e78' };
-    if (lt) { o.temp = fmtN(lt.temp) + '°'; o.tcol = tCol(+lt.temp); o.tago = whenTxt(toDate(lt.dt).getTime()); } else { o.temp = '–'; o.tcol = '#6b7280'; }
+    if (lt) { o.temp = fmtN(lt.temp) + '°'; o.tcol = tCol(+lt.temp); o.tago = whenTxt(toDate(lt.dt).getTime()); o.tat = toDate(lt.dt).getTime(); } else { o.temp = '–'; o.tcol = '#6b7280'; }
     const d = live('doses').filter(x => x.child === k.id && Date.now() - toDate(x.dt).getTime() < 864e5).sort((a, b) => b.dt.localeCompare(a.dt))[0];
     if (d) {
       o.dose = '💊 ' + d.med + ' ' + fmtN(d.amt) + ' ' + d.unit + ' · ' + d.dt.slice(11, 16);

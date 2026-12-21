@@ -9,6 +9,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .sec-t b{font-size:15.5px}.sec-t span{font-size:12.5px;color:var(--mut)}.sec-t span.al{color:var(--bad);font-weight:700}
 .sick{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.14);border-radius:18px;padding:10px 12px;margin-top:10px}
 .sick .t{font-size:24px;font-weight:800;margin-left:auto}
+.addm{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:2px 0 12px;border:0;border-radius:18px;background:var(--pri);color:#fff;font:inherit;font-size:17px;font-weight:800;box-shadow:var(--shadow)}.addm i{font-style:normal;font-size:24px;margin-right:10px;line-height:1}
 .hub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .hub button{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:12px 4px;font:inherit;font-size:12.5px;font-weight:700;color:var(--tx);box-shadow:var(--shadow)}
 .hub button i{display:block;font-style:normal;font-size:22px;margin-bottom:3px}
@@ -159,7 +160,7 @@ const vKids4 = vKids;
 vKids = function () {
   const cur = curP(); if (!cur) return `<div class="card empty">Dodaj pierwszą osobę.<br><br><button class="b pri" onclick="editChild()">＋ Osoba</button></div>`;
   const hub = `<div class="hub"><button onclick="go('meds')"><i>💊</i>Leki i kursy</button><button onclick="openP({t:'flow',id:'${cur.id}'})"><i>📈</i>Przebieg</button><button onclick="openP({t:'stock'})"><i>🧰</i>Apteczka</button><button onclick="openP({t:'vacc'})"><i>💉</i>Szczepienia</button><button onclick="openP({t:'medbase'})"><i>📚</i>Baza leków</button><button onclick="openP({t:'sos',id:'${cur.id}'})"><i>🆘</i>Karta ICE</button><button onclick="openP({t:'icefam'})"><i>👨‍👩‍👧</i>ICE rodzina</button><button onclick="posterDlg()"><i>🖨</i>Plakaty</button></div>`;
-  return vKids4().replace('</div>' + vitCards(cur), '</div>' + hub + vitCards(cur));
+  return vKids4().replace('Dodaj pomiar</button>', 'Dodaj pomiar</button>' + hub);
 };
 
 // ---------- Szafa i rozmiary ----------

@@ -55,7 +55,9 @@ function tempDlg(child, id) {
     else toast('Zapisano ' + fmtN(t) + '°C');
   };
 }
-const lastTemp = id => live('symptoms').filter(s => s.child === id && s.temp !== '' && s.temp != null).sort((a, b) => b.dt.localeCompare(a.dt))[0];
+// „aktualna” temperatura: z dzisiaj (do 6:00 rano także z wieczora) – starsza zostaje tylko w przebiegu i raporcie
+const tempFresh = dt => String(dt).slice(0, 10) === today() || (new Date().getHours() < 6 && Date.now() - toDate(dt).getTime() < 12 * 36e5);
+const lastTemp = id => { const t = live('symptoms').filter(s => s.child === id && s.temp !== '' && s.temp != null).sort((a, b) => b.dt.localeCompare(a.dt))[0]; return t && tempFresh(t.dt) ? t : undefined; };
 const tCol = t => t >= 39 ? '#dc2626' : t >= 38 ? '#ea580c' : t >= 37.5 ? '#d97706' : '#16a34a';
 const subCol = s => /ibuprofen/.test(s) ? '#f97316' : /paracetamol/.test(s) ? '#2563eb' : '#7c3aed';
 
