@@ -4,13 +4,15 @@ if (!window.FRAME) {
   const MG = [
     ['rodz', '👨‍👩‍👧 Rodzina i codzienność', /Obowiązki|Urodziny|Sklepy|Moje produkty|^Ja$/],
     ['conn', '🔗 Połączenia i synchronizacja', /Arkusz rodziny|Synchronizacja|Kalendarz Google|Przewodnik|Połącz ramkę|Skrypt|GS|wersja skryptu/i],
-    ['look', '🎨 Wygląd i pomoc', /Wygląd|Samouczek|Co nowego/],
+    ['look', '🎨 Wygląd i pomoc', /Wygląd|Samouczek|Co nowego|Raport błędów|Ułatwienia/],
     ['upd', '🛠 Aktualizacje i kopia', /Aktualizacje|Kopia zapasowa/]];
   const vmG = vMore;
   vMore = function () {
-    const t = document.createElement('div'); t.innerHTML = vmG.apply(this, arguments);
-    $$('button', t).forEach(b => { if (/Utwórz arkusz na moim koncie/.test(b.textContent)) b.remove(); });
-    $$('.card p', t).forEach(q => { if (/Kreator założy/.test(q.textContent)) q.textContent = 'Nie masz jeszcze arkusza. Otwórz „Przewodnik” powyżej – przeprowadzi Cię krok po kroku – albo wklej konfigurację od drugiego rodzica.'; });
+    const EL = errLog(), ver = (typeof WEB_VER !== 'undefined' ? WEB_VER : '');
+    const extra = `<div class="card"><h2>🐞 Raport błędów</h2><p class="mut">${EL.length ? 'Zapisane błędy: ' + EL.length + ' (ostatni: ' + esc(EL[EL.length - 1].t) + '). Skopiuj i wklej Claude w czacie.' : 'Brak zapisanych błędów 👍'}</p>${EL.length ? `<div class="btns"><button class="b pri" onclick="errCopy()">📋 Kopiuj raport</button><button class="b" onclick="errClear();render();toast('Wyczyszczono')">Wyczyść</button></div>` : ''}</div>
+      <div class="card"><h2>🔠 Ułatwienia</h2><label class="row" style="color:var(--tx)"><input type="checkbox" ${S.bigText ? 'checked' : ''} onchange="S.bigText=this.checked?1:0;saveAll();bigApply()"> Duża czcionka (+12%)</label>
+      <label class="row" style="color:var(--tx);margin-top:8px"><input type="checkbox" ${S.rewards ? 'checked' : ''} onchange="S.rewards=this.checked?1:0;saveAll();render()"> Kieszonkowe i nagrody dla dzieci</label></div>`;
+    const t = document.createElement('div'); t.innerHTML = vmG.apply(this, arguments) + extra;
     const out = { rodz: [], conn: [], look: [], upd: [], other: [] };
     [...t.children].forEach(c => {
       const h = ((c.querySelector('h2') || {}).textContent || '').trim(), all = c.textContent;
@@ -27,9 +29,13 @@ if (!window.FRAME) {
   .hero.alert .sick{background:transparent;padding:6px 0;margin-top:4px;gap:10px;border-radius:0;border-top:1px solid var(--chip)}.hero.alert .sick:first-of-type{border-top:0}
   .hero.alert .sick img,.hero.alert .sick .av{width:32px!important;height:32px!important}.hero.alert .sick b{font-size:15px}.hero.alert .sick div div{font-size:12.5px!important;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero.alert .sick>div:not(.t):not(.av){min-width:0;flex:1}.hero.alert .sick .av{flex:none;font-size:14px!important}
   .hero.alert .sick .t{font-size:20px!important;font-weight:800;color:#e5484d;flex:none}
+  .b.sm{min-height:36px;min-width:36px}html.bigtxt #main,html.bigtxt #sheet{zoom:1.12}
   #main{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}
   #undoBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:99;background:#1f2937;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:92vw;font-size:14px}#undoBar button{background:#facc15;color:#111;border:0;border-radius:10px;padding:8px 12px;font-weight:700}</style>`);
 
+  window.errCopy = () => { const ver = typeof WEB_VER !== 'undefined' ? WEB_VER : '?', txt = 'AS Rodzina ' + ver + ' · ' + navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 90) + '\n' + errLog().map(e => e.t + ' ' + e.w + ' – ' + e.m).join('\n');
+    if (N && N.share) N.share('AS Rodzina – raport błędów', txt); else if (navigator.clipboard) { navigator.clipboard.writeText(txt); toast('Skopiowano – wklej w czacie'); } };
+  window.bigApply = () => document.documentElement.classList.toggle('bigtxt', !!S.bigText); bigApply();
   // 2) ↶ Cofnij po każdym usunięciu
   const NAMES = { children: 'osobę', stock: 'pozycję apteczki', doses: 'podanie leku', symptoms: 'wpis zdrowia', shop: 'zakup', acts: 'zajęcia', terms: 'termin', trips: 'wyjazd', notes: 'notatkę' };
   let undoQ = [], undoT = 0;

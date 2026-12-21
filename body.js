@@ -91,46 +91,5 @@ function bodyRegions(G, view) {
   return Rg;
 }
 
-let bodyN = 0;
-function bodyMarkup(k, view, marks) {
-  const u = 'b' + (++bodyN);
-  const kind = bodyKind(k), G = bodyGeom(kind), B = G.B, h = G.h, CX = 100, f = view === 'f';
-  const hw = G.x(B.hw), top = G.top, long = G.hair === 2;
-  const clip = { b: `url(#${u}B)`, t: `url(#${u}T)`, a0: `url(#${u}A0)`, a1: `url(#${u}A1)`, l0: `url(#${u}L0)`, l1: `url(#${u}L1)` };
-  const rg = bodyRegions(G, view).map(([k2, l, x0, y0, x1, y1, part]) => {
-    const r = `<rect data-r="${k2}" data-l="${esc(l)}" x="${(CX + x0).toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}"><title>${esc(l)}</title></rect>`;
-    return part === 'b' ? r : `<g clip-path="${clip[part]}">${r}</g>`;
-  }).join('');
-  const hairC = 'class="hair"';
-  let hairBack = '', hairTop = '';
-  if (G.hair && long) hairBack = `<path ${hairC} d="M${CX - hw * 1.12},${top + .45 * h}Q${CX - hw * 1.2},${top - .06 * h} ${CX},${top - .05 * h}Q${CX + hw * 1.2},${top - .06 * h} ${CX + hw * 1.12},${top + .45 * h}L${CX + hw * 1.22},${G.sy + .45 * h}Q${CX},${G.sy + .6 * h} ${CX - hw * 1.22},${G.sy + .45 * h}Z"/>`;
-  if (G.hair) {
-    const d = f ? (long ? .42 : .3) : (long ? .95 : .7);
-    hairTop = `<path ${hairC} d="M${CX - hw * 1.03},${top + d * h}Q${CX - hw * 1.08},${top - .07 * h} ${CX},${top - .06 * h}Q${CX + hw * 1.08},${top - .07 * h} ${CX + hw * 1.03},${top + d * h}` + (f ? `Q${CX + hw * .55},${top + .16 * h} ${CX},${top + .2 * h}Q${CX - hw * .55},${top + .16 * h} ${CX - hw * 1.03},${top + d * h}Z"/>` : `Q${CX},${top + (d + .08) * h} ${CX - hw * 1.03},${top + d * h}Z"/>`);
-    if (!f && long) hairTop += `<path ${hairC} d="M${CX - hw * 1.05},${top + .6 * h}L${CX - hw * 1.18},${G.sy + .45 * h}Q${CX},${G.sy + .62 * h} ${CX + hw * 1.18},${G.sy + .45 * h}L${CX + hw * 1.05},${top + .6 * h}Z"/>`;
-  } else if (f) hairTop = `<path ${hairC} d="M${CX - hw * .5},${top + .08 * h}Q${CX},${top - .04 * h} ${CX + hw * .5},${top + .08 * h}Q${CX},${top + .05 * h} ${CX - hw * .5},${top + .08 * h}Z"/>`;
-  let face = '';
-  const ey = top + B.eyeY * h, ex = .38 * hw, er = .075 * h, earX = hw + G.x(B.ear) * .45, earY = top + .56 * h;
-  const ears = [1, -1].map(s => { const k2 = (f ? s > 0 : s < 0) ? 'ucho_l' : 'ucho_p'; return `<ellipse data-r="${k2}" data-l="${k2 === 'ucho_l' ? 'Ucho lewe' : 'Ucho prawe'}" class="ear" cx="${CX + s * earX}" cy="${earY}" rx="${G.x(B.ear) * .85}" ry="${.15 * h}"><title>${k2 === 'ucho_l' ? 'Ucho lewe' : 'Ucho prawe'}</title></ellipse>`; }).join('');
-  if (f) face = ears + [1, -1].map(s => `<ellipse data-r="${s > 0 ? 'oko_l' : 'oko_p'}" data-l="${s > 0 ? 'Oko lewe' : 'Oko prawe'}" class="eye" cx="${CX + s * ex}" cy="${ey}" rx="${er * 1.25}" ry="${er * .8}"><title>${s > 0 ? 'Oko lewe' : 'Oko prawe'}</title></ellipse>`).join('')
-    + `<path data-r="nos" data-l="Nos" class="feat" d="M${CX},${ey + .05 * h}Q${CX - .07 * h},${ey + .2 * h} ${CX - .05 * h},${ey + .23 * h}L${CX + .05 * h},${ey + .23 * h}Q${CX + .07 * h},${ey + .2 * h} ${CX},${ey + .05 * h}Z"><title>Nos</title></path>`
-    + `<path data-r="usta" data-l="Usta / zęby" class="feat" d="M${CX - .12 * h},${ey + .33 * h}Q${CX},${ey + .43 * h} ${CX + .12 * h},${ey + .33 * h}Q${CX},${ey + .37 * h} ${CX - .12 * h},${ey + .33 * h}Z"><title>Usta / zęby</title></path>`;
-  else face = ears;
-  // detale „ludzkie” (nie przechwytują stuknięć)
-  const D = [], dc = 'class="dt"';
-  if (f) {
-    [1, -1].forEach(z => { D.push(`<circle ${dc} cx="${CX + z * ex}" cy="${ey}" r="${er * .5}" style="fill:#3b2f2a;opacity:.85"/><circle ${dc} cx="${CX + z * ex + er * .18}" cy="${ey - er * .2}" r="${er * .17}" style="fill:#fff;opacity:.9"/>`);
-      D.push(`<path ${dc} d="M${CX + z * (ex - er * 1.3)},${ey - er * 1.6}Q${CX + z * ex},${ey - er * 2.4} ${CX + z * (ex + er * 1.4)},${ey - er * 1.5}" style="fill:none;stroke:#6b4f3f;stroke-width:${(er * .45).toFixed(2)};stroke-linecap:round;opacity:.7"/>`);
-      D.push(`<ellipse ${dc} cx="${CX + z * ex * 1.25}" cy="${ey + .22 * h}" rx="${.09 * h}" ry="${.05 * h}" style="fill:#f08080;opacity:.28"/>`); });
-    D.push(`<path ${dc} d="M${CX - G.x(B.nW) * 1.6},${G.sy + .07 * h}Q${CX - G.x(B.nW) * .6},${G.sy + .14 * h} ${CX - 3},${G.sy + .1 * h}M${CX + 3},${G.sy + .1 * h}Q${CX + G.x(B.nW) * .6},${G.sy + .14 * h} ${CX + G.x(B.nW) * 1.6},${G.sy + .07 * h}" style="fill:none;stroke:var(--mut);stroke-width:1;opacity:.45"/>`);
-    D.push(`<ellipse ${dc} cx="${CX}" cy="${G.waY - .05 * h}" rx="1.6" ry="2.3" style="fill:var(--mut);opacity:.5"/>`);
-  } else {
-    D.push(`<path ${dc} d="M${CX},${G.sy + .2 * h}L${CX},${G.waY + .1 * h}" style="fill:none;stroke:var(--mut);stroke-width:1;opacity:.35"/>`);
-    [1, -1].forEach(z => D.push(`<path ${dc} d="M${CX + z * G.x(B.sw) * .25},${G.sy + .45 * h}Q${CX + z * G.x(B.sw) * .55},${G.sy + .7 * h} ${CX + z * G.x(B.sw) * .3},${G.sy + 1 * h}" style="fill:none;stroke:var(--mut);stroke-width:1;opacity:.35"/>`));
-  }
-  [1, -1].forEach(z => D.push(`<path ${dc} d="M${CX + z * G.x(B.nW) * .9},${G.chin + .02 * h}L${CX + z * G.x(B.nW) * .9},${G.sy - .02 * h}" style="fill:none;stroke:var(--mut);stroke-width:.8;opacity:.3"/>`));
-  face += D.join('');
-  return `<defs><clipPath id="${u}B"><path d="${G.outline}"/></clipPath><clipPath id="${u}T"><path d="${G.torso}"/></clipPath>
-  <clipPath id="${u}A0"><path d="${G.armP[0]}"/></clipPath><clipPath id="${u}A1"><path d="${G.armP[1]}"/></clipPath><clipPath id="${u}L0"><path d="${G.legP[0]}"/></clipPath><clipPath id="${u}L1"><path d="${G.legP[1]}"/></clipPath></defs>
-  ${hairBack}<path class="skin" d="${G.outline}"/><path class="shade" d="${G.outline}"/><g clip-path="${clip.b}">${rg}</g><path class="outl" d="${G.outline}"/>${hairTop}${face}${marks || ''}`;
-}
+// rysunek postaci: figury.js (ilustracje); tu zostają tylko proporcje i nazwy stref
+function bodyMarkup() { return ''; }

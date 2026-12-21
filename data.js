@@ -1,3 +1,9 @@
+// „czarna skrzynka” – każdy błąd zapisuje się na telefonie (Więcej → Pomoc → Raport błędów)
+(function () { const K = 'rd_err', add = (m, w) => { try { const L = JSON.parse(localStorage.getItem(K) || '[]'); L.push({ t: new Date().toISOString().slice(0, 19).replace('T', ' '), m: String(m).slice(0, 300), w: String(w || '').slice(0, 120) }); localStorage.setItem(K, JSON.stringify(L.slice(-40))); } catch (e) { } };
+  window.addEventListener('error', e => add(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', e => add('Promise: ' + ((e.reason && e.reason.message) || e.reason), ''));
+  window.errLog = () => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
+  window.errClear = () => localStorage.removeItem(K); })();
 // błędy pokazuj na ekranie (łatwiej zgłosić z iPhone'a – zrób zrzut)
 (function () { const show = m => { try { let b = document.getElementById('errbar'); if (!b) { b = document.createElement('div'); b.id = 'errbar'; b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#b91c1c;color:#fff;font:12px/1.35 sans-serif;padding:8px 10px;border-radius:10px;white-space:pre-wrap'; b.onclick = () => b.remove(); (document.body || document.documentElement).appendChild(b); } b.textContent = ('⚠️ ' + m + '\n' + (b.textContent || '').replace(/^⚠️ /, '')).slice(0, 600); } catch (e) { } };
   window.addEventListener('error', e => show((e.message || 'Błąd') + ' – ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')));

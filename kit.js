@@ -164,13 +164,6 @@ function kitAdj(id, d) {
   if (d < 0 && kitLow(s)) toast('Kończy się: ' + s.name + ' – 🛒 doda do zakupów');
   render();
 }
-function kitPreset() {
-  const have = new Set(live('stock').map(s => s.name.toLowerCase()));
-  sheet(`<h2>🧰 Gotowa lista apteczki</h2><p class="mut">Zaznacz, co macie w domu. Dodam to do apteczki – potem możesz wpisać ilości i daty ważności.</p>` +
-    Object.keys(KIT).map(c => `<div class="grp">${KIT_CATS.find(x => x[0] === c)[1]} ${c}</div>` + KIT[c].map(n => `<label class="row" style="margin:8px 0;color:var(--tx);font-size:15px"><input type="checkbox" data-c="${esc(c)}" value="${esc(n)}"${have.has(n.toLowerCase()) ? ' disabled checked' : ''}> ${esc(n)}${have.has(n.toLowerCase()) ? ' <span class="tag">już jest</span>' : ''}</label>`).join('')).join('') +
-    `<div class="btns" style="margin-top:14px"><button class="b" onclick="$$('#sheet input[type=checkbox]:not(:disabled)').forEach(i=>i.checked=true)">Zaznacz wszystko</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="kitGo">Dodaj zaznaczone</button></div>`);
-  $('#kitGo').onclick = () => { let n = 0; $$('#sheet input[type=checkbox]:checked:not(:disabled)').forEach(i => { put('stock', { name: i.value, cat: i.dataset.c, n: 1, unit: 'szt.', min: 0, qty: '' }); n++; }); closeSheet(); render(); toast('Dodano: ' + n); };
-}
 let KITBAR = null;
 const kitBar = () => { KITBAR = !(KITBAR == null ? ST.get('kitBar', false) : KITBAR); ST.set('kitBar', KITBAR); render(); };
 pStock = function () {

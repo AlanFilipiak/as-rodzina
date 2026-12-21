@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.65';
+const WEB_VER = '1.9.66';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -650,7 +650,7 @@ function printTrip(tid) {
 function vMore() {
   const pend = Object.keys(P).length;
   let h = `<div class="card"><h2>Ja</h2><label>Twoje imię (widać, kto dodał produkt)<input id="sMe" value="${esc(S.me)}" placeholder="np. Alan"></label></div>`;
-  if (!S.url) h += `<div class="card" style="border:2px solid var(--pri)"><h2>✨ Arkusz rodziny</h2><p class="mut">Nie masz jeszcze arkusza. Kreator założy go na Twoim koncie Google razem z synchronizacją i wróci tu z kluczem.</p><div class="btns"><button class="b pri" onclick="startWizard()">Utwórz arkusz na moim koncie Google</button><button class="b" onclick="pasteCfg()">📋 Wklej konfigurację</button></div></div>`;
+  if (!S.url) h += `<div class="card" style="border:2px solid var(--pri)"><h2>✨ Arkusz rodziny</h2><p class="mut">Nie masz jeszcze arkusza. Otwórz Przewodnik – przeprowadzi Cię krok po kroku – albo wklej konfigurację od drugiego rodzica.</p><div class="btns"><button class="b pri" onclick="wzOpen(1)">🧭 Przewodnik</button><button class="b" onclick="pasteCfg()">📋 Wklej konfigurację</button></div></div>`;
   h += `<div class="card"><h2>Synchronizacja z drugim rodzicem</h2><p class="mut">Wspólny arkusz Google ze skryptem „Rodzina”. W obu telefonach ten sam adres i klucz.</p>
   <label>Adres aplikacji internetowej (…/exec)<input id="sUrl" value="${esc(S.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
   <label>Klucz rodziny<input id="sKey" value="${esc(S.key)}"></label>
