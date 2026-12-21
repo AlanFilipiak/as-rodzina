@@ -267,7 +267,7 @@ let pwT = 0;
 function pushPeople() {
   if (!N || !N.personWidgets) return;
   const L = kids().map(k => {
-    const lt = lastTemp(k.id), o = { id: k.id, name: k.name, color: k.color || '#2f9e78' };
+    const lt = lastTemp(k.id), o = { id: k.id, name: k.name, color: k.color || '#2f9e78', child: !isAdult(k) };
     if (lt) { o.temp = fmtN(lt.temp) + '°'; o.tcol = tCol(+lt.temp); o.tago = whenTxt(toDate(lt.dt).getTime()); o.tat = toDate(lt.dt).getTime(); } else { o.temp = '–'; o.tcol = '#6b7280'; }
     const d = live('doses').filter(x => x.child === k.id && Date.now() - toDate(x.dt).getTime() < 864e5).sort((a, b) => b.dt.localeCompare(a.dt))[0];
     if (d) {
