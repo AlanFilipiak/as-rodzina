@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 32, d: '2026-12-22', v: '1.9.74', it: [['🔓 Blokada zdjęta w telefonie znika z ramki sama, także gdy okienko z PIN-em jest już otwarte', 'r']] },
   { n: 31, d: '2026-12-22', v: '1.9.73', it: [['🎓 Jest „Rok szkolny” (Więcej): wpisany kalendarz 2026/2027 z feriami dla warmińsko-mazurskiego i można dodać własne wolne dni', ''], ['🎒 „Spakuj na dzień”, np. biała koszulka na jutro, pokazuje się na pulpicie i na ramce', ''], ['🏖 W dni wolne ramka nie pokazuje lekcji ani pakowania na WF, a przypomnienia w kalendarzu są wtedy wyłączane', '']] },
   { n: 30, d: '2026-12-22', v: '1.9.72', it: [['🎮 W grach na ramce są nowe: wyścig po kropkach, sudoku, wykreślanka, Mastermind i „Dokończ wzór” dla 4, 6 i 8 lat', 'r'], ['🔤 Własne hasła do wykreślanki dodasz w telefonie: Więcej → Wykreślanka na ramce', '']] },
   { n: 29, d: '2026-12-22', v: '1.9.71', it: [['🔍 W opcjach ramki jest „Sprawdź zasoby”: pokazuje mikrofon, jack, USB, nośniki i pamięć oraz ma test mikrofonu', 'r']] },

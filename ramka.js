@@ -530,14 +530,16 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     $('#fr').style.setProperty('--clk', S.rClock || 1); document.documentElement.style.setProperty('--clk', S.rClock || 1);
   }
   function frPush() {
-    if (!S.url || S.rFrSig === rSig()) return;
+    if (!S.url) return;
+    frApply(); if (S.rFrSig === rSig()) return;
     const rec = byId('frame', 'frame') || { id: 'frame' }; RK.forEach(k => rec[k] = S[k]); rec.seen = Date.now(); rec.ver = appVer();
     put('frame', rec); S.rFrU = rec.u; S.rFrSig = rSig(); saveAll();
   }
   { const sa = saveAll; saveAll = function () { sa(); clearTimeout(window.__frP); window.__frP = setTimeout(frPush, 2000); }; }
   { const r1 = render; render = function () { r1(); frApply(); }; }
+  setInterval(frApply, 2000);
   setInterval(() => { if (!syncing) sync(false); }, 20000);   // ramka sprawdza arkusz co 20 s
-  setInterval(() => { const rec = byId('frame', 'frame'); if (rec && S.url && Date.now() - (rec.seen || 0) > 15 * 6e4) { rec.seen = Date.now(); put('frame', rec); S.rFrU = rec.u; saveAll(); } }, 6e4);   // „ramka online”
+  setInterval(() => { frApply(); const rec = byId('frame', 'frame'); if (rec && S.url && Date.now() - (rec.seen || 0) > 15 * 6e4) { rec.seen = Date.now(); put('frame', rec); S.rFrU = rec.u; saveAll(); } }, 6e4);   // „ramka online”
   // nocne wymuszenie z telefonu trwa do dotknięcia
   { const n0 = isNight; isNight = function () { return forceNight || n0(); }; }
   document.addEventListener('touchstart', () => { forceNight = false; }, true); document.addEventListener('mousedown', () => { forceNight = false; }, true);
@@ -777,7 +779,17 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   // ---- blokada (PIN rodzica) ----
   let unlockT = 0;
   const lockOn = k => { const L = S.rLock || {}; return L.on && L.pin && (L.items || { opts: 1, rodzina: 1 })[k] && Date.now() > unlockT; };
-  const guard = (k, fn) => lockOn(k) ? pinAsk('Blokada – PIN rodzica', [S.rLock.pin], () => { unlockT = Date.now() + 3 * 6e4; fn(); }) : fn();
+  let waitT = 0;
+  const guard = (k, fn) => {
+    if (!lockOn(k)) return fn();
+    pinAsk('Blokada – PIN rodzica', [S.rLock.pin], () => { unlockT = Date.now() + 3 * 6e4; fn(); });
+    // okienko PIN otwarte: pytamy arkusz co 3 s i samo znika, gdy blokadę zdjęto w telefonie
+    const d = $('#sheet .pinK'); clearInterval(waitT); if (S.url) sync(false);
+    waitT = setInterval(() => {
+      if (!d || !d.isConnected) return clearInterval(waitT);
+      frApply(); if (!lockOn(k)) { clearInterval(waitT); closeSheet(); fn(); } else if (S.url && !syncing) sync(false);
+    }, 3000);
+  };
   { const g0 = window.frGo; window.frGo = v => {
       if (v && v.startsWith('p:')) { const k = byId('children', v.slice(2)); return pinAsk(k ? k.name : 'Osoba', [k && k.fpin, k && k.fpin && S.rLock && S.rLock.pin], () => g0(v)); }
       const key = { opts: 'opts', cal: 'cal', plan: 'plan', dom: 'dom' }[v]; key ? guard(key, () => g0(v)) : g0(v); }; }
