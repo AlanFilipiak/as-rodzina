@@ -618,7 +618,8 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #fr .mpl{display:inline-flex;align-items:center;margin-right:14px;font-size:24px;font-weight:800;padding:4px 10px;border-radius:30px}#fr .mpl .av{margin-right:6px}#fr .mpl.on{background:#f59e0b;color:#fff}
 </style>`);
 
-  window.frGames = () => { const T = [['📚', 'Nauka', '#16a34a', 'nkMenu()'], ['🎨', 'Malowanie', '#ec4899', 'nkPaint()'], ['🧠', 'Memory', '#8b5cf6', 'memStart()'], ['🎡', 'Koło', '#db2777', 'whStart()'],
+  window.frGames = () => { const T = [['🎲', 'Kropki', '#ef4444', 'gxDots()'], ['🔢', 'Sudoku', '#2563eb', 'gxSud()'], ['🔤', 'Wykreślanka', '#0d9488', 'gxWs()'], ['🕵️', 'Mastermind', '#7c3aed', 'gxMm()'], ['🧩', 'Wzory', '#d97706', 'gxPat()'],
+      ['📚', 'Nauka', '#16a34a', 'nkMenu()'], ['🎨', 'Malowanie', '#ec4899', 'nkPaint()'], ['🧠', 'Memory', '#8b5cf6', 'memStart()'], ['🎡', 'Koło', '#db2777', 'whStart()'],
     ['⭕', 'Kółko i krzyżyk', '#0ea5e9', "pick2('ttt')"], ['⚫', 'Warcaby', '#65a30d', "pick2('chk')"], ['⬚', 'Kropki i kreski', '#f59e0b', "pick2('dot')"], ['🎈', 'Balonowe hasło', '#ef4444', 'wordNew()']];
     sheet(`<h2>🎮 Gry</h2><div class="gmg">${T.map(([e, t, c, on]) => `<button class="gmi" onclick="closeSheet();${on}"><span style="background:${c}">${e}</span><b>${t}</b></button>`).join('')}</div>`); };
   // ---- wybór 2 graczy ----

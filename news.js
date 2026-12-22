@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 30, d: '2026-12-22', v: '1.9.72', it: [['🎮 W grach na ramce są nowe: wyścig po kropkach, sudoku, wykreślanka, Mastermind i „Dokończ wzór” dla 4, 6 i 8 lat', 'r'], ['🔤 Własne hasła do wykreślanki dodasz w telefonie: Więcej → Wykreślanka na ramce', '']] },
   { n: 29, d: '2026-12-22', v: '1.9.71', it: [['🔍 W opcjach ramki jest „Sprawdź zasoby”: pokazuje mikrofon, jack, USB, nośniki i pamięć oraz ma test mikrofonu', 'r']] },
   { n: 28, d: '2026-12-22', v: '1.9.70', it: [['🎤 W apteczce jest „Dodaj głosem”: robisz zdjęcie i dyktujesz nazwę, zawartość, datę ważności, miejsce i czy lek jest pełny', ''], ['📝 Apteczka pokazuje, ile pozycji nie ma pełnego opisu, a opis „na co” można uzupełnić z Gemini', ''], ['💾 Na zakupach po wpisaniu nazwy pojawia się „Zapisz i kolejne”, a nowy produkt trafia do wybranej kategorii', ''], ['📦 Gdy skreślisz cały sklep, znika z tablicy i trafia do archiwum; widget ma guzik 📦 z kupionymi', ''], ['▼ Guzik „Opcje” w apteczce nie wystaje już poza ramkę', '']] },
   { n: 27, d: '2026-12-22', v: '1.9.69', it: [['🧩 Zamiast osobnych widgetów osób jest jeden widget „Dzieci – AS Rodzina” z listą dzieci i przyciskami 🌡 💊 przy każdym. Stare widgety znikną, nowy trzeba dodać na pulpit', 't']] },

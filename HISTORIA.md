@@ -7,3 +7,4 @@
 - 1.9.69 (2026-12-22): jeden widget dzieci (FamilyWidget) zamiast PersonWidget/PersonConfig.
 - 1.9.70 (2026-12-22): dodawanie leku głosem, braki opisów + Gemini, Zapisz i kolejne (naprawa dodawania na iPhonie), archiwum kupionych w widgecie, guzik Opcje.
 - 1.9.71 (2026-12-22): ramka – Sprawdź zasoby i test mikrofonu.
+- 1.9.72 (2026-12-22): gry na ramce (kropki, sudoku, wykreślanka z hasłami z telefonu, mastermind, wzory).
