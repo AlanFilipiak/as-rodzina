@@ -10,3 +10,4 @@
 - 1.9.72 (2026-12-22): gry na ramce (kropki, sudoku, wykreślanka z hasłami z telefonu, mastermind, wzory).
 - 1.9.73 (2026-12-22): rok szkolny, dni wolne, spakuj na dzień.
 - 1.9.74 (2026-12-22): ramka – zdjęcie blokady z telefonu działa od razu.
+- 1.9.75 (2026-12-22): nowy wygląd widgetów Zdrowie i Dzieci wg wzoru.
