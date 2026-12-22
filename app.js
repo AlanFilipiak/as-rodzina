@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.69';
+const WEB_VER = '1.9.70';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -110,7 +110,8 @@ function setDot() {
 // ---------- widżet ----------
 function pushWidget() {
   if (!N) return;
-  const it = live('shop').filter(x => !x.done).sort(shopSort).map(x => ({ id: x.id, n: x.name, q: x.qty || '', s: x.shop || '' }));
+  const all = live('shop'), row = x => ({ id: x.id, n: x.name, q: x.qty || '', s: x.shop || '' });
+  const it = all.filter(x => !x.done).sort(shopSort).map(row).concat(all.filter(x => x.done).sort((a, b) => (b.u || 0) - (a.u || 0)).slice(0, 60).map(x => Object.assign(row(x), { d: true, a: 1 })));
   try { N.widget(JSON.stringify(it)); } catch (e) { }
 }
 function applyWidgetOps() {
@@ -439,9 +440,9 @@ function vShop() {
   const cnt = s => todo.filter(x => (x.shop || '') === s).length;
   const chips = [['*', 'Wszystkie (' + todo.length + ')']].concat(shops.filter(s => cnt(s)).map(s => [s, s + ' (' + cnt(s) + ')'])).concat(cnt('') ? [['', 'Bez sklepu (' + cnt('') + ')']] : []);
   if (shopF !== '*' && !chips.some(c => c[0] === shopF)) shopF = '*';
-  let h = `<div class="card"><div class="addbar"><input id="aName" list="dlProd" placeholder="Dodaj produkt…" autocomplete="off"><input id="aQty" placeholder="ilość"></div>
-  <div class="addbar" style="margin-top:6px"><select id="aShop" style="flex:1;width:auto"><option value="">— sklep —</option>${opt(shops, shopF === '*' ? '' : shopF)}</select><button class="b pri" id="aAdd">＋</button><button class="b" onclick="shopMic()" title="Podyktuj zakupy">🎤</button><button class="b" onclick="catalogDlg()" title="Katalog">📋</button></div>
-  <datalist id="dlProd">${Object.values(pm).map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div>`;
+  let h = `<div class="card"><div class="addbar"><input id="aName" placeholder="Dodaj produkt…" autocomplete="off" enterkeyhint="done"><input id="aQty" placeholder="ilość"></div>
+  <div id="aSug" class="chips" style="margin:6px 0 0;display:none"></div><button class="b pri" id="aNext" style="display:none;width:100%;margin-top:6px">💾 Zapisz i kolejne</button>
+  <div class="addbar" style="margin-top:6px"><select id="aShop" style="flex:1;width:auto"><option value="">— sklep —</option>${opt(shops, shopF === '*' ? '' : shopF)}</select><button class="b pri" id="aAdd">＋</button><button class="b" onclick="shopMic()" title="Podyktuj zakupy">🎤</button><button class="b" onclick="catalogDlg()" title="Katalog">📋</button></div></div>`;
   h += quickPick(todo, pm);
   h += `<div class="chips">${chips.map(c => `<button class="chip${c[0] === shopF ? ' on' : ''}" onclick="shopF=${esc(JSON.stringify(c[0]))};render()">${esc(c[1])}</button>`).join('')}</div>`;
   const vis = todo.filter(x => shopF === '*' || (x.shop || '') === shopF).sort(shopSort);
@@ -453,22 +454,40 @@ function vShop() {
     Object.keys(groups).sort((a, b) => (a ? shops.indexOf(a) : 999) - (b ? shops.indexOf(b) : 999)).forEach(g => { h += `<div class="grp">${esc(g || 'Bez sklepu')}</div>` + groups[g].map(row).join(''); });
   } else h += vis.map(row).join('');
   h += '</div>';
-  if (done.length) h += `<div class="card"><details><summary>Kupione (${done.length})</summary><div class="list">${done.sort((a, b) => (b.u || 0) - (a.u || 0)).map(row).join('')}</div><div class="btns"><button class="b danger" onclick="clearBought()">Wyczyść kupione</button></div></details></div>`;
+  if (done.length) h += `<div class="card"><details><summary>📦 Archiwum – kupione (${done.length})</summary><div class="list">${done.sort((a, b) => (b.u || 0) - (a.u || 0)).map(row).join('')}</div><div class="btns"><button class="b danger" onclick="clearBought()">Wyczyść kupione</button></div></details></div>`;
   return h;
 }
 function bindShop() {
   const n = $('#aName'); if (!n) return;
+  const q = $('#aQty'), nx = $('#aNext'), sug = $('#aSug');
+  const show = () => {
+    const v = n.value.trim().toLowerCase();
+    nx.style.display = v ? '' : 'none';
+    const L = v ? Object.values(prodMap()).filter(p => p.name.toLowerCase().includes(v) && p.name.toLowerCase() !== v).slice(0, 6) : [];
+    sug.style.display = L.length ? '' : 'none';
+    sug.innerHTML = L.map(p => `<button class="chip">${esc(p.name)}</button>`).join('');
+    [...sug.children].forEach((b, i) => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { n.value = L[i].name; if (L[i].shop && !$('#aShop').value) $('#aShop').value = L[i].shop; add(); }; });
+  };
   const add = () => {
     let name = n.value.trim(); if (!name) return;
     const ps = window.parseShopSpeech ? (parseShopSpeech(name)[0] || {}) : {};   // „woda 2 l Lidl” → nazwa, ilość, sklep
-    if (ps.name && (ps.qty || ps.shop)) { name = ps.name; if (ps.qty && !$('#aQty').value.trim()) $('#aQty').value = ps.qty; }
+    let qty = q.value.trim();
+    if (ps.name && (ps.qty || ps.shop)) { name = ps.name; qty = qty || ps.qty || ''; }
     const pm = prodMap()[name.toLowerCase()], shop = $('#aShop').value || ps.shop || (pm && pm.shop) || '';
-    if (live('shop').some(x => !x.done && x.name.toLowerCase() === name.toLowerCase() && (x.shop || '') === shop)) { toast('Już jest na liście'); return; }
-    put('shop', { name: pm ? pm.name : name, qty: $('#aQty').value.trim(), shop, cat: pm ? pm.cat : 'Inne', done: 0 });
-    const keepShop = $('#aShop').value; render(); $('#aShop').value = keepShop; $('#aName').focus();
+    const clear = () => { n.value = ''; q.value = ''; };
+    if (live('shop').some(x => !x.done && x.name.toLowerCase() === name.toLowerCase() && (x.shop || '') === shop)) { toast('Już jest na liście'); clear(); show(); n.focus(); return; }
+    // nowy produkt przy wybranej kategorii trafia do niej i zostaje w podpowiedziach
+    const cat = pm ? pm.cat : (CAT_ORDER.includes(qpCat) ? qpCat : 'Inne');
+    if (!pm && cat !== 'Inne') put('catalog', { name, cat, shop: '' });
+    put('shop', { name: pm ? pm.name : name, qty, shop, cat, done: 0 });
+    const keepShop = $('#aShop').value; clear(); render();
+    if ($('#aShop')) $('#aShop').value = keepShop;
+    if ($('#aName')) $('#aName').focus();
+    toast('✓ ' + name);
   };
-  $('#aAdd').onclick = add;
-  n.onkeydown = $('#aQty').onkeydown = e => { if (e.key === 'Enter') add(); };
+  [$('#aAdd'), nx].forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = add; });   // klawiatura zostaje otwarta
+  n.oninput = show;
+  n.onkeydown = q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
   n.onchange = () => { const pm = prodMap()[n.value.trim().toLowerCase()]; if (pm && pm.shop && !$('#aShop').value) $('#aShop').value = pm.shop; };
 }
 // ---------- szybki wybór: kategorie → produkty jednym stuknięciem, dania → składniki ----------
@@ -722,8 +741,9 @@ function render() {
     if (TABS[tab]) { h = TABS[tab].r(); title = TABS[tab].title; }
     else { h = tab === 'kids' ? vKids() : tab === 'shop' ? vShop() : tab === 'pack' ? vPack() : vMore(); title = { kids: 'Rodzina', shop: 'Zakupy', pack: 'Wyjazdy', more: 'Więcej' }[tab]; }
   }
+  const was = ['aName', 'aQty', 'aShop'].map(i => { const e = document.getElementById(i); return e ? [i, e.value, e === document.activeElement] : null; }).filter(Boolean);
   $('#title').textContent = title; $('#main').innerHTML = h;
-  if (!p && tab === 'shop') bindShop();
+  if (!p && tab === 'shop') { bindShop(); was.forEach(([i, v, f]) => { const e = document.getElementById(i); if (!e) return; if (v) e.value = v; if (f) { e.focus(); if (e.oninput) e.oninput(); } }); }
   if (!p && tab === 'more') ['sMe', 'sUrl', 'sKey', 'sCal', 'sRem', 'sKw', 'sWeb', 'sInst'].forEach(i => { const e = $('#' + i); if (e) e.onchange = saveSet; });
   setDot();
 }
