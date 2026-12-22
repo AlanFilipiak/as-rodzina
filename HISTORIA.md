@@ -6,3 +6,4 @@
 - 1.9.68 (2026-12-22): gorączka tylko z dzisiaj (care.js tempFresh), Dodaj pomiar (błąd: hub wpadał do .sec, gdy brak parametrów), widget osoby – usunięty <View> (RemoteViews), nowy układ widgetów. Ramka 1.6.18.
 - 1.9.69 (2026-12-22): jeden widget dzieci (FamilyWidget) zamiast PersonWidget/PersonConfig.
 - 1.9.70 (2026-12-22): dodawanie leku głosem, braki opisów + Gemini, Zapisz i kolejne (naprawa dodawania na iPhonie), archiwum kupionych w widgecie, guzik Opcje.
+- 1.9.71 (2026-12-22): ramka – Sprawdź zasoby i test mikrofonu.

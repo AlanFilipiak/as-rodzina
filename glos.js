@@ -141,3 +141,30 @@ function glImport(text) {
   setTimeout(() => els.forEach(e => { e.style.opacity = '0'; e.style.transform = 'translateX(60px)'; }), 120);
   setTimeout(() => { t0.apply(self, args); toast('📦 ' + (o.shop || 'Bez sklepu') + ' → archiwum'); }, 650);
 }; }
+
+// ---------- ramka: sprawdź zasoby urządzenia ----------
+const HW_AU = { 1: 'słuchawka', 2: 'wbudowany głośnik', 3: 'jack – słuchawki z mikrofonem', 4: 'jack – same słuchawki', 7: 'Bluetooth (rozmowy)', 8: 'Bluetooth (muzyka)', 9: 'HDMI', 11: 'USB audio', 13: 'stacja dokująca', 15: 'wbudowany mikrofon', 22: 'słuchawki USB' };
+function hwRows(i) {
+  const t = v => v ? '✅ tak' : '❌ nie', au = L => [...new Set(L || [])].map(x => HW_AU[x]).filter(Boolean).join(', ') || 'brak';
+  return [['Urządzenie', i.sys], ['Ekran', i.screen], ['RAM', i.ram + ' GB'], ['Pamięć', 'wolne ' + i.free + ' z ' + i.total + ' GB'],
+    ['Nośniki', (i.vol || []).join(' · ')], ['Mikrofon zgłoszony przez system', t(i.fMic)], ['Wejścia dźwięku teraz', au(i.in)], ['Wyjścia dźwięku teraz', au(i.out)],
+    ['USB: obsługa urządzeń (host)', t(i.fHost)], ['Podłączone po USB', (i.usb || []).join(', ') || 'nic nie widać'], ['Bluetooth', t(i.fBt)], ['Kamera', t(i.fCam)], ['Czujnik światła', t(i.fLight)]];
+}
+function hwDlg() {
+  if (!N || !N.hwInfo) { toast('Dostępne tylko w aplikacji na ramce'); return; }
+  let i = {}; try { i = JSON.parse(N.hwInfo()); } catch (e) { }
+  const txt = hwRows(i).map(r => r[0] + ': ' + r[1]).join('\n') + (i.err ? '\nBłąd: ' + i.err : '');
+  sheet(`<h2>🔍 Zasoby urządzenia</h2>${hwRows(i).map(r => `<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--chip)"><span class="mut" style="flex:0 0 45%">${esc(r[0])}</span><b style="flex:1">${esc(r[1])}</b></div>`).join('')}
+  <p class="mut">Podłącz słuchawki albo pendrive i stuknij „Odśwież”.</p><p id="hwM" style="font-weight:700"></p>
+  <div class="btns"><button class="b pri" id="hwT">🎤 Test mikrofonu (3 s)</button><button class="b" id="hwR">↻ Odśwież</button><button class="b" id="hwC">📋 Kopiuj</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Zamknij</button></div>`);
+  $('#hwR').onclick = hwDlg;
+  $('#hwC').onclick = () => shareText('Zasoby urządzenia', txt);
+  $('#hwT').onclick = () => {
+    $('#hwM').textContent = '🔴 Mów teraz głośno…';
+    setTimeout(() => {
+      const v = N.micTest(), m = $('#hwM'); if (!m) return;
+      m.textContent = v === -1 ? 'Zezwól na mikrofon w okienku i stuknij test jeszcze raz.' : v === -2 ? '❌ System nie pozwala nagrywać – brak działającego mikrofonu.'
+        : v > 1500 ? '✅ Mikrofon słyszy (poziom ' + v + ').' : '⚠️ Nagrywa ciszę (poziom ' + v + ') – mikrofon nie działa albo nic nie mówiono.';
+    }, 250);
+  };
+}

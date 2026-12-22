@@ -1094,7 +1094,8 @@ html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-
     return `<div class="opt"><h2>🌙 Tryb nocny</h2>${ck('rNight', S.rNight.on, 'Po minucie bez dotyku: ciemny ekran, duży zegar i plan na jutro')}<div class="hmr">Od ${hmSel(S.rNight.from, 'rNight', 'from')} do ${hmSel(S.rNight.to, 'rNight', 'to')}</div><p class="sub">Czarny ekran („Wyłącz ekran w nocy” wyżej) ma pierwszeństwo.</p><button class="hb" onclick="frEve(true)">Pokaż teraz</button></div>
       <div class="opt"><h2>☀️ Dzień dobry</h2>${ck('rMorn', S.rMorn.on, 'Rano przez 15 minut: plan dzieci, pogoda, co spakować, leki')}<div class="hmr">Od godziny ${hmSel(S.rMorn.from, 'rMorn', 'from')}</div><button class="hb" onclick="frMorn(true)">Pokaż teraz</button></div>
       <div class="opt"><h2>⭐ Tablica gwiazdek</h2>${ck('rStars', S.rStars, 'Po odhaczeniu obowiązku pokaż gwiazdki z ostatnich 7 dni')}<button class="hb" onclick="frStars()">Pokaż teraz</button></div>
-      <div class="opt"><h2>🎤 Kartka głosem</h2><p class="sub">Mikrofon na słuchawkach (jack lub USB-C): <b>${micExt() ? 'wykryty – przycisk 🎤 jest na ekranie głównym' : 'nie wykryty'}</b></p><button class="hb" onclick="frTopUpd();frRender()">Sprawdź ponownie</button></div>`;
+      <div class="opt"><h2>🎤 Kartka głosem</h2><p class="sub">Mikrofon na słuchawkach (jack lub USB-C): <b>${micExt() ? 'wykryty – przycisk 🎤 jest na ekranie głównym' : 'nie wykryty'}</b></p><button class="hb" onclick="frTopUpd();frRender()">Sprawdź ponownie</button></div>
+      <div class="opt"><h2>🔍 Co potrafi to urządzenie</h2><p class="sub">Mikrofon, jack, USB, karta SD, pamięć</p><button class="hb" onclick="hwDlg()">Sprawdź zasoby</button></div>`;
   }
   // --- kartka głosem ---
   window.frVoice = () => listen('Powiedz, co napisać na kartce', t => { const x = String(t).trim().replace(/^kartka[:,]?\s*/i, ''); if (!x) return;
