@@ -1124,7 +1124,10 @@ html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-
   }
   // --- plan dziecka na dany dzień ---
   function dayLines(k, d) {
-    const out = [], l = lessonsOf(k.id), wd = rDow(dstr(d)), r = l && wd <= 5 ? lesDay(l, wd) : null;
+    const free = typeof freeDay === 'function' ? freeDay(dstr(d), k.id) : '';
+    const out = [], l = free ? null : lessonsOf(k.id), wd = rDow(dstr(d)), r = l && wd <= 5 ? lesDay(l, wd) : null;
+    if (free && wd <= 5) out.push('🏖 wolne: ' + free);
+    if (typeof packsOn === 'function') packsOn(dstr(d)).filter(p => !p.kid || p.kid === k.id).forEach(p => out.push('🎒 spakuj: ' + p.what));
     if (r && r.rows.length) { out.push(`🏫 ${r.in}–${r.out}`); const pk = r.rows.filter(x => PACK_RE.test(x.sub)); if (pk.length) out.push('🎒 spakuj: ' + [...new Set(pk.map(x => /basen|pływ/i.test(x.sub) ? 'strój na basen' : 'strój na WF'))].join(', ')); }
     (typeof actsOn === 'function' ? actsOn(dstr(d)) : []).filter(a => a.child === k.id).forEach(a => out.push(`📌 ${a.time || ''} ${a.name}`));
     return out;
@@ -1281,6 +1284,12 @@ async function packDo(id) {
     if (dw < 5) ((M.days[dw + 1] || {}).rows || []).forEach(r => { if (PACK_RE.test(r.sub)) it.push(r.sub); });
     live('acts').filter(a => a.child === id && (a.days || []).includes(dw) && PACK_RE.test(a.name)).forEach(a => it.push(a.name));
     if (it.length) want[(dw + 6) % 7] = `🎒 ${k.name}: spakuj na jutro (${PACK_DN[dw]}) – ${[...new Set(it)].join(' + ')}`; }
+  // w dni wolne od szkoły nie przypominamy o rzeczach na lekcje (sprawdzamy najbliższy termin każdej serii)
+  if (typeof freeDay === 'function') for (let pd = 0; pd < 7; pd++) {
+    if (!want[pd]) continue;
+    const s0 = new Date(); s0.setHours(22, 0, 0, 0); while (s0.getDay() !== (pd + 1) % 7 || s0 < new Date()) s0.setDate(s0.getDate() + 1);
+    s0.setDate(s0.getDate() + 1); if (freeDay(dstr(s0), id)) delete want[pd];
+  }
   const rec = l || { who: id }, have = Object.assign({}, rec.pack || {}); let ch = 0;
   for (let pd = 0; pd < 7; pd++) { const h = have[pd], w = want[pd]; if ((h && h.t) === w) continue;
     const r = await post(S.url, { key: S.key, action: 'packser', del: h ? h.id : '', t: w || '', dow: pd, time: '22:00', cal: k.fcal || '', desc: 'AS Rodzina – przypomnienie o pakowaniu' });
