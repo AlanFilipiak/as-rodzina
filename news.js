@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 34, d: '2026-12-23', v: '1.9.76', it: [['🔄 Widget zakupów ma guzik odświeżania: odhaczone rzeczy przechodzą do kupionych i lista wysyła się do rodziny', 't']] },
   { n: 33, d: '2026-12-22', v: '1.9.75', it: [['🧩 Widgety „Zdrowie” i „Dzieci” mają nowy wygląd: karty z ikonami, liczba osób, stan zdrowia i ostatni lek', 't']] },
   { n: 32, d: '2026-12-22', v: '1.9.74', it: [['🔓 Blokada zdjęta w telefonie znika z ramki sama, także gdy okienko z PIN-em jest już otwarte', 'r']] },
   { n: 31, d: '2026-12-22', v: '1.9.73', it: [['🎓 Jest „Rok szkolny” (Więcej): wpisany kalendarz 2026/2027 z feriami dla warmińsko-mazurskiego i można dodać własne wolne dni', ''], ['🎒 „Spakuj na dzień”, np. biała koszulka na jutro, pokazuje się na pulpicie i na ramce', ''], ['🏖 W dni wolne ramka nie pokazuje lekcji ani pakowania na WF, a przypomnienia w kalendarzu są wtedy wyłączane', '']] },

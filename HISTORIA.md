@@ -11,3 +11,4 @@
 - 1.9.73 (2026-12-22): rok szkolny, dni wolne, spakuj na dzień.
 - 1.9.74 (2026-12-22): ramka – zdjęcie blokady z telefonu działa od razu.
 - 1.9.75 (2026-12-22): nowy wygląd widgetów Zdrowie i Dzieci wg wzoru.
+- 1.9.76 (2026-12-23): guzik odśwież w widgecie zakupów.

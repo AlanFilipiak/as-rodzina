@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.75';
+const WEB_VER = '1.9.76';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -751,6 +751,11 @@ function startTab() {
   if (!N) return;
   const t = N.startTab();
   if (t.startsWith('setup:')) { const [u, k] = t.slice(6).split('\n'); applyCfg(u, k); go('more'); return; }
+  if (t === 'wsync') {   // 🔄 z widżetu: odhaczone → kupione, wyślij do arkusza i wróć na pulpit
+    applyWidgetOps(); pushWidget(); toast('🔄 Odświeżam listę…');
+    Promise.resolve(sync(false)).catch(() => { }).then(() => setTimeout(() => { pushWidget(); if (N.toBack) N.toBack(); }, 2500));
+    return;
+  }
   if (t === 'meds') { closeSheet(); go('meds'); }
   const m = t.match(/^(flow|temp|dose):(.+)$/);
   if (m) { closeSheet(); if (m[1] === 'flow') { tab = 'kids'; pages = [{ t: 'flow', id: m[2] }]; render(); } else { go('kids'); if (m[1] === 'temp') tempDlg(m[2]); else doseDlg({ child: m[2] }); } }
