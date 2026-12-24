@@ -620,10 +620,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #fr .mpl{display:inline-flex;align-items:center;margin-right:14px;font-size:24px;font-weight:800;padding:4px 10px;border-radius:30px}#fr .mpl .av{margin-right:6px}#fr .mpl.on{background:#f59e0b;color:#fff}
 </style>`);
 
-  window.frGames = () => { const T = [['🎲', 'Kropki', '#ef4444', 'gxDots()'], ['🔢', 'Sudoku', '#2563eb', 'gxSud()'], ['🔤', 'Wykreślanka', '#0d9488', 'gxWs()'], ['🕵️', 'Mastermind', '#7c3aed', 'gxMm()'], ['🧩', 'Wzory', '#d97706', 'gxPat()'],
-      ['📚', 'Nauka', '#16a34a', 'nkMenu()'], ['🎨', 'Malowanie', '#ec4899', 'nkPaint()'], ['🧠', 'Memory', '#8b5cf6', 'memStart()'], ['🎡', 'Koło', '#db2777', 'whStart()'],
-    ['⭕', 'Kółko i krzyżyk', '#0ea5e9', "pick2('ttt')"], ['⚫', 'Warcaby', '#65a30d', "pick2('chk')"], ['⬚', 'Kropki i kreski', '#f59e0b', "pick2('dot')"], ['🎈', 'Balonowe hasło', '#ef4444', 'wordNew()']];
-    sheet(`<h2>🎮 Gry</h2><div class="gmg">${T.map(([e, t, c, on]) => `<button class="gmi" onclick="closeSheet();${on}"><span style="background:${c}">${e}</span><b>${t}</b></button>`).join('')}</div>`); };
+  window.frGames = () => sheet(`<h2>🎮 Gry</h2><div class="gmg">${GAMES.map(([id, e, t, c]) => `<button class="gmi" onclick="frPlay('${id}')"><span style="background:${c}">${e}</span><b>${window.gLocked && gLocked(id) ? '🔒 ' : ''}${t}</b></button>`).join('')}</div>`);
   // ---- wybór 2 graczy ----
   window.pick2 = g => sheet(`<h2>Kto gra? (2 osoby)</h2><div class="pk2">${kids().map(k => `<button class="pkb" data-id="${k.id}" onclick="pk2tog(this)">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>
     <div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="g2go('${g}')">Start ▶</button></div>`);
@@ -778,7 +775,11 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 
   // ---- blokada (PIN rodzica) ----
   let unlockT = 0;
-  const lockOn = k => { const L = S.rLock || {}; return L.on && L.pin && (L.items || { opts: 1, rodzina: 1 })[k] && Date.now() > unlockT; };
+  const lockOn = k => { const L = S.rLock || {}, I = L.items || { opts: 1, rodzina: 1 };
+    const set = k === 'games' ? GAMES.every(g => gameSet(I, g[0])) : k.startsWith('g_') ? gameSet(I, k.slice(2)) : I[k];
+    return L.on && L.pin && set && Date.now() > unlockT; };
+  window.gLocked = id => lockOn('g_' + id);
+  window.frPlay = id => { closeSheet(); guard('g_' + id, () => new Function(GAMES.find(g => g[0] === id)[4])()); };
   let waitT = 0;
   const guard = (k, fn) => {
     if (!lockOn(k)) return fn();
@@ -1430,6 +1431,25 @@ async function tuyaSave() { const id = $('#tyI').value.trim(), secret = $('#tyS'
   toast('Sprawdzam…'); const x = await post(S.url, { key: S.key, action: 'tuyaset', id, secret, region: $('#tyR').value });
   toast(x && x.ok ? '✓ Smart Life połączony – ramka pokaże urządzenia w kafelku DOM' : 'Błąd: ' + ((x && x.err) || 'brak odpowiedzi'), 6000); }
 function frLock(k, v) { const r = frRec(); r.rLock = Object.assign({ items: { opts: 1, rodzina: 1 } }, r.rLock, { [k]: v }); put('frame', r); render(); }
+// gry na ramce: [id, ikona, nazwa, kolor, uruchomienie]
+var GAMES = [['dots', '🎲', 'Kropki', '#ef4444', 'gxDots()'], ['sud', '🔢', 'Sudoku', '#2563eb', 'gxSud()'], ['ws', '🔤', 'Wykreślanka', '#0d9488', 'gxWs()'], ['mm', '🕵️', 'Mastermind', '#7c3aed', 'gxMm()'], ['pat', '🧩', 'Wzory', '#d97706', 'gxPat()'],
+  ['nk', '📚', 'Nauka', '#16a34a', 'nkMenu()'], ['paint', '🎨', 'Malowanie', '#ec4899', 'nkPaint()'], ['mem', '🧠', 'Memory', '#8b5cf6', 'memStart()'], ['wheel', '🎡', 'Koło', '#db2777', 'whStart()'],
+  ['ttt', '⭕', 'Kółko i krzyżyk', '#0ea5e9', "pick2('ttt')"], ['chk', '⚫', 'Warcaby', '#65a30d', "pick2('chk')"], ['dot', '⬚', 'Kropki i kreski', '#f59e0b', "pick2('dot')"], ['word', '🎈', 'Balonowe hasło', '#ef4444', 'wordNew()']];
+// brak własnego ustawienia gry = dziedziczy po „Gry”
+function gameSet(I, id) { return !!(I['g_' + id] != null ? I['g_' + id] : I.games); }
+let lkOpen = false;
+function lockGame(id, v) {   // id = null → wszystkie gry naraz
+  const r = frRec(); r.rLock = Object.assign({ items: { opts: 1, rodzina: 1 } }, r.rLock); const I = Object.assign({}, r.rLock.items);
+  GAMES.forEach(g => I['g_' + g[0]] = (id === null || id === g[0] ? v : gameSet(I, g[0])) ? 1 : 0);
+  I.games = GAMES.every(g => I['g_' + g[0]]) ? 1 : 0; r.rLock.items = I; put('frame', r); render();
+}
+function lockTree(L) {
+  const I = L.items || { opts: 1, rodzina: 1 }, n = GAMES.filter(g => gameSet(I, g[0])).length;
+  setTimeout(() => { const e = $('#lkAll'); if (e) e.indeterminate = n > 0 && n < GAMES.length; }, 0);
+  return `<div style="display:flex;align-items:center"><label style="flex:1;margin:6px 0"><input type="checkbox" id="lkAll" ${n === GAMES.length ? 'checked' : ''} onchange="lockGame(null,this.checked)"> 🎮 Gry${n && n < GAMES.length ? ` <span class="mut">(zablokowane ${n} z ${GAMES.length})</span>` : ''}</label>
+    <button class="b sm" style="flex:0 0 auto;width:auto" onclick="lkOpen=!lkOpen;render()">${lkOpen ? '▾ Zwiń' : '▸ Wybierz gry'}</button></div>`
+    + (lkOpen ? `<div style="margin:0 0 8px 12px;border-left:2px solid var(--ln);padding-left:10px">${GAMES.map(([id, e, t]) => `<label style="display:block;margin:8px 0"><input type="checkbox" ${gameSet(I, id) ? 'checked' : ''} onchange="lockGame('${id}',this.checked)"> ${e} ${t}</label>`).join('')}</div>` : '');
+}
 function frLockItem(k, v) { const r = frRec(); r.rLock = Object.assign({ items: { opts: 1, rodzina: 1 } }, r.rLock); r.rLock.items = Object.assign({}, r.rLock.items, { [k]: v ? 1 : 0 }); put('frame', r); }
 function frCmd(t, label) { const r = frRec(); r.cmd = { t, ts: Date.now() }; put('frame', r); sync(false); toast('Wysłano do ramki: ' + label + ' (do ~20 s)'); }
 async function frCalsPhone() {
@@ -1469,7 +1489,7 @@ PAGES.ramka = {
     const L = r.rLock || {}, LI = [['opts', '⚙️ Opcje'], ['rodzina', '🏠 AS Rodzina'], ['shop', '🛒 Zakupy'], ['games', '🎮 Gry'], ['cal', '📅 Kalendarz'], ['plan', '⭐ Obowiązki'], ['dom', '💡 Dom (Smart Life)'], ['ice', '⛑️ Pierwsza pomoc'], ['sos', '🆘 SOS']];
     h += `<div class="card"><h2>🔒 Blokada ramki (dzieci)</h2><label><input type="checkbox" ${L.on ? 'checked' : ''} onchange="frLock('on',this.checked)"> Włącz blokadę</label>
       <div class="prow"><b>PIN rodzica</b><span>${L.pin ? '🔒 ustawiony' : 'brak'}</span><button class="b sm" onclick="pinSet('PIN rodzica do ramki',p=>frLock('pin',p))">${L.pin ? 'Zmień' : 'Ustaw'}</button></div>
-      <p class="mut">Co wymaga PIN-u (PIN rodzica otwiera wszystko, także strony osób):</p>${LI.map(([k, l]) => `<label style="display:block"><input type="checkbox" ${(L.items || { opts: 1, rodzina: 1 })[k] ? 'checked' : ''} onchange="frLockItem('${k}',this.checked)"> ${l}</label>`).join('')}
+      <p class="mut">Co wymaga PIN-u (PIN rodzica otwiera wszystko, także strony osób):</p>${LI.map(([k, l]) => k === 'games' ? lockTree(L) : `<label style="display:block"><input type="checkbox" ${(L.items || { opts: 1, rodzina: 1 })[k] ? 'checked' : ''} onchange="frLockItem('${k}',this.checked)"> ${l}</label>`).join('')}
       <p class="mut">PIN dla każdej osoby ustawisz na jej stronie (dotknij osoby wyżej).</p></div>`;
     h += `<div class="card"><h2>📝 Karteczka na ramkę</h2><textarea id="ntT" rows="2" placeholder="np. Obiad o 14! 🍝  /  Brawo Noemi! ⭐"></textarea>
       <div class="btns">${['#fde68a', '#fbcfe8', '#bfdbfe', '#bbf7d0', '#fed7aa'].map((c, i) => `<button class="b nc${i ? '' : ' on'}" data-c="${c}" style="background:${c};width:44px" onclick="$$('.nc').forEach(x=>x.classList.remove('on'));this.classList.add('on')">&nbsp;</button>`).join('')}<button class="b pri" onclick="noteSend()">Przyklej na ramce</button></div>
