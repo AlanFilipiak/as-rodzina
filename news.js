@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 45, d: '2026-12-24', v: '1.9.87', it: [['💌 Niespodzianka na ramce: wybierasz, od kogo jest kartka (Mikołaj, Zajączek, Wróżka Zębuszka, urodziny, zwykła wiadomość lub własna), możesz zmienić tytuł, dopisać treść, dodać film i włączyć albo wyłączyć dzwonek', '']] },
   { n: 44, d: '2026-12-24', v: '1.9.86', it: [['🔔 Gdy na ramce wyskakuje kartka od Mikołaja, dzwoni głośny dzwonek aż do kliknięcia „Otwórz” (najdłużej 90 sekund)', 'r']] },
   { n: 43, d: '2026-12-24', v: '1.9.85', it: [['🔊 Film od Mikołaja odtwarza się na ramce z maksymalną głośnością', 'r']] },
   { n: 42, d: '2026-12-24', v: '1.9.84', it: [['🎅 Film od Mikołaja: w ustawieniach ramki wklejasz link z Dysku, a na ramce w wybranej chwili wyskakuje kartka, po której stuknięciu rusza film', '']] },
