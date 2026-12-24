@@ -20,3 +20,4 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.85 (2026-12-24): film od Mikołaja odtwarza się na ramce z maksymalną głośnością.
