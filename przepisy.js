@@ -1,6 +1,10 @@
 // ---------- Przepiśnik: przepisy ze zdjęciami, skalowanie, zakupy, tryb gotowania ----------
 (() => {
-  const CATS = ['Obiad', 'Zupa', 'Śniadanie', 'Kolacja', 'Ciasto i deser', 'Sałatka', 'Przetwory', 'Inne'];
+  const CATS = ['Dania obiadowe', 'Zupy', 'Przystawki', 'Sałatki', 'Śniadania i kolacje', 'Desery i ciasta', 'Przetwory', 'Napoje', 'Inne'];
+  const OLD = { Obiad: 'Dania obiadowe', Zupa: 'Zupy', 'Śniadanie': 'Śniadania i kolacje', Kolacja: 'Śniadania i kolacje', 'Ciasto i deser': 'Desery i ciasta', 'Sałatka': 'Sałatki' };
+  const catOf = r => OLD[r.cat] || r.cat || 'Inne';
+  const cats = () => CATS.concat([...new Set(all().map(catOf).concat(E ? [E.cat] : []))].filter(c => c && !CATS.includes(c)));
+  let F = '';
   let ov = null, V = { v: 'list' }, Q = '', E = null, added = [], timer = 0, lock = null;
   const all = () => live('recipes').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pl'));
   const pics = ref => live('files').filter(f => f.ref === ref);
@@ -49,10 +53,17 @@
   const a0 = App.back; App.back = () => { if (ov && ov.style.display === 'block') { rcBack(); return true; } return a0(); };
 
   // ---- lista ----
-  const cards = () => { const L = all().filter(r => (r.name + ' ' + r.cat + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase())); return L.length ? L.map(r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>🍲</span>'}<b>${esc(r.name)}</b><small>${esc(r.cat || '')}${r.time ? ' · ' + esc(r.time) : ''}</small></button>`).join('') : `<p class="mut">${Q ? 'Nic nie pasuje.' : 'Nie ma jeszcze przepisów. Dodaj pierwszy.'}</p>`; };
+  const card = r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>🍲</span>'}<b>${esc(r.name)}</b><small>${r.time ? '⏱ ' + esc(r.time) : ''}</small></button>`;
+  const cards = () => {
+    const L = all().filter(r => (!F || catOf(r) === F) && (r.name + ' ' + catOf(r) + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase()));
+    if (!L.length) return `<p class="mut">${Q || F ? 'Nic tu nie ma.' : 'Nie ma jeszcze przepisów. Dodaj pierwszy.'}</p>`;
+    return cats().filter(c => L.some(r => catOf(r) === c)).map(c => `<h3 class="rch">${esc(c)}</h3><div class="rcg">${L.filter(r => catOf(r) === c).map(card).join('')}</div>`).join('');
+  };
+  const chips = () => [''].concat(cats()).map((c, i) => `<button class="b${c === F ? ' pri' : ''}" onclick="rcCat(${i})">${c ? esc(c) + (all().filter(r => catOf(r) === c).length ? ' ' + all().filter(r => catOf(r) === c).length : '') : 'Wszystkie'}</button>`).join('');
   const vList = () => bar('📖 Przepiśnik', false) + `<div class="btns"><button class="b pri" onclick="rcEdit()">＋ Nowy przepis</button><button class="b" onclick="rcImp()">📋 Wklej gotowy</button></div>
-    <input placeholder="🔎 Szukaj po nazwie lub składniku" value="${esc(Q)}" oninput="rcFind(this.value)"><div class="rcg" id="rcg">${cards()}</div>`;
+    <input placeholder="🔎 Szukaj po nazwie lub składniku" value="${esc(Q)}" oninput="rcFind(this.value)"><div class="rcf1">${chips()}</div><div id="rcg">${cards()}</div>`;
   window.rcFind = q => { Q = q; $('#rcg').innerHTML = cards(); loadImgs(); };
+  window.rcCat = i => { F = [''].concat(cats())[i]; draw(); };
   window.rcShow = id => go2({ v: 'one', id, p: (byId('recipes', id) || {}).portions || 4 });
 
   // ---- przepis ----
@@ -62,9 +73,9 @@
   const ingList = (r, check) => lines(r).map((l, i) => `<label class="rci">${check ? `<input type="checkbox" class="rck" data-i="${i}" checked>` : '•'} <span>${esc(scale(l, k(r)))}</span></label>`).join('');
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
-    return bar(esc(r.name), true, `<button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + img(pic(r.id), 'rcm') + `<p class="mut">${esc(r.cat || '')}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
-      <div class="rcp"><b>Porcje</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
-      ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone z ${r.portions || 4} porcji. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
+    return bar(esc(r.name), true, `<button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
+      <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
+      ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
       <div class="card"><h2>Składniki</h2>${ingList(r, true)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcShop()">🛒 Zaznaczone na listę zakupów</button></div>
       ${(r.steps || []).length ? `<button class="b pri rcst" onclick="rcCook()">👩‍🍳 Gotuję!</button><div class="card"><h2>Przygotowanie</h2>${r.steps.map((s, i) => `<div class="rcs"><b>${i + 1}.</b> ${esc(s.t)}${pics(s.id).map(f => img(f, 'rcf')).join('')}</div>`).join('')}</div>` : ''}`;
   }
@@ -90,7 +101,7 @@
     return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + `<div class="rcbig">${esc(s.t)}</div>${pics(s.id).map(f => img(f, 'rcm')).join('')}
       ${m ? `<button class="b rcst" id="rcT" onclick="rcTimer(${m[1]})">⏱ Start ${m[1]} min</button>` : ''}
       <div class="rcn"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${V.i < S2.length - 1 ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcBack()">✅ Gotowe!</button>'}</div>
-      <details class="card"><summary>Składniki (${fmt(V.p)} porcji)</summary>${ingList(r, false)}</details>`;
+      <details class="card"><summary>Składniki (${r.yl ? fmt(V.p) + ' × ' + esc(r.yl) : fmt(V.p) + ' porcji'})</summary>${ingList(r, false)}</details>`;
   }
   const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .4, .8, 1.2].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .25); }); } catch (e) { } };
   window.rcTimer = min => {
@@ -101,18 +112,20 @@
 
   // ---- edycja ----
   window.rcEdit = (id, data) => {
-    const r = id ? byId('recipes', id) : data || { name: '', cat: 'Obiad', portions: 4, time: '', ing: '', steps: [] };
-    E = JSON.parse(JSON.stringify(r)); E.id = E.id || uid(); E.steps = E.steps && E.steps.length ? E.steps : [{ id: uid(), t: '' }]; added = []; go2({ v: 'edit' });
+    E = null; const r = id ? byId('recipes', id) : data || { name: '', cat: F || 'Dania obiadowe', portions: 4, time: '', ing: '', steps: [] };
+    E = JSON.parse(JSON.stringify(r)); E.cat = catOf(E); E.id = E.id || uid(); E.steps = E.steps && E.steps.length ? E.steps : [{ id: uid(), t: '' }]; added = []; go2({ v: 'edit' });
   };
   const thumbsE = ref => pics(ref).map(f => `<span class="rcth">${img(f, '')}<button onclick="rcDrop('${f.id}',this)">✕</button></span>`).join('');
   const vEdit = () => bar('Przepis', true) + `<label>Nazwa<input id="rn" value="${esc(E.name)}" oninput="rcSet('name',this.value)"></label>
-    <label>Rodzaj<select onchange="rcSet('cat',this.value)">${CATS.map(c => `<option${c === E.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
-    <div class="rcr"><label>Porcje<input type="number" min="1" value="${E.portions}" oninput="rcSet('portions',+this.value)"></label><label>Czas<input value="${esc(E.time || '')}" placeholder="np. 45 min" oninput="rcSet('time',this.value)"></label></div>
+    <label>Dział<select onchange="rcSetCat(this)">${cats().map(c => `<option${c === E.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">＋ Nowy dział…</option></select></label>
+    <div class="rcr"><label>${E.yl ? 'Ile razy' : 'Porcje'}<input type="number" min="1" value="${E.portions}" oninput="rcSet('portions',+this.value)"></label><label>Czas<input value="${esc(E.time || '')}" placeholder="np. 45 min" oninput="rcSet('time',this.value)"></label></div>
+    <label>Przelicznik zamiast porcji (opcjonalnie)<input value="${esc(E.yl || '')}" placeholder="np. 500 g mąki" oninput="rcSet('yl',this.value.trim())"></label>
     <b>Zdjęcie potrawy</b><div id="ph_${E.id}">${thumbsE(E.id)}</div><button class="b" onclick="rcPhoto('${E.id}')">📷 Dodaj zdjęcie</button>
     <label>Składniki – każdy w nowej linii<textarea rows="8" placeholder="500 g mąki&#10;2 jajka&#10;sól do smaku" oninput="rcSet('ing',this.value)">${esc(E.ing)}</textarea></label>
     <b>Kroki</b>${E.steps.map((s, i) => `<div class="card"><div class="rcr"><b>Krok ${i + 1}</b><button class="b" onclick="rcDel(${i})">🗑️</button></div><textarea rows="3" placeholder="np. Piecz 40 min w 180°C" oninput="rcStepT(${i},this.value)">${esc(s.t)}</textarea><div id="ph_${s.id}">${thumbsE(s.id)}</div><button class="b" onclick="rcPhoto('${s.id}')">📷 Zdjęcie kroku</button></div>`).join('')}
     <button class="b" onclick="rcAdd()">＋ Następny krok</button><button class="b pri rcst" onclick="rcSave()">💾 Zapisz przepis</button>${byId('recipes', E.id) ? '<button class="b" onclick="rcRemove()">🗑️ Usuń przepis</button>' : ''}`;
   window.rcSet = (f, v) => { E[f] = v; }; window.rcStepT = (i, v) => { E.steps[i].t = v; };
+  window.rcSetCat = s => { if (s.value === '+') { const n = (prompt('Nazwa nowego działu:') || '').trim(); if (n) E.cat = n; draw(); } else E.cat = s.value; };
   window.rcAdd = () => { E.steps.push({ id: uid(), t: '' }); draw(); };
   window.rcDel = i => { if ((E.steps[i].t || pics(E.steps[i].id).length) && !confirm('Usunąć krok?')) return; E.steps.splice(i, 1); draw(); };
   window.rcPhoto = ref => addFiles(ref, '', 'image/*', ids => { added.push(...ids); const e = document.getElementById('ph_' + ref); if (e) { e.innerHTML = thumbsE(ref); loadImgs(); } });
@@ -129,7 +142,7 @@
   // ---- wklejanie gotowego tekstu (np. z Gemini) ----
   const PROMPT = 'Przepisz podany niżej przepis (tekst, link lub zdjęcie) po polsku dokładnie w tym układzie, bez dodatkowych komentarzy:\nNAZWA: …\nPORCJE: liczba\nCZAS: …\nSKŁADNIKI:\n- ilość jednostka składnik\nKROKI:\n1. …\n\nPrzepis:\n';
   function parse(t) {
-    const r = { name: '', cat: 'Obiad', portions: 4, time: '', ing: '', steps: [] }; let part = '', ing = [];
+    const r = { name: '', cat: F || 'Dania obiadowe', portions: 4, time: '', ing: '', steps: [] }; let part = '', ing = [];
     String(t).replace(/\*\*|^#+\s*/gm, '').split('\n').map(s => s.trim()).filter(Boolean).forEach(l => {
       let m;
       if (m = l.match(/^nazwa\s*:\s*(.*)/i)) r.name = m[1];
@@ -150,6 +163,14 @@
   window.rcCopy = () => { navigator.clipboard && navigator.clipboard.writeText(PROMPT).then(() => toast('Skopiowane')).catch(() => prompt('Skopiuj:', PROMPT)); };
   window.rcImpGo = () => { const r = parse($('#rcx').value); if (!r.ing && !r.steps.length) return toast('Brak nagłówków „SKŁADNIKI:” i „KROKI:”'); rcEdit(null, r); };
 
+  // pierwszy przepis od Alana; u = 1, więc nigdy nie nadpisze późniejszych zmian ani usunięcia
+  if (!byId('recipes', 'rc_pierogi')) {
+    D.recipes.push({ id: 'rc_pierogi', u: 1, by: '', name: 'Ciasto na pierogi', cat: 'Dania obiadowe', portions: 1, yl: '500 g mąki', time: '',
+      ing: '500 g mąki\n1 jajko\n7,5 łyżki oleju\n250 ml gorącej, gotowanej wody (nie wrzątek)\nsól (do smaku)',
+      steps: ['Połącz mąkę z olejem i solą.', 'Roztrzep jajko i „schowaj” je w mące (żeby nie ścięło się od razu).', 'Odczekaj chwilę, a potem wlej gorącą, przegotowaną wodę.', 'Najpierw wymieszaj wszystko łyżką (bo woda jest gorąca), a dopiero później wyrabiaj rękami.'].map((s, i) => ({ id: 'rc_pierogi_' + i, t: s })) });
+    P['recipes|rc_pierogi'] = 1; saveAll(); schedSync(4000);
+  }
+
   // ---- wejścia ----
   if (!window.FRAME) {
     TILES.push({ k: 'recipes', ic: '📖', c: '#ea580c', t: 'Przepiśnik', on: 'rcOpen()' });
@@ -164,7 +185,7 @@
   document.head.insertAdjacentHTML('beforeend', `<style>#rc{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;display:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}html.rcOn #toast{z-index:95}html.rcOn body{overflow:hidden}
 .rcw{max-width:900px;margin:0 auto;padding:10px 14px 40px}.rcw input:not([type=checkbox]),.rcw textarea,.rcw select{width:100%;box-sizing:border-box}.rcw label{display:block;margin:8px 0}.rcw .btns{margin-bottom:6px}
 .rcb{display:flex;align-items:center;margin-bottom:10px}.rcb h2{flex:1;margin:0 8px;font-size:20px}.rcb .b{flex:0 0 auto;width:auto;margin-left:6px}
-.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:10px;margin-top:10px}.rcc{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:18px;padding:0 0 10px;font:inherit;overflow:hidden}.rcc img,.rcc>span{display:block;width:100%;height:120px;object-fit:cover;font-size:56px;line-height:120px}.rcc b{display:block;padding:6px 8px 0}.rcc small{color:var(--mut)}
+.rch{margin:18px 0 0}.rcf1{display:flex;flex-wrap:wrap;margin-top:8px}.rcw .rcf1 .b{flex:0 0 auto;width:auto;margin:0 6px 6px 0;padding:8px 12px}.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:10px;margin-top:10px}.rcc{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:18px;padding:0 0 10px;font:inherit;overflow:hidden}.rcc img,.rcc>span{display:block;width:100%;height:120px;object-fit:cover;font-size:56px;line-height:120px}.rcc b{display:block;padding:6px 8px 0}.rcc small{color:var(--mut)}
 .rcm{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:16px;margin:8px 0}.rcf{display:block;max-width:320px;width:100%;border-radius:12px;margin:6px 0}
 .rcp{display:flex;align-items:center;flex-wrap:wrap;margin:8px 0}.rcp .b{flex:0 0 auto;width:auto;min-width:46px;margin:2px 4px}.rcp strong{font-size:22px;min-width:40px;text-align:center}
 .rcw .rci{display:flex;align-items:flex-start;margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:17px}.rci input{margin:3px 10px 0 0;width:20px;height:20px;flex:none}.rcs{padding:8px 0;border-bottom:1px solid var(--ln);line-height:1.45}

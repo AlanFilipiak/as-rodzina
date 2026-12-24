@@ -15,3 +15,4 @@
 - 1.9.77 (2026-12-24): blokada ramki – gry jako drzewo, każda blokowana osobno.
 - 1.9.78 (2026-12-24): ikony osób i panel osoby na pulpicie, dziennik wypróżnień, podpis i odbiorcy rysunków, galeria na ramce.
 - 1.9.79 (2026-12-24): Przepiśnik (zdjęcia, porcje, zakupy, tryb gotowania); po dodaniu nowej sekcji aplikacja pobiera arkusz od początku.
+- 1.9.80 (2026-12-24): działy w Przepiśniku, własne działy, przelicznik zamiast porcji, przepis na ciasto na pierogi.
