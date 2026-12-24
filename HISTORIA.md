@@ -16,3 +16,4 @@
 - 1.9.78 (2026-12-24): ikony osób i panel osoby na pulpicie, dziennik wypróżnień, podpis i odbiorcy rysunków, galeria na ramce.
 - 1.9.79 (2026-12-24): Przepiśnik (zdjęcia, porcje, zakupy, tryb gotowania); po dodaniu nowej sekcji aplikacja pobiera arkusz od początku.
 - 1.9.80 (2026-12-24): działy w Przepiśniku, własne działy, przelicznik zamiast porcji, przepis na ciasto na pierogi.
+- 1.9.81 (2026-12-24): okienko „Sprawdź, czy masz” i sumowanie składników na liście zakupów.

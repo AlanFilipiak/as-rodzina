@@ -38,7 +38,7 @@
   const awake = on => { try { if (!window.FRAME && N && N.keepOn) N.keepOn(on); else if (!N && navigator.wakeLock) { if (on) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => { }); else if (lock) { lock.release(); lock = null; } } } catch (e) { } };
   function draw() {
     if (!ov) return; const top = ov.scrollTop, same = ov.dataset.v === V.v;
-    ov.innerHTML = `<div class="rcw">${({ list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp })[V.v]()}</div>`;
+    ov.innerHTML = `<div class="rcw">${({ have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp })[V.v]()}</div>`;
     ov.dataset.v = V.v; ov.scrollTop = same ? top : 0; loadImgs();
   }
   const go2 = v => { if (v.v === 'cook') awake(true); else if (V.v === 'cook') awake(false); V = v; draw(); };
@@ -46,7 +46,7 @@
   window.rcClose = () => { if (V.v === 'edit') return rcBack(); awake(false); if (ov) ov.style.display = 'none'; document.documentElement.classList.remove('rcOn'); };
   window.rcBack = () => {
     if (V.v === 'edit') { if (!confirm('Wyjść bez zapisywania?')) return; added.forEach(dropFile); return go2(E.id && byId('recipes', E.id) ? { v: 'one', id: E.id, p: E.portions } : { v: 'list' }); }
-    if (V.v === 'cook') return go2({ v: 'one', id: V.id, p: V.p });
+    if (V.v === 'cook' || V.v === 'have') return go2({ v: 'one', id: V.id, p: V.p });
     if (V.v === 'list') return rcClose();
     go2({ v: 'list' });
   };
@@ -70,27 +70,66 @@
   const cur = () => byId('recipes', V.id);
   const k = r => V.p / (r.portions || 4);
   const lines = r => String(r.ing || '').split('\n').map(s => s.trim()).filter(Boolean);
-  const ingList = (r, check) => lines(r).map((l, i) => `<label class="rci">${check ? `<input type="checkbox" class="rck" data-i="${i}" checked>` : '•'} <span>${esc(scale(l, k(r)))}</span></label>`).join('');
+  const ingList = r => lines(r).map(l => `<div class="rci">• <span>${esc(scale(l, k(r)))}</span></div>`).join('');
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
     return bar(esc(r.name), true, `<button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
       <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
       ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
-      <div class="card"><h2>Składniki</h2>${ingList(r, true)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcShop()">🛒 Zaznaczone na listę zakupów</button></div>
+      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button></div>
       ${(r.steps || []).length ? `<button class="b pri rcst" onclick="rcCook()">👩‍🍳 Gotuję!</button><div class="card"><h2>Przygotowanie</h2>${r.steps.map((s, i) => `<div class="rcs"><b>${i + 1}.</b> ${esc(s.t)}${pics(s.id).map(f => img(f, 'rcf')).join('')}</div>`).join('')}</div>` : ''}`;
   }
   window.rcPor = d => { V.p = Math.max(1, Math.round(V.p) + d); draw(); };
   window.rcMul = m => { V.p = Math.max(.5, V.p * m); draw(); };
+  // ---- sumowanie ilości na liście zakupów ----
+  const bare = s => String(s).replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  const same = s => bare(s).toLowerCase();
+  const unit = u => { u = (u || '').toLowerCase().replace(/\.$/, ''); if (/^łyżecz/.test(u)) return ['łyżeczka', 1]; if (/^łyż/.test(u)) return ['łyżka', 1]; if (/^szklan/.test(u)) return ['szklanka', 1]; if (/^opak/.test(u)) return ['opak.', 1]; if (/^pusz/.test(u)) return ['puszka', 1]; if (/^ząb/.test(u)) return ['ząbek', 1]; if (/^szczypt/.test(u)) return ['szczypta', 1]; if (/^pęcz/.test(u)) return ['pęczek', 1]; if (/^szt/.test(u)) return ['', 1];
+    return { kg: ['g', 1000], dag: ['g', 10], dkg: ['g', 10], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1] }[u] || [u, 1]; };
+  const FORMS = { 'łyżka': ['łyżka', 'łyżki', 'łyżek'], 'łyżeczka': ['łyżeczka', 'łyżeczki', 'łyżeczek'], 'szklanka': ['szklanka', 'szklanki', 'szklanek'], 'puszka': ['puszka', 'puszki', 'puszek'], 'ząbek': ['ząbek', 'ząbki', 'ząbków'], 'szczypta': ['szczypta', 'szczypty', 'szczypt'], 'pęczek': ['pęczek', 'pęczki', 'pęczków'] };
+  const show = (n, u) => {
+    if (u === 'g' && n >= 1000) return String(Math.round(n / 10) / 100).replace('.', ',') + ' kg';
+    if (u === 'ml' && n >= 1000) return String(Math.round(n / 10) / 100).replace('.', ',') + ' l';
+    if (u === 'g' || u === 'ml') return String(Math.round(n)) + ' ' + u;
+    const F2 = FORMS[u]; if (F2) u = F2[n === 1 ? 0 : n % 1 || ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)) ? 1 : 2];
+    return fmt(n) + (u ? ' ' + u : '');
+  };
+  // „20 g” + „30 g” = „50 g”; różnych miar nie przeliczamy: „50 g + 2 łyżki”
+  function sum(list) {
+    const S3 = {}, rest = [];
+    list.filter(Boolean).forEach(q => String(q).split(/\s+\+\s+/).forEach(p => {
+      const m = p.trim().match(new RegExp('^(' + NUM + ')(?:\\s*(' + UNIT + '))?$', 'i'));
+      if (!m) { if (p.trim() && !rest.includes(p.trim())) rest.push(p.trim()); return; }
+      const [u, mul] = unit(m[2]); S3[u] = (S3[u] || 0) + val(m[1]) * mul;
+    }));
+    return Object.keys(S3).map(u => show(S3[u], u)).concat(rest).join(' + ');
+  }
+  window.rcSum = sum;
+  const onList = name => live('shop').find(s => !s.done && same(s.name || '') === same(name));
+  const need = () => { const r = cur(); return lines(r).map(l => split(bare(scale(l, k(r))))).filter(x => x.name); };
+  window.rcHave = () => go2({ v: 'have', id: V.id, p: V.p });
+  function vHave() {
+    const r = cur();
+    return bar('Sprawdź, czy masz', true) + `<p class="mut">Zaznacz to, co masz w domu. Reszta trafi na listę zakupów.</p>
+      <div class="card">${need().map((x, i) => { const o = onList(x.name); return `<label class="rci"><input type="checkbox" class="rck" data-i="${i}" onchange="rcCnt()"><span><b>Mam</b> – ${esc((x.qty ? x.qty + ' ' : '') + x.name)}${o ? `<small class="mut" style="display:block">na liście już jest${o.qty ? ': ' + esc(o.qty) : ''}</small>` : ''}</span></label>`; }).join('')}</div>
+      <button class="b pri rcst" id="rcGo" onclick="rcShop()">🛒 Dodaj brakujące (${need().length})</button>`;
+  }
+  window.rcCnt = () => { const n = ov.querySelectorAll('.rck:not(:checked)').length; $('#rcGo').textContent = n ? '🛒 Dodaj brakujące (' + n + ')' : '✅ Mam wszystko'; };
   window.rcShop = () => {
-    const r = cur(), L = lines(r), sel = [...ov.querySelectorAll('.rck:checked')].map(e => split(scale(L[+e.dataset.i], k(r))));
-    if (!sel.length) return toast('Zaznacz składniki');
-    let n = 0;
-    sel.forEach(x => {
-      const low = x.name.toLowerCase(), open = live('shop').find(s => !s.done && (s.name || '').toLowerCase() === low), c = live('catalog').find(s => (s.name || '').toLowerCase() === low);
-      if (open && open.qty === x.qty) return;
-      put('shop', { name: x.name, qty: x.qty, shop: '', cat: (c && c.cat) || 'Inne', done: 0, note: r.name }); n++;
+    const r = cur(), L = need(), miss = [...ov.querySelectorAll('.rck:not(:checked)')].map(e => L[+e.dataset.i]);
+    // ta sama rzecz dwa razy w jednym przepisie też się sumuje
+    const G = {}; miss.forEach(x => { const g = G[same(x.name)] || (G[same(x.name)] = { name: x.name, q: [] }); g.q.push(x.qty); });
+    Object.values(G).forEach(g => {
+      let o = onList(g.name);
+      if (!o) { const c = live('catalog').find(s => same(s.name || '') === same(g.name)); o = { name: g.name, qty: '', shop: '', cat: (c && c.cat) || 'Inne', done: 0 }; }
+      // rc: ile dołożył który przepis (ponowne wysłanie zastępuje), base: to, co wpisano ręcznie
+      if (!o.rc || o.qty !== o.rcq) { o.base = o.qty || ''; o.rc = {}; }
+      o.rc = Object.assign({}, o.rc, { [r.id]: { q: sum(g.q), n: r.name } });
+      o.qty = o.rcq = sum([o.base].concat(Object.values(o.rc).map(v => v.q)));
+      o.note = Object.values(o.rc).map(v => v.n).join(', ');
+      put('shop', o);
     });
-    toast(n ? '🛒 Dodano na listę: ' + n : 'To już jest na liście');
+    const n = Object.keys(G).length; go2({ v: 'one', id: V.id, p: V.p }); toast(n ? '🛒 Na liście zakupów: ' + n : 'Masz wszystko – nic nie dodałem');
   };
 
   // ---- gotowanie ----
@@ -101,7 +140,7 @@
     return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + `<div class="rcbig">${esc(s.t)}</div>${pics(s.id).map(f => img(f, 'rcm')).join('')}
       ${m ? `<button class="b rcst" id="rcT" onclick="rcTimer(${m[1]})">⏱ Start ${m[1]} min</button>` : ''}
       <div class="rcn"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${V.i < S2.length - 1 ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcBack()">✅ Gotowe!</button>'}</div>
-      <details class="card"><summary>Składniki (${r.yl ? fmt(V.p) + ' × ' + esc(r.yl) : fmt(V.p) + ' porcji'})</summary>${ingList(r, false)}</details>`;
+      <details class="card"><summary>Składniki (${r.yl ? fmt(V.p) + ' × ' + esc(r.yl) : fmt(V.p) + ' porcji'})</summary>${ingList(r)}</details>`;
   }
   const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .4, .8, 1.2].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .25); }); } catch (e) { } };
   window.rcTimer = min => {
