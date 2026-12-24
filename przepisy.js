@@ -98,7 +98,10 @@
   // ---- przepis ----
   const cur = () => byId('recipes', V.id);
   const k = r => V.p / (r.portions || 4);
-  const lines = r => String(r.ing || '').split('\n').map(s => s.trim()).filter(Boolean);
+  // wiersz zakończony dwukropkiem to nagłówek („Na bezę:”) – widać go w przepisie, ale nie trafia na zakupy
+  const allLines = r => String(r.ing || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const isHead = l => /:$/.test(l);
+  const lines = r => allLines(r).filter(l => !isHead(l));
   // ---- zawsze gramy, kilogramy i mililitry ----
   // [co, g w szklance 250 ml, g w łyżce, g w łyżeczce]; 0 = płyn (liczony w ml)
   const DENS = [[/wod[aęy]|mlek|olej|oliw|ocet|octu|\bsok|win[oa]\b|śmietan|bulion|rum|wódk/, 0], [/ziemniaczan|skrobi/, 180, 12, 4], [/cuk\S* pud|pudr/, 140, 10, 3], [/cuk/, 220, 15, 5], [/mąk|mące/, 160, 10, 3], [/\bs[óo]l/, 300, 18, 6], [/kakao/, 100, 8, 3],
@@ -124,7 +127,7 @@
     return { qty: num(n * [0, 250, 15, 5][i], 'ml'), name, from };
   }
   window.rcMetric = metric;
-  const ingList = r => lines(r).map(l => { const x = metric(scale(l, k(r))); return `<div class="rci">• <span>${esc((x.qty ? x.qty + ' ' : '') + x.name)}${x.from ? ` <small class="mut">(ok. – ${esc(x.from)})</small>` : ''}</span></div>`; }).join('');
+  const ingList = r => allLines(r).map(l => { if (isHead(l)) return `<div class="rci"><b>${esc(l)}</b></div>`; const x = metric(scale(l, k(r))); return `<div class="rci">• <span>${esc((x.qty ? x.qty + ' ' : '') + x.name)}${x.from ? ` <small class="mut">(ok. – ${esc(x.from)})</small>` : ''}</span></div>`; }).join('');
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
     return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
@@ -135,7 +138,7 @@
   }
   // układ tekstu jak w „Wklej gotowy”, więc ktoś z AS Rodzina może go od razu wkleić do siebie
   const shareOut = (r, K, p) => ['NAZWA: ' + r.name, r.yl ? '(przepis na ' + fmt(p) + ' × ' + r.yl + ')' : 'PORCJE: ' + fmt(p), r.time ? 'CZAS: ' + r.time : '', 'SKŁADNIKI:',
-    ...lines(r).map(l => { const x = metric(scale(l, K)); return '- ' + (x.qty ? x.qty + ' ' : '') + x.name; }), 'KROKI:', ...(r.steps || []).filter(s => s.t).map((s, i) => (i + 1) + '. ' + s.t)].filter(Boolean).join('\n');
+    ...allLines(r).map(l => { if (isHead(l)) return l; const x = metric(scale(l, K)); return '- ' + (x.qty ? x.qty + ' ' : '') + x.name; }), 'KROKI:', ...(r.steps || []).filter(s => s.t).map((s, i) => (i + 1) + '. ' + s.t)].filter(Boolean).join('\n');
   window.rcShareTxt = () => shareOut(cur(), k(cur()), V.p);
   window.rcShare = () => shareText(cur().name, rcShareTxt());
   window.rcPor = d => { V.p = Math.max(1, Math.round(V.p) + d); draw(); };
@@ -321,6 +324,20 @@
       steps: ['Połącz mąkę z olejem i solą.', 'Roztrzep jajko i „schowaj” je w mące (żeby nie ścięło się od razu).', 'Odczekaj chwilę, a potem wlej gorącą, przegotowaną wodę.', 'Najpierw wymieszaj wszystko łyżką (bo woda jest gorąca), a dopiero później wyrabiaj rękami.'].map((s, i) => ({ id: 'rc_pierogi_' + i, t: s })) });
     P['recipes|rc_pierogi'] = 1; saveAll(); schedSync(4000);
   }
+
+  // przepisy od Alana (24.12) – jak wyżej: u = 1, nie nadpisują zmian ani usunięcia
+  [["rc_bigos", "Bigos", "Dania obiadowe", "2 kg kapusty", ["2 duże cebule (ok. 300 g)", "30 ml oleju", "0,5 kg karkówki", "0,5 kg łopatki", "200 g surowego boczku (kawałek)", "2 kg kapusty kiszonej", "45 g koncentratu pomidorowego (3 czubate łyżeczki)", "400 g pomidorów w puszce (1 puszka)", "sól, pieprz, papryka słodka (do smaku)"], ["Mięso w całości przypraw solą i pieprzem.", "Kapustę pokrój, wrzuć do dużego garnka, zalej wodą i zagotuj.", "Olej rozgrzej w garnku, w międzyczasie pokrój cebulę na drobne łódeczki lub kostkę.", "Na gorący olej włóż mięso, a gdy się podsmaży, obróć na drugą stronę.", "Kapustę 3 razy zagotuj, odlewając wodę (pierwsze odlanie zostaw).", "Do przypieczonego mięsa dorzuć cebulę.", "Gdy cebula się zeszkli, zalej mięso gorącą wodą i całość przełóż do piekarnika (200°C na 2 h).", "Mięso ostudź i pokrój na małe kawałeczki.", "Podgrzej, wlej pomidory z puszki i dodaj koncentrat.", "Wszystko dokładnie wymieszaj i dorzuć kapustę do mięsa.", "Dopraw papryką słodką, solą i pieprzem do smaku. Wszystko musi się zagotować."]],
+   ["rc_leniwe", "Leniwe pierogi / kopytka", "Dania obiadowe", "200 g twarogu", ["200 g twarogu półtłustego lub tłustego", "80 g mąki pszennej", "1 jajko", "8 g cukru wanilinowego (pół opakowania)", "masło i cukier do podania"], ["Ubij jajko, twaróg przetrzyj przez sito lub rozgnieć widelcem.", "Dodaj do niego mąkę, jajko i cukier. Zagnieć ciasto.", "Z ciasta formuj wałki i pokrój kluski ukośnie na paski 2–3 cm.", "Zagotuj wodę. Do osolonego wrzątku wrzuć leniwe i delikatnie mieszając, odczekaj około 1–2 minuty od wypłynięcia.", "Polej masłem i posyp cukrem."]],
+   ["rc_brownie", "Brownie", "Desery i ciasta", "4 jajka", ["100 g gorzkiej czekolady", "200 g mlecznej czekolady", "80 g mąki", "100 g masła", "220 g cukru", "4 jajka", "30 ml ekstraktu waniliowego", "śmietana i maliny (do dekoracji)"], ["Jajka wbij do miski, dodaj ekstrakt waniliowy i dokładnie wymieszaj z cukrem.", "Połamane oba rodzaje czekolady roztop w kąpieli wodnej i dodaj masło.", "Dolej masę jajeczną i dosyp mąkę. Wymieszaj, żeby nie było grudek.", "Przełóż do foremki i piecz w 180°C przez ok. 25–30 minut."]],
+   ["rc_murzynek", "Murzynek", "Desery i ciasta", "4 jajka", ["250 g margaryny (najlepiej z murzynkiem)", "320 g mąki", "440 g cukru", "4 jajka (rozdzielić)", "30 g kakao", "125 ml mleka", "16 g cukru wanilinowego", "10 g proszku do pieczenia"], ["Margarynę roztop, dodaj mleko i cukier, mieszaj do roztopienia.", "Dodaj kakao, cały czas mieszając (nie trzeba zagotować).", "Odlej ok. 125 ml masy do polania na wierzch, a resztę ostudź.", "Ubij białka.", "Do ostudzonej masy dodaj żółtka, cukier wanilinowy, mąkę z proszkiem do pieczenia i na koniec ubite białka.", "Piecz w 180°C z termoobiegiem do 50 minut.", "Po upieczeniu polej pozostałą polewą i zostaw do zastygnięcia. Przechowuj w lodówce w folii – dłużej będzie miękkie."]],
+   ["rc_ciasteczka", "Ciasteczka 3-składnikowe", "Desery i ciasta", "0,5 kg mąki", ["Na ciasto:", "0,5 kg mąki", "0,5 kg sera półtłustego", "0,5 kg masła lub margaryny", "Na mus i do posypania:", "jabłka słodkie", "cynamon", "5 g cukru na każde 1 jabłko", "sól (szczypta)", "woda", "cukier puder do posypki"], ["Ser i masło rozdrobnij, połącz z mąką i wstaw do lodówki na 1 h.", "Jabłka obierz, pokrój i przypraż na patelni z cynamonem, cukrem, solą i wodą, aż zrobi się mus.", "Ciastka wykrawaj i nałóż na każde mus.", "Piecz w 180°C przez 15–20 minut."]],
+   ["rc_rogale", "Rogale", "Desery i ciasta", "0,5 kg mąki", ["0,5 kg mąki", "10 g mąki (do zaczynu)", "2 jajka", "30 g cukru", "60 ml mleka", "60 g drożdży", "200 g masła", "powidła"], ["Drożdże pokrusz z odrobiną cukru, 10 g mąki i odrobiną mleka. Zostaw w ciepłym miejscu do wyrośnięcia.", "Do miski wsyp mąkę, 30 g cukru, rozdrobnione masło i wszystko siekaj nożem.", "Utrzep jajka i dalej siekaj.", "Dodaj zaczyn z drożdży i ugnieć ciasto ręką.", "Kulkę ciasta włóż do lodówki na co najmniej 1 h.", "Wałkuj cienko, nakładaj powidła i formuj rogale.", "Piecz w 180°C do zarumienienia. Polej lukrem na zimnej wodzie."]],
+   ["rc_gofry", "Gofry", "Desery i ciasta", "2 jajka", ["160 g mąki pszennej", "15 g drobnego cukru (lub 50 g)", "szczypta soli", "2 jajka", "270 ml mleka", "50 g masła"], ["Mąkę, cukier, sól, roztopione i przestudzone masło, żółtka oraz 90 ml mleka wymieszaj i roztrzep na gładką masę, dolewając powoli resztę mleka (180 ml).", "Odstaw na 5–10 minut. W tym czasie rozgrzej gofrownicę i ubij białka.", "Delikatnie wymieszaj białka z resztą ciasta.", "Piecz 7 minut."]],
+   ["rc_szarlotka", "Szarlotka", "Desery i ciasta", "250 g mąki", ["Na ciasto:", "250 g mąki pszennej", "5 g proszku do pieczenia", "30 g cukru", "125 g miękkiego masła", "3 żółtka", "Na nadzienie:", "3 duże jabłka (pokroić w kostkę)", "1 duże jabłko (potrzeć na dużych oczkach)", "2 g cynamonu", "5 g cukru wanilinowego", "Na bezę:", "3 białka", "180 g cukru", "szczypta soli"], ["Zagnieć składniki na ciasto.", "Jabłka pokrój i zetrzyj na tarce, wymieszaj wszystkie składniki nadzienia.", "Białka ubij na sztywno ze szczyptą soli, stopniowo dodając cukier.", "Dno formy wyłóż papierem do pieczenia i ugnieć ciasto na płasko, wysyp nadzienie, a na to ubite białka.", "Piecz ok. 40 minut w 180°C, góra–dół."]]].forEach(([id, name, cat, yl, ing, steps]) => {
+    if (byId('recipes', id)) return;
+    D.recipes.push({ id, u: 1, by: '', name, cat, portions: 1, yl, time: '', ing: ing.join('\n'), steps: steps.map((t, i) => ({ id: id + '_' + i, t })) });
+    P['recipes|' + id] = 1; saveAll(); schedSync(4000);
+  });
 
   // ---- wejścia ----
   if (!window.FRAME) {
