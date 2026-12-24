@@ -17,3 +17,4 @@
 - 1.9.79 (2026-12-24): Przepiśnik (zdjęcia, porcje, zakupy, tryb gotowania); po dodaniu nowej sekcji aplikacja pobiera arkusz od początku.
 - 1.9.80 (2026-12-24): działy w Przepiśniku, własne działy, przelicznik zamiast porcji, przepis na ciasto na pierogi.
 - 1.9.81 (2026-12-24): okienko „Sprawdź, czy masz” i sumowanie składników na liście zakupów.
+- 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.

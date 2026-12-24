@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 40, d: '2026-12-24', v: '1.9.82', it: [['⚖️ W przepisach łyżki, łyżeczki i szklanki zamieniają się na gramy i mililitry (to wartości przybliżone, obok widać oryginalną miarę)', ''], ['📤 Przepis możesz udostępnić znajomym jako tekst', '']] },
   { n: 39, d: '2026-12-24', v: '1.9.81', it: [['🛒 Przed dodaniem przepisu na zakupy zaznaczasz, co już masz, a te same składniki z różnych przepisów sumują się w jedną pozycję', '']] },
   { n: 38, d: '2026-12-24', v: '1.9.80', it: [['📖 Przepiśnik ma działy (dania obiadowe, zupy, przystawki, desery i inne), możesz dodać własny, a pierwszym przepisem jest ciasto na pierogi', '']] },
   { n: 37, d: '2026-12-24', v: '1.9.79', it: [['📖 Nowy Przepiśnik: przepisy ze zdjęciem potrawy i kroków, przeliczanie porcji, składniki jednym stuknięciem na listę zakupów i tryb gotowania', ''], ['📋 Gotowy przepis możesz wkleić, np. po przepisaniu go przez Gemini', '']] },

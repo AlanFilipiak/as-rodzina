@@ -70,15 +70,45 @@
   const cur = () => byId('recipes', V.id);
   const k = r => V.p / (r.portions || 4);
   const lines = r => String(r.ing || '').split('\n').map(s => s.trim()).filter(Boolean);
-  const ingList = r => lines(r).map(l => `<div class="rci">• <span>${esc(scale(l, k(r)))}</span></div>`).join('');
+  // ---- zawsze gramy, kilogramy i mililitry ----
+  // [co, g w szklance 250 ml, g w łyżce, g w łyżeczce]; 0 = płyn (liczony w ml)
+  const DENS = [[/wod[aęy]|mlek|olej|oliw|ocet|octu|\bsok|win[oa]\b|śmietan|bulion|rum|wódk/, 0], [/ziemniaczan|skrobi/, 180, 12, 4], [/cuk\S* pud|pudr/, 140, 10, 3], [/cuk/, 220, 15, 5], [/mąk|mące/, 160, 10, 3], [/\bs[óo]l/, 300, 18, 6], [/kakao/, 100, 8, 3],
+    [/proszk|proszek/, 180, 12, 4], [/\bsod[aęy]/, 220, 15, 5], [/cynamon|papryk[ai] w proszku|pieprz/, 110, 7, 2.5], [/mi[óo]d/, 350, 22, 7], [/masł|margaryn|smalc|smalec/, 230, 14, 5], [/ryż/, 200, 15, 5], [/płatk/, 100, 6, 2], [/bułk\S* tart/, 130, 8, 3], [/kasz/, 190, 14, 5],
+    [/orzech|migdał/, 120, 8, 3], [/rodzyn/, 160, 10, 4], [/wi[óo]rk/, 90, 6, 2], [/drożdż/, 150, 10, 4], [/dżem|powideł|powidł/, 320, 20, 7], [/koncentrat/, 280, 17, 6], [/majonez/, 240, 15, 5]];
+  const round = n => n >= 50 ? Math.round(n / 5) * 5 : n >= 5 ? Math.round(n) : Math.round(n * 2) / 2;
+  const num = (n, u) => n >= 1000 ? String(Math.round(n / 10) / 100).replace('.', ',') + (u === 'g' ? ' kg' : ' l') : String(round(n)).replace('.', ',') + ' ' + u;
+  // zwraca { qty, name, from } – from = oryginalna miara, jeśli przeliczona „na oko”
+  function metric(line) {
+    const l = line.trim().replace(/^pół\s+/i, '½ ').replace(/^(łyżka|łyżeczka|szklanka|kostka)(?=\s)/i, '1 $1');
+    let m = l.match(new RegExp('^(' + NUM + ')(?:\\s*[-–]\\s*(' + NUM + '))?\\s*(łyżecz\\S*|łyż\\S*|szklan\\S*|kost\\S*|kg|dag|dkg|g|ml|l)(?![a-ząćęłńóśźż.])\\s+(.+)$', 'i'));
+    let a, b, u, name;
+    if (m) [, a, b, u, name] = m;
+    else { const x = split(l); const y = x.qty.match(new RegExp('^(' + NUM + ')\\s*(kg|dag|dkg|g|ml|l)$', 'i')); if (!y) return Object.assign(x, { from: '' }); a = y[1]; u = y[2]; name = x.name; }
+    const n = val(b || a), low = name.toLowerCase(), U = u.toLowerCase();
+    const q = (g, unitOut) => ({ qty: num(g, unitOut), name, from: '' });
+    if (/^(kg|dag|dkg|g)$/.test(U)) return q(n * ({ kg: 1000, dag: 10, dkg: 10, g: 1 })[U], 'g');
+    if (U === 'ml' || U === 'l') return q(n * (U === 'l' ? 1000 : 1), 'ml');
+    const from = (b ? a + '–' + b : a) + ' ' + u, D2 = DENS.find(d => d[0].test(low));
+    if (/^kost/.test(U)) { const w = /masł|margaryn|smalc|smalec/.test(low) ? 200 : /drożdż/.test(low) ? 100 : 0; return w ? { qty: num(n * w, 'g'), name, from } : { qty: from, name, from: '' }; }
+    const i = /^łyżecz/.test(U) ? 3 : /^łyż/.test(U) ? 2 : 1;
+    if (D2 && D2[1]) return { qty: num(n * D2[i], 'g'), name, from };
+    return { qty: num(n * [0, 250, 15, 5][i], 'ml'), name, from };
+  }
+  window.rcMetric = metric;
+  const ingList = r => lines(r).map(l => { const x = metric(scale(l, k(r))); return `<div class="rci">• <span>${esc((x.qty ? x.qty + ' ' : '') + x.name)}${x.from ? ` <small class="mut">(ok. – ${esc(x.from)})</small>` : ''}</span></div>`; }).join('');
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
     return bar(esc(r.name), true, `<button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
       <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
       ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
-      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button></div>
+      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button></div>
       ${(r.steps || []).length ? `<button class="b pri rcst" onclick="rcCook()">👩‍🍳 Gotuję!</button><div class="card"><h2>Przygotowanie</h2>${r.steps.map((s, i) => `<div class="rcs"><b>${i + 1}.</b> ${esc(s.t)}${pics(s.id).map(f => img(f, 'rcf')).join('')}</div>`).join('')}</div>` : ''}`;
   }
+  // układ tekstu jak w „Wklej gotowy”, więc ktoś z AS Rodzina może go od razu wkleić do siebie
+  const shareOut = (r, K, p) => ['NAZWA: ' + r.name, r.yl ? '(przepis na ' + fmt(p) + ' × ' + r.yl + ')' : 'PORCJE: ' + fmt(p), r.time ? 'CZAS: ' + r.time : '', 'SKŁADNIKI:',
+    ...lines(r).map(l => { const x = metric(scale(l, K)); return '- ' + (x.qty ? x.qty + ' ' : '') + x.name; }), 'KROKI:', ...(r.steps || []).filter(s => s.t).map((s, i) => (i + 1) + '. ' + s.t)].filter(Boolean).join('\n');
+  window.rcShareTxt = () => shareOut(cur(), k(cur()), V.p);
+  window.rcShare = () => shareText(cur().name, rcShareTxt());
   window.rcPor = d => { V.p = Math.max(1, Math.round(V.p) + d); draw(); };
   window.rcMul = m => { V.p = Math.max(.5, V.p * m); draw(); };
   // ---- sumowanie ilości na liście zakupów ----
@@ -106,7 +136,7 @@
   }
   window.rcSum = sum;
   const onList = name => live('shop').find(s => !s.done && same(s.name || '') === same(name));
-  const need = () => { const r = cur(); return lines(r).map(l => split(bare(scale(l, k(r))))).filter(x => x.name); };
+  const need = () => { const r = cur(); return lines(r).map(l => metric(bare(scale(l, k(r))))).filter(x => x.name); };
   window.rcHave = () => go2({ v: 'have', id: V.id, p: V.p });
   function vHave() {
     const r = cur();
@@ -187,6 +217,7 @@
       if (m = l.match(/^nazwa\s*:\s*(.*)/i)) r.name = m[1];
       else if (m = l.match(/^porcje\s*:\s*(\d+)/i)) r.portions = +m[1];
       else if (m = l.match(/^czas\s*:\s*(.*)/i)) r.time = m[1];
+      else if (m = l.match(/^\(przepis na [\d½¼¾, ]+× (.+)\)$/i)) { r.yl = m[1]; r.portions = 1; }
       else if (/^składniki\s*:?$/i.test(l)) part = 'i';
       else if (/^(kroki|przygotowanie|wykonanie|sposób przygotowania)\s*:?$/i.test(l)) part = 's';
       else if (part === 'i') ing.push(l.replace(/^[-•*]\s*/, ''));
