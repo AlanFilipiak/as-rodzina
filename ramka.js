@@ -499,10 +499,12 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     const night = isNight(); s.classList.toggle('night', night); if (night && N && N.bright) N.bright(0.01);
     ssOv(); ssNext(); clearInterval(ssT); ssT = setInterval(() => { ssOv(); const nn = isNight(); if (nn !== s.classList.contains('night')) { s.classList.toggle('night', nn); if (N && N.bright) N.bright(nn ? 0.01 : -1); } if (!nn) ssNext(); }, S.rSlide * 1000);
   };
+  window.ssOff = () => ssHide();
   function ssHide() { if (!ssOn) return; ssOn = false; clearInterval(ssT); $('#ss').style.display = 'none'; if (N && N.bright) N.bright(-1); frView = 'home'; frRender(); }
   // pierwsze dotknięcie tylko budzi ekran – nic pod spodem się nie klika
   let swallow = 0;
   const wake = e => { last = Date.now();
+    if (e.target && e.target.closest && e.target.closest('#santa')) return;   // kartka od Mikołaja działa od pierwszego dotknięcia
     if (ssOn && e.target && e.target.closest && e.target.closest('#ssLamp')) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); ssHide(); swallow = Date.now() + 700; if (window.lamp) lamp(); return; }
     if (ssOn || Date.now() < swallow) { if (ssOn) { ssHide(); swallow = Date.now() + 700; } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
   ['touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: false }));
@@ -1491,6 +1493,7 @@ PAGES.ramka = {
       <div class="prow"><b>PIN rodzica</b><span>${L.pin ? '🔒 ustawiony' : 'brak'}</span><button class="b sm" onclick="pinSet('PIN rodzica do ramki',p=>frLock('pin',p))">${L.pin ? 'Zmień' : 'Ustaw'}</button></div>
       <p class="mut">Co wymaga PIN-u (PIN rodzica otwiera wszystko, także strony osób):</p>${LI.map(([k, l]) => k === 'games' ? lockTree(L) : `<label style="display:block"><input type="checkbox" ${(L.items || { opts: 1, rodzina: 1 })[k] ? 'checked' : ''} onchange="frLockItem('${k}',this.checked)"> ${l}</label>`).join('')}
       <p class="mut">PIN dla każdej osoby ustawisz na jej stronie (dotknij osoby wyżej).</p></div>`;
+    if (window.santaCard) h += santaCard();
     h += `<div class="card"><h2>📝 Karteczka na ramkę</h2><textarea id="ntT" rows="2" placeholder="np. Obiad o 14! 🍝  /  Brawo Noemi! ⭐"></textarea>
       <div class="btns">${['#fde68a', '#fbcfe8', '#bfdbfe', '#bbf7d0', '#fed7aa'].map((c, i) => `<button class="b nc${i ? '' : ' on'}" data-c="${c}" style="background:${c};width:44px" onclick="$$('.nc').forEach(x=>x.classList.remove('on'));this.classList.add('on')">&nbsp;</button>`).join('')}<button class="b pri" onclick="noteSend()">Przyklej na ramce</button></div>
       ${live('notes').map(n => `<div class="prow"><span style="background:${n.c};color:#222;padding:2px 8px;border-radius:6px">${esc(n.t)}</span><button class="b sm" onclick="del('notes','${n.id}');render()">✕</button></div>`).join('')}</div>`;
