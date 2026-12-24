@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 41, d: '2026-12-24', v: '1.9.83', it: [['📅 Z przepisu dodasz pojedynczy posiłek do jadłospisu, a zakupy zbiorą się tylko z tego, co zaplanowane od dziś', 't'], ['📌 Produkty „zawsze mam w domu” są w zakupach od razu odhaczone', ''], ['⭐ Przepisy oznaczysz jako ulubione, zaznaczysz komu smakowało i dopiszesz notatkę na następny raz', ''], ['🤔 „Co ugotować?” podpowiada z Waszych przepisów na podstawie tego, co masz', '']] },
   { n: 40, d: '2026-12-24', v: '1.9.82', it: [['⚖️ W przepisach łyżki, łyżeczki i szklanki zamieniają się na gramy i mililitry (to wartości przybliżone, obok widać oryginalną miarę)', ''], ['📤 Przepis możesz udostępnić znajomym jako tekst', '']] },
   { n: 39, d: '2026-12-24', v: '1.9.81', it: [['🛒 Przed dodaniem przepisu na zakupy zaznaczasz, co już masz, a te same składniki z różnych przepisów sumują się w jedną pozycję', '']] },
   { n: 38, d: '2026-12-24', v: '1.9.80', it: [['📖 Przepiśnik ma działy (dania obiadowe, zupy, przystawki, desery i inne), możesz dodać własny, a pierwszym przepisem jest ciasto na pierogi', '']] },

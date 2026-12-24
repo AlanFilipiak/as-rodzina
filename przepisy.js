@@ -38,7 +38,7 @@
   const awake = on => { try { if (!window.FRAME && N && N.keepOn) N.keepOn(on); else if (!N && navigator.wakeLock) { if (on) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => { }); else if (lock) { lock.release(); lock = null; } } } catch (e) { } };
   function draw() {
     if (!ov) return; const top = ov.scrollTop, same = ov.dataset.v === V.v;
-    ov.innerHTML = `<div class="rcw">${({ have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp })[V.v]()}</div>`;
+    ov.innerHTML = `<div class="rcw">${({ what: vWhat, plan: vPlan, have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp })[V.v]()}</div>`;
     ov.dataset.v = V.v; ov.scrollTop = same ? top : 0; loadImgs();
   }
   const go2 = v => { if (v.v === 'cook') awake(true); else if (V.v === 'cook') awake(false); V = v; draw(); };
@@ -46,22 +46,51 @@
   window.rcClose = () => { if (V.v === 'edit') return rcBack(); awake(false); if (ov) ov.style.display = 'none'; document.documentElement.classList.remove('rcOn'); };
   window.rcBack = () => {
     if (V.v === 'edit') { if (!confirm('Wyjść bez zapisywania?')) return; added.forEach(dropFile); return go2(E.id && byId('recipes', E.id) ? { v: 'one', id: E.id, p: E.portions } : { v: 'list' }); }
-    if (V.v === 'cook' || V.v === 'have') return go2({ v: 'one', id: V.id, p: V.p });
+    if (V.v === 'have' && V.jobs) return rcClose();
+    if (V.v === 'cook' || V.v === 'have' || V.v === 'plan') return go2({ v: 'one', id: V.id, p: V.p });
     if (V.v === 'list') return rcClose();
     go2({ v: 'list' });
   };
   const a0 = App.back; App.back = () => { if (ov && ov.style.display === 'block') { rcBack(); return true; } return a0(); };
 
   // ---- lista ----
-  const card = r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>🍲</span>'}<b>${esc(r.name)}</b><small>${r.time ? '⏱ ' + esc(r.time) : ''}</small></button>`;
+  const card = r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>🍲</span>'}<b>${r.fav ? '⭐ ' : ''}${esc(r.name)}</b><small>${r.time ? '⏱ ' + esc(r.time) + ' ' : ''}${liked(r)}</small></button>`;
+  const FACE = ['', '😕', '🙂', '😋'];
+  const liked = r => Object.entries(r.rate || {}).filter(([id, v]) => v && byId('children', id)).map(([id, v]) => FACE[v] + esc(kidName(id).slice(0, 1))).join(' ');
+  window.rcFav = () => { F = F === '*' ? '' : '*'; draw(); };
+  const upd = f => { const r = cur(); f(r); put('recipes', r); draw(); };
+  window.rcStar = () => upd(r => r.fav = r.fav ? 0 : 1);
+  // kolejne stuknięcia: brak → 😋 → 🙂 → 😕 → brak
+  window.rcRate = id => upd(r => { const v = (r.rate || {})[id] || 0; r.rate = Object.assign({}, r.rate, { [id]: v ? v - 1 : 3 }); });
+  window.rcNext = v => { const r = cur(); r.next = v.trim(); put('recipes', r); toast('Zapisano notatkę'); };
+  const extras = r => `<div class="card"><h2>💬 Następnym razem</h2><textarea rows="2" placeholder="np. mniej cukru, piec 5 minut dłużej" onchange="rcNext(this.value)">${esc(r.next || '')}</textarea></div>
+    ${kids().length ? `<div class="card"><h2>Komu smakowało?</h2><div class="rcf1">${kids().map(c => `<button class="b" onclick="rcRate('${c.id}')">${FACE[(r.rate || {})[c.id] || 0] || '▫️'} ${esc(c.name)}</button>`).join('')}</div></div>` : ''}`;
+
+  // ---- co ugotować z tego, co mam (tylko przepisy z przepiśnika) ----
+  let HAVE = '';
+  const stem = w => w.slice(0, Math.max(3, w.length - 2));
+  const words = s => bare(s).toLowerCase().split(/[\s,]+/).filter(w => w.length > 2);
+  function matches() {
+    const mine = HAVE.split(/[,;\n]+/).map(words).filter(w => w.length).map(w => w.map(stem));
+    const has = (name, list) => list.some(ws => ws.every(s => words(name).some(w => w.startsWith(s))));
+    const always = pantry().map(n => words(n).map(stem)).filter(w => w.length);
+    return all().map(r => { const N2 = lines(r).map(l => metric(bare(l)).name).filter(Boolean), hit = N2.filter(n => has(n, mine)), miss = N2.filter(n => !has(n, mine) && !has(n, always)); return { r, hit, miss }; })
+      .filter(x => x.hit.length).sort((a, b) => a.miss.length - b.miss.length || b.hit.length - a.hit.length);
+  }
+  window.rcMatches = matches;
+  const whatList = () => { if (!HAVE.trim()) return '<p class="mut">Wpisz po przecinku, np. jajka, mleko, mąka.</p>'; const L = matches(); return L.length ? L.map(x => `<div class="card" onclick="rcShow('${x.r.id}')"><b>${esc(x.r.name)}</b><div class="mut">${x.miss.length ? 'brakuje: ' + esc(x.miss.join(', ')) : '✅ masz wszystko'}</div></div>`).join('') : '<p class="mut">Żaden z Waszych przepisów tego nie używa.</p>'; };
+  window.rcWhat = () => go2({ v: 'what' });
+  window.rcType = v => { HAVE = v; $('#rcw').innerHTML = whatList(); };
+  const vWhat = () => bar('Co ugotować?', true) + `<p class="mut">Szukam wśród Waszych przepisów (nie w internecie). To, co masz zawsze (📌), liczy się samo.</p><textarea rows="3" placeholder="co masz w lodówce" oninput="rcType(this.value)">${esc(HAVE)}</textarea><div id="rcw">${whatList()}</div>`;
+
   const cards = () => {
-    const L = all().filter(r => (!F || catOf(r) === F) && (r.name + ' ' + catOf(r) + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase()));
+    const L = all().filter(r => (!F || (F === '*' ? r.fav : catOf(r) === F)) && (r.name + ' ' + catOf(r) + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase()));
     if (!L.length) return `<p class="mut">${Q || F ? 'Nic tu nie ma.' : 'Nie ma jeszcze przepisów. Dodaj pierwszy.'}</p>`;
-    return cats().filter(c => L.some(r => catOf(r) === c)).map(c => `<h3 class="rch">${esc(c)}</h3><div class="rcg">${L.filter(r => catOf(r) === c).map(card).join('')}</div>`).join('');
+    return (F === '*' ? '' : '') + cats().filter(c => L.some(r => catOf(r) === c)).map(c => `<h3 class="rch">${esc(c)}</h3><div class="rcg">${L.filter(r => catOf(r) === c).map(card).join('')}</div>`).join('');
   };
   const chips = () => [''].concat(cats()).map((c, i) => `<button class="b${c === F ? ' pri' : ''}" onclick="rcCat(${i})">${c ? esc(c) + (all().filter(r => catOf(r) === c).length ? ' ' + all().filter(r => catOf(r) === c).length : '') : 'Wszystkie'}</button>`).join('');
   const vList = () => bar('📖 Przepiśnik', false) + `<div class="btns"><button class="b pri" onclick="rcEdit()">＋ Nowy przepis</button><button class="b" onclick="rcImp()">📋 Wklej gotowy</button></div>
-    <input placeholder="🔎 Szukaj po nazwie lub składniku" value="${esc(Q)}" oninput="rcFind(this.value)"><div class="rcf1">${chips()}</div><div id="rcg">${cards()}</div>`;
+    <input placeholder="🔎 Szukaj po nazwie lub składniku" value="${esc(Q)}" oninput="rcFind(this.value)"><div class="rcf1">${chips()}<button class="b${F === '*' ? ' pri' : ''}" onclick="rcFav()">⭐ Ulubione</button></div><button class="b" style="width:100%" onclick="rcWhat()">🤔 Co ugotować z tego, co mam?</button><div id="rcg">${cards()}</div>`;
   window.rcFind = q => { Q = q; $('#rcg').innerHTML = cards(); loadImgs(); };
   window.rcCat = i => { F = [''].concat(cats())[i]; draw(); };
   window.rcShow = id => go2({ v: 'one', id, p: (byId('recipes', id) || {}).portions || 4 });
@@ -98,11 +127,11 @@
   const ingList = r => lines(r).map(l => { const x = metric(scale(l, k(r))); return `<div class="rci">• <span>${esc((x.qty ? x.qty + ' ' : '') + x.name)}${x.from ? ` <small class="mut">(ok. – ${esc(x.from)})</small>` : ''}</span></div>`; }).join('');
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
-    return bar(esc(r.name), true, `<button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
+    return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
       <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
       ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
-      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button></div>
-      ${(r.steps || []).length ? `<button class="b pri rcst" onclick="rcCook()">👩‍🍳 Gotuję!</button><div class="card"><h2>Przygotowanie</h2>${r.steps.map((s, i) => `<div class="rcs"><b>${i + 1}.</b> ${esc(s.t)}${pics(s.id).map(f => img(f, 'rcf')).join('')}</div>`).join('')}</div>` : ''}`;
+      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button>${window.FRAME ? '' : '<button class="b" style="width:100%;margin-top:8px" onclick="rcPlan()">📅 Zaplanuj (jadłospis)</button>'}</div>
+      ${(r.steps || []).length ? `<button class="b pri rcst" onclick="rcCook()">👩‍🍳 Gotuję!</button><div class="card"><h2>Przygotowanie</h2>${r.steps.map((s, i) => `<div class="rcs"><b>${i + 1}.</b> ${esc(s.t)}${pics(s.id).map(f => img(f, 'rcf')).join('')}</div>`).join('')}</div>` : ''}` + extras(r);
   }
   // układ tekstu jak w „Wklej gotowy”, więc ktoś z AS Rodzina może go od razu wkleić do siebie
   const shareOut = (r, K, p) => ['NAZWA: ' + r.name, r.yl ? '(przepis na ' + fmt(p) + ' × ' + r.yl + ')' : 'PORCJE: ' + fmt(p), r.time ? 'CZAS: ' + r.time : '', 'SKŁADNIKI:',
@@ -136,38 +165,90 @@
   }
   window.rcSum = sum;
   const onList = name => live('shop').find(s => !s.done && same(s.name || '') === same(name));
-  const need = () => { const r = cur(); return lines(r).map(l => metric(bare(scale(l, k(r))))).filter(x => x.name); };
+  // „zawsze mam w domu” – wspólne dla rodziny
+  const pantry = () => fam().pantry || [];
+  window.rcPin = name => { const f = fam(), p = f.pantry || [], n = same(name); f.pantry = p.includes(n) ? p.filter(x => x !== n) : p.concat(n); put('family', f); draw(); };
+
+  // ---- sprawdź, czy masz (jeden przepis albo kilka z jadłospisu) ----
+  const jobs = () => V.jobs || [{ r: cur(), K: k(cur()) }];
+  function need() {
+    const G = {};
+    jobs().forEach(({ r, K }) => lines(r).forEach(l => {
+      const x = metric(bare(scale(l, K))); if (!x.name) return;
+      const g = G[same(x.name)] || (G[same(x.name)] = { name: x.name, q: [], by: {} });
+      g.q.push(x.qty); (g.by[r.id] || (g.by[r.id] = { n: r.name, q: [] })).q.push(x.qty);
+    }));
+    return Object.values(G).map(g => Object.assign(g, { qty: sum(g.q) }));
+  }
   window.rcHave = () => go2({ v: 'have', id: V.id, p: V.p });
   function vHave() {
-    const r = cur();
-    return bar('Sprawdź, czy masz', true) + `<p class="mut">Zaznacz to, co masz w domu. Reszta trafi na listę zakupów.</p>
-      <div class="card">${need().map((x, i) => { const o = onList(x.name); return `<label class="rci"><input type="checkbox" class="rck" data-i="${i}" onchange="rcCnt()"><span><b>Mam</b> – ${esc((x.qty ? x.qty + ' ' : '') + x.name)}${o ? `<small class="mut" style="display:block">na liście już jest${o.qty ? ': ' + esc(o.qty) : ''}</small>` : ''}</span></label>`; }).join('')}</div>
-      <button class="b pri rcst" id="rcGo" onclick="rcShop()">🛒 Dodaj brakujące (${need().length})</button>`;
+    const L = need(), P2 = pantry(), miss = L.filter(x => !P2.includes(same(x.name))).length;
+    return bar('Sprawdź, czy masz', true) + (V.jobs ? `<p class="mut">Z jadłospisu: ${esc(V.jobs.map(j => j.r.name).join(', '))}</p>` : '') + `<p class="mut">Zaznacz to, co masz w domu. Reszta trafi na listę zakupów. 📌 = zawsze mam (sól, olej…).</p>
+      <div class="card">${L.map((x, i) => { const o = onList(x.name), pin = P2.includes(same(x.name)); return `<div class="rch2"><label class="rci"><input type="checkbox" class="rck" data-i="${i}" ${pin ? 'checked' : ''} onchange="rcCnt()"><span><b>Mam</b> – ${esc((x.qty ? x.qty + ' ' : '') + x.name)}${o ? `<small class="mut" style="display:block">na liście już jest${o.qty ? ': ' + esc(o.qty) : ''}</small>` : ''}</span></label><button class="rcpin${pin ? ' on' : ''}" data-n="${esc(x.name)}" onclick="rcPin(this.dataset.n)">📌</button></div>`; }).join('')}</div>
+      <button class="b pri rcst" id="rcGo" onclick="rcShop()">${miss ? '🛒 Dodaj brakujące (' + miss + ')' : '✅ Mam wszystko'}</button>`;
   }
   window.rcCnt = () => { const n = ov.querySelectorAll('.rck:not(:checked)').length; $('#rcGo').textContent = n ? '🛒 Dodaj brakujące (' + n + ')' : '✅ Mam wszystko'; };
   window.rcShop = () => {
-    const r = cur(), L = need(), miss = [...ov.querySelectorAll('.rck:not(:checked)')].map(e => L[+e.dataset.i]);
-    // ta sama rzecz dwa razy w jednym przepisie też się sumuje
-    const G = {}; miss.forEach(x => { const g = G[same(x.name)] || (G[same(x.name)] = { name: x.name, q: [] }); g.q.push(x.qty); });
-    Object.values(G).forEach(g => {
+    const L = need(), miss = [...ov.querySelectorAll('.rck:not(:checked)')].map(e => L[+e.dataset.i]), pm = prodMap();
+    miss.forEach(g => {
       let o = onList(g.name);
-      if (!o) { const c = live('catalog').find(s => same(s.name || '') === same(g.name)); o = { name: g.name, qty: '', shop: '', cat: (c && c.cat) || 'Inne', done: 0 }; }
+      if (!o) { const c = live('catalog').find(s => same(s.name || '') === same(g.name)), p = pm[same(g.name)] || {}; o = { name: g.name, qty: '', shop: p.shop || '', cat: p.cat || (c && c.cat) || 'Inne', done: 0 }; }
       // rc: ile dołożył który przepis (ponowne wysłanie zastępuje), base: to, co wpisano ręcznie
       if (!o.rc || o.qty !== o.rcq) { o.base = o.qty || ''; o.rc = {}; }
-      o.rc = Object.assign({}, o.rc, { [r.id]: { q: sum(g.q), n: r.name } });
+      o.rc = Object.assign({}, o.rc); Object.keys(g.by).forEach(id => { o.rc[id] = { q: sum(g.by[id].q), n: g.by[id].n }; });
       o.qty = o.rcq = sum([o.base].concat(Object.values(o.rc).map(v => v.q)));
       o.note = Object.values(o.rc).map(v => v.n).join(', ');
       put('shop', o);
     });
-    const n = Object.keys(G).length; go2({ v: 'one', id: V.id, p: V.p }); toast(n ? '🛒 Na liście zakupów: ' + n : 'Masz wszystko – nic nie dodałem');
+    const done = () => toast(miss.length ? '🛒 Na liście zakupów: ' + miss.length : 'Masz wszystko – nic nie dodałem');
+    if (V.jobs) { rcClose(); render(); } else go2({ v: 'one', id: V.id, p: V.p });
+    done();
   };
+
+  // ---- pojedynczy posiłek do jadłospisu ----
+  window.rcPlan = () => go2({ v: 'plan', id: V.id, p: V.p });
+  function vPlan() {
+    const r = cur(), meal = catOf(r) === 'Śniadania i kolacje' ? 'Kolacja' : 'Obiad';
+    return bar('Zaplanuj: ' + esc(r.name), true) + `<label>Dzień<input type="date" id="rpd" value="${today()}"></label><label>Posiłek<select id="rpm">${MEALS.map(m => `<option${m === meal ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+      <p class="mut">${r.yl ? 'Ilość: ' + fmt(V.p) + ' × ' + esc(r.yl) : 'Porcje: ' + fmt(V.p)}</p><button class="b pri rcst" onclick="rcPlanGo()">📅 Dodaj do jadłospisu</button>`;
+  }
+  window.rcPlanGo = () => {
+    const r = cur(), date = $('#rpd').value || today();
+    put('menu', { date, meal: $('#rpm').value, dish: r.name, rid: r.id, por: V.p });
+    go2({ v: 'one', id: V.id, p: V.p }); toast('📅 W jadłospisie: ' + fmtD(date)); if (pages.length) render();
+  };
+  const recipeOf = m => (m.rid && all().find(r => r.id === m.rid)) || all().find(r => r.name.toLowerCase() === String(m.dish || '').toLowerCase());
+  if (!window.FRAME) {
+    // zakupy z jadłospisu: tylko dni od dziś, puste dni i dania bez składników pomijamy
+    window.menuShop = () => {
+      const W = weekDays(menuWk), D = dishes(), J = [];
+      live('menu').filter(m => W.includes(m.date) && (menuWk < 0 || m.date >= today())).forEach(m => {
+        const r = recipeOf(m), d = !r && D.find(x => x.name.toLowerCase() === String(m.dish).toLowerCase());
+        if (r) J.push({ r, K: (m.por || r.portions || 4) / (r.portions || 4) });
+        else if (d && d.ing.length) J.push({ r: { id: 'dish_' + d.name, name: d.name, ing: d.ing.map(l => { const [n, q] = String(l).split(/\s+[–-]\s+/); return (q ? q + ' ' : '') + n; }).join('\n') }, K: 1 });
+      });
+      if (!J.length) return toast('Nie ma zaplanowanych dań ze składnikami');
+      rcOpen(); go2({ v: 'have', jobs: J });
+    };
+    const m0 = window.menuAdd;
+    window.menuAdd = (date, rec) => {
+      m0(date, rec);
+      const L = all(), inp = $('#md'); if (!inp || !L.length) return;
+      inp.parentElement.insertAdjacentHTML('beforebegin', `<label>Z przepiśnika<select id="mr"><option value="">—</option>${L.map(r => `<option value="${r.id}"${rec && rec.rid === r.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>`);
+      $('#mr').onchange = e => { const r = byId('recipes', e.target.value); if (r) inp.value = r.name; };
+      const ok = $('#mok').onclick;
+      $('#mok').onclick = () => { const m = rec || null, r = recipeOf({ dish: inp.value.trim(), rid: $('#mr').value }), name = inp.value.trim();
+        if (r && r.name === name) { const e = m || { date }; e.dish = name; e.meal = $('#mm').value; e.rid = r.id; if (!e.por) e.por = r.portions || 4; put('menu', e); closeSheet(); render(); } else { if (m) delete m.rid; ok(); } };
+      if (rec && recipeOf(rec)) { $('#mok').insertAdjacentHTML('beforebegin', '<button class="b" id="mrv">📖 Przepis</button>'); $('#mrv').onclick = () => { const r = recipeOf(rec); closeSheet(); rcOpen(); go2({ v: 'one', id: r.id, p: rec.por || r.portions || 4 }); }; }
+    };
+  }
 
   // ---- gotowanie ----
   window.rcCook = () => go2({ v: 'cook', id: V.id, p: V.p, i: 0 });
   window.rcStep = d => { V.i += d; draw(); ov.scrollTop = 0; };
   function vCook() {
     const r = cur(), S2 = r.steps, s = S2[V.i], m = s.t.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?min/i);
-    return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + `<div class="rcbig">${esc(s.t)}</div>${pics(s.id).map(f => img(f, 'rcm')).join('')}
+    return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + (r.next && !V.i ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + `<div class="rcbig">${esc(s.t)}</div>${pics(s.id).map(f => img(f, 'rcm')).join('')}
       ${m ? `<button class="b rcst" id="rcT" onclick="rcTimer(${m[1]})">⏱ Start ${m[1]} min</button>` : ''}
       <div class="rcn"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${V.i < S2.length - 1 ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcBack()">✅ Gotowe!</button>'}</div>
       <details class="card"><summary>Składniki (${r.yl ? fmt(V.p) + ' × ' + esc(r.yl) : fmt(V.p) + ' porcji'})</summary>${ingList(r)}</details>`;
@@ -255,7 +336,7 @@
   document.head.insertAdjacentHTML('beforeend', `<style>#rc{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;display:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}html.rcOn #toast{z-index:95}html.rcOn body{overflow:hidden}
 .rcw{max-width:900px;margin:0 auto;padding:10px 14px 40px}.rcw input:not([type=checkbox]),.rcw textarea,.rcw select{width:100%;box-sizing:border-box}.rcw label{display:block;margin:8px 0}.rcw .btns{margin-bottom:6px}
 .rcb{display:flex;align-items:center;margin-bottom:10px}.rcb h2{flex:1;margin:0 8px;font-size:20px}.rcb .b{flex:0 0 auto;width:auto;margin-left:6px}
-.rch{margin:18px 0 0}.rcf1{display:flex;flex-wrap:wrap;margin-top:8px}.rcw .rcf1 .b{flex:0 0 auto;width:auto;margin:0 6px 6px 0;padding:8px 12px}.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:10px;margin-top:10px}.rcc{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:18px;padding:0 0 10px;font:inherit;overflow:hidden}.rcc img,.rcc>span{display:block;width:100%;height:120px;object-fit:cover;font-size:56px;line-height:120px}.rcc b{display:block;padding:6px 8px 0}.rcc small{color:var(--mut)}
+.rch2{display:flex;align-items:center}.rch2 label{flex:1}.rcpin{border:0;background:none;font-size:18px;opacity:.3;padding:8px}.rcpin.on{opacity:1}.rch{margin:18px 0 0}.rcf1{display:flex;flex-wrap:wrap;margin-top:8px}.rcw .rcf1 .b{flex:0 0 auto;width:auto;margin:0 6px 6px 0;padding:8px 12px}.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:10px;margin-top:10px}.rcc{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:18px;padding:0 0 10px;font:inherit;overflow:hidden}.rcc img,.rcc>span{display:block;width:100%;height:120px;object-fit:cover;font-size:56px;line-height:120px}.rcc b{display:block;padding:6px 8px 0}.rcc small{color:var(--mut)}
 .rcm{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:16px;margin:8px 0}.rcf{display:block;max-width:320px;width:100%;border-radius:12px;margin:6px 0}
 .rcp{display:flex;align-items:center;flex-wrap:wrap;margin:8px 0}.rcp .b{flex:0 0 auto;width:auto;min-width:46px;margin:2px 4px}.rcp strong{font-size:22px;min-width:40px;text-align:center}
 .rcw .rci{display:flex;align-items:flex-start;margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:17px}.rci input{margin:3px 10px 0 0;width:20px;height:20px;flex:none}.rcs{padding:8px 0;border-bottom:1px solid var(--ln);line-height:1.45}
