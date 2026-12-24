@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 44, d: '2026-12-24', v: '1.9.86', it: [['🔔 Gdy na ramce wyskakuje kartka od Mikołaja, dzwoni głośny dzwonek aż do kliknięcia „Otwórz” (najdłużej 90 sekund)', 'r']] },
   { n: 43, d: '2026-12-24', v: '1.9.85', it: [['🔊 Film od Mikołaja odtwarza się na ramce z maksymalną głośnością', 'r']] },
   { n: 42, d: '2026-12-24', v: '1.9.84', it: [['🎅 Film od Mikołaja: w ustawieniach ramki wklejasz link z Dysku, a na ramce w wybranej chwili wyskakuje kartka, po której stuknięciu rusza film', '']] },
   { n: 41, d: '2026-12-24', v: '1.9.83', it: [['📅 Z przepisu dodasz pojedynczy posiłek do jadłospisu, a zakupy zbiorą się tylko z tego, co zaplanowane od dziś', 't'], ['📌 Produkty „zawsze mam w domu” są w zakupach od razu odhaczone', ''], ['⭐ Przepisy oznaczysz jako ulubione, zaznaczysz komu smakowało i dopiszesz notatkę na następny raz', ''], ['🤔 „Co ugotować?” podpowiada z Waszych przepisów na podstawie tego, co masz', '']] },

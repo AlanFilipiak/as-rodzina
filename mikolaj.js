@@ -31,12 +31,14 @@
   // ---- ramka ----
   const V = () => window.__santa || (N && N.videoState ? N : null);
   let shown = 0, last = '', box = null;
-  const hide = () => { if (box) { box.remove(); box = null; } };
+  const ringBell = on => { const v = V(); if (v && v.santaRing) v.santaRing(on); };
+  const hide = () => { if (box) { if (box.className === 'big') ringBell(false); box.remove(); box = null; } };
   function card(vid, big) {
     hide(); if (big && window.ssOff) ssOff(); box = document.createElement('div'); box.id = 'santa'; box.className = big ? 'big' : '';
     box.innerHTML = big ? `<div class="snw"><div class="sne">🎅</div><h1>Masz wiadomość od Świętego Mikołaja!</h1><button class="snp">▶ Otwórz</button></div>${[...Array(30)].map((_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 7) % 11}s;animation-duration:${7 + i % 5}s">❄</i>`).join('')}` : '<button class="snp">🎅 Film od Mikołaja</button>';
     box.querySelector('.snp').onclick = () => { card(vid, false); V().videoPlay(vid); };
     document.body.appendChild(box);
+    if (big) ringBell(true);
   }
   function tick() {
     const v = V(); if (!v) return;
