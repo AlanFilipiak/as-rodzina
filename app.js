@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.78';
+const WEB_VER = '1.9.79';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -21,10 +21,12 @@ const ST = {
   get(k, def) { try { const v = N ? N.load(k) : localStorage.getItem('rd_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { const s = JSON.stringify(v); try { N ? N.save(k, s) : localStorage.setItem('rd_' + k, s); } catch (e) { } }
 };
-const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop'];
+const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes'];
 const PAGES = {}, TABS = {};
 let D = ST.get('data', {}); COLS.forEach(c => { if (!Array.isArray(D[c])) D[c] = []; });
 let S = Object.assign({ me: '', url: '', key: '', rev: 0, calId: '', calKw: 'lekarz, wizyta, przychodnia, pediatra, szczepienie, dentysta, bilans', remind: 60, lastSync: 0, syncErr: '' }, ST.get('set', {}));
+// nowa sekcja po aktualizacji: pobierz arkusz od początku, żeby nie zgubić wpisów dodanych przez nowsze urządzenia
+if (S.colsN !== COLS.length) { S.rev = 0; S.colsN = COLS.length; }
 let P = ST.get('pending', {});
 const IS_WEB = !N;
 // Adres kreatora (Kreator.gs wdrożony raz przez Alana) – można też wpisać w Więcej
