@@ -13,3 +13,4 @@
 - 1.9.75 (2026-12-22): nowy wygląd widgetów Zdrowie i Dzieci wg wzoru.
 - 1.9.76 (2026-12-23): guzik odśwież w widgecie zakupów.
 - 1.9.77 (2026-12-24): blokada ramki – gry jako drzewo, każda blokowana osobno.
+- 1.9.78 (2026-12-24): ikony osób i panel osoby na pulpicie, dziennik wypróżnień, podpis i odbiorcy rysunków, galeria na ramce.

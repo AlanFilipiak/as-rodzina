@@ -168,7 +168,7 @@ if (window.FRAME) (() => {
   const COLS_P = ['#111827', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#a16207', '#9ca3af', '#ffffff'];
   const PT = window.PT = { col: '#111827', w: 12, er: 0, hist: [] };
   window.nkPaint = () => { frGo('paint'); setTimeout(ptInit, 30); };
-  const vPaint = () => nbar('🎨 Malowanie', `<button class="hb pri" onclick="ptSend()">📤 Wyślij rodzicom</button>`) + `<div class="vw" style="display:flex;flex-direction:column;align-items:center;padding-bottom:10px">
+  const vPaint = () => nbar('🎨 Malowanie', `<button class="hb" onclick="ptGal()">🖼️ Galeria</button><button class="hb pri" onclick="ptSend()">📤 Wyślij rodzicom</button>`) + `<div class="vw" style="display:flex;flex-direction:column;align-items:center;padding-bottom:10px">
     <div class="nk-tools">${COLS_P.map(c => `<button class="nk-c${!PT.er && PT.col === c ? ' on' : ''}" style="background:${c}" onclick="PT.col='${c}';PT.er=0;ptTools()"></button>`).join('')}
     ${[6, 12, 24, 44].map(w => `<button class="nk-sz${PT.w === w ? ' on' : ''}" onclick="PT.w=${w};ptTools()"><i style="width:${Math.min(40, w)}px;height:${Math.min(40, w)}px"></i></button>`).join('')}
     <button class="nk-tb${PT.er ? ' on' : ''}" onclick="PT.er=1;ptTools()">🧽 Gumka</button><button class="nk-tb" onclick="ptUndo()">↶ Cofnij</button><button class="nk-tb" onclick="ptClear()">🗑️ Wyczyść</button></div>
@@ -183,18 +183,41 @@ if (window.FRAME) (() => {
   };
   window.ptUndo = () => { const p = PT.hist.pop(); if (!p) return; PT.keep = p; ptInit(p); };
   window.ptClear = () => { const c = $('#ptC'); if (c && c.__undo) c.__undo(); PT.keep = null; ptInit(); };
+  const grown = () => kids().filter(isAdult), young = () => { const l = kids().filter(k => !isAdult(k)); return l.length ? l : kids(); };
   window.ptSend = () => {
     if (!S.url || !S.key) return toast('Ramka nie jest połączona z arkuszem');
-    pickKid('Czyj to rysunek?', async w => {
-      if (!w) return toast('Wybierz dziecko – gość nie może wysłać');
-      const c = $('#ptC'); if (!c) return; const sc = Math.min(1, 1200 / c.width), t = document.createElement('canvas'); t.width = c.width * sc; t.height = c.height * sc; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-      const data = t.toDataURL('image/jpeg', .75).split(',')[1]; toast('Wysyłam rysunek…');
-      const r = await post(S.url, { key: S.key, action: 'upload', id: 'rys_' + w, mime: 'image/jpeg', name: 'Rysunek ' + kidName(w) + ' ' + today() + '.jpg', data });
-      if (!r || !r.ok) return toast('Nie udało się: ' + ((r && r.err) || 'błąd'));
-      const old = byId('draws', 'dr_' + w); if (old && old.fid) post(S.url, { key: S.key, action: 'trash', fid: old.fid });
-      put('draws', { id: 'dr_' + w, who: w, whoN: kidName(w), fid: r.fid, date: new Date().toISOString() }); fanfare(); confetti(40); toast('Wysłane! Rodzice zobaczą rysunek w AS Rodzina 🎉');
-    });
+    sheet(`<h2>Kto narysował?</h2><div class="pk2">${young().map(k => `<button class="pkb" onclick="ptFor('${k.id}')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>`);
   };
+  window.ptFor = w => {
+    const P = grown(); if (!P.length) return ptGo(w, []);
+    sheet(`<h2>Dla kogo ten rysunek?</h2><div class="pk2">${P.map(k => `<button class="pkb sel" data-id="${k.id}" onclick="this.classList.toggle('sel')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>
+      <div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="ptGo('${w}')">📤 Wyślij</button></div>`);
+  };
+  window.ptGo = async (w, list) => {
+    const to = list || [...document.querySelectorAll('#sheet .pkb.sel')].map(b => b.dataset.id);
+    if (!list && !to.length) return toast('Zaznacz, dla kogo');
+    closeSheet(); const c = $('#ptC'); if (!c) return;
+    const sc = Math.min(1, 1200 / c.width), t = document.createElement('canvas'); t.width = c.width * sc; t.height = c.height * sc; const x = t.getContext('2d'); x.drawImage(c, 0, 0, t.width, t.height);
+    const toN = to.map(kidName), sign = kidName(w) + ' · ' + new Date().toLocaleDateString('pl-PL') + (toN.length ? '  dla: ' + toN.join(', ') : '');
+    x.font = '700 28px ' + getComputedStyle(document.body).fontFamily; const tw = x.measureText(sign).width;
+    x.fillStyle = 'rgba(255,255,255,.88)'; x.fillRect(t.width - tw - 34, t.height - 50, tw + 26, 42); x.fillStyle = '#111827'; x.textBaseline = 'middle'; x.fillText(sign, t.width - tw - 21, t.height - 29);
+    const data = t.toDataURL('image/jpeg', .75).split(',')[1]; toast('Wysyłam rysunek…');
+    const id = 'dr_' + uid(), r = await post(S.url, { key: S.key, action: 'upload', id, mime: 'image/jpeg', name: 'Rysunek ' + kidName(w) + ' ' + today() + '.jpg', data });
+    if (!r || !r.ok) return toast('Nie udało się: ' + ((r && r.err) || 'błąd'));
+    // w galerii zostaje 30 ostatnich rysunków dziecka
+    live('draws').filter(d => d.who === w).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(29).forEach(d => { if (d.fid) post(S.url, { key: S.key, action: 'trash', fid: d.fid }); del('draws', d.id); });
+    put('draws', { id, who: w, whoN: kidName(w), to, toN, fid: r.fid, date: new Date().toISOString() }); fanfare(); confetti(40); toast('Wysłane! Rysunek jest też w Galerii 🎉');
+  };
+  // ---- galeria (nie trafia do wygaszacza) ----
+  const GI = {};
+  const drList = () => live('draws').filter(d => d.fid).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const drCap = d => `${esc(d.whoN || kidName(d.who))} · ${new Date(d.date).toLocaleDateString('pl-PL')}`;
+  window.ptGal = () => {
+    const L = drList();
+    sheet(`<h2>🖼️ Galeria rysunków</h2>${L.length ? `<div style="display:flex;flex-wrap:wrap">${L.map(d => `<div style="width:23%;margin:1%;text-align:center" onclick="ptBig('${d.id}')"><img id="g_${d.id}" src="${GI[d.fid] || ''}" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;border-radius:10px"><div>${drCap(d)}</div></div>`).join('')}</div>` : '<p class="mut">Jeszcze nie ma rysunków.</p>'}`);
+    (async () => { for (const d of L) { if (GI[d.fid]) continue; const r = await post(S.url, { key: S.key, action: 'file', fid: d.fid }); if (r && r.ok) { GI[d.fid] = 'data:' + r.mime + ';base64,' + r.data; const e = document.getElementById('g_' + d.id); if (e) e.src = GI[d.fid]; } } })();
+  };
+  window.ptBig = id => { const d = byId('draws', id); if (d && GI[d.fid]) sheet(`<h2>${drCap(d)}</h2><img src="${GI[d.fid]}" style="width:100%;border-radius:12px;background:#fff"><button class="b" onclick="ptGal()">← Galeria</button>`); };
 
   window.nkQ = () => Q;
   // ---------- podpięcie widoków i menu gier ----------
@@ -216,8 +239,10 @@ if (!window.FRAME && typeof TABS !== 'undefined' && TABS.dash) (() => {
   window.drShow = fid => { const d = live('draws').find(x => x.fid === fid) || {}; if (IMG[fid] && IMG[fid] !== 'ł') sheet(`<h2>🎨 Rysunek: ${esc(d.whoN || kidName(d.who) || '')} <span class="mut" style="font-size:14px">${d.date ? new Date(d.date).toLocaleDateString('pl-PL') : ''}</span></h2><img src="${IMG[fid]}" style="width:100%;border-radius:12px;background:#fff">`); };
   const d0 = TABS.dash.r;
   TABS.dash.r = function () {
-    const L = live('draws').filter(d => d.fid).sort((a, b) => (b.date || '').localeCompare(a.date || '')); if (!L.length) return d0();
+    const me = (S.me || '').trim().toLowerCase(), my = me && kids().find(k => isAdult(k) && (k.name || '').toLowerCase() === me);
+    const all = live('draws').filter(d => d.fid && (!my || !d.to || !d.to.length || d.to.includes(my.id))).sort((a, b) => (b.date || '').localeCompare(a.date || '')); if (!all.length) return d0();
+    const L = window.drAll ? all : all.slice(0, 6);
     L.forEach(drLoad);
-    return d0() + `<div class="card"><h2>🎨 Rysunki dzieci</h2><div style="display:flex;flex-wrap:wrap">${L.map(d => `<div style="margin:4px;text-align:center;width:46%" onclick="drShow('${d.fid}')">${IMG[d.fid] && IMG[d.fid] !== 'ł' ? `<img src="${IMG[d.fid]}" style="width:100%;border-radius:10px;background:#fff">` : '<div class="mut" style="padding:30px 0">⏳</div>'}<div style="font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px">${byId('children', d.who) ? avatar(byId('children', d.who), 24) : ''}<b>${esc(d.whoN || kidName(d.who) || '?')}</b><span class="mut">· ${new Date(d.date).toLocaleDateString('pl-PL')}</span></div></div>`).join('')}</div></div>`;
+    return d0() + `<div class="card"><h2>🎨 Rysunki dzieci</h2><div style="display:flex;flex-wrap:wrap">${L.map(d => `<div style="margin:4px;text-align:center;width:46%" onclick="drShow('${d.fid}')">${IMG[d.fid] && IMG[d.fid] !== 'ł' ? `<img src="${IMG[d.fid]}" style="width:100%;border-radius:10px;background:#fff">` : '<div class="mut" style="padding:30px 0">⏳</div>'}<div style="font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px">${byId('children', d.who) ? avatar(byId('children', d.who), 24) : ''}<b>${esc(d.whoN || kidName(d.who) || '?')}</b></div><div class="mut" style="font-size:12px">${new Date(d.date).toLocaleDateString('pl-PL')}${d.toN && d.toN.length ? ' · dla: ' + esc(d.toN.join(', ')) : ''}</div></div>`).join('')}</div>${all.length > 6 ? `<button class="b sm" onclick="window.drAll=!window.drAll;render()">${window.drAll ? 'Pokaż mniej' : 'Wszystkie (' + all.length + ')'}</button>` : ''}</div>`;
   };
 })();
