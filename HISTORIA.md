@@ -49,3 +49,4 @@
 - 1.9.111 (2026-12-25): ulotki – odpowiedź Gemini bez „-” i „##”, tabele, rozbijanie list sosów i dodatków; polecenie prosi o blok kodu.
 - 1.9.112 (2026-12-25): ulotki – niewidoczne znaki z Gemini, rozmiar w nagłówku działu, grupy dodatków, dopłata za pół na pół. Ramka 1.6.58.
 - 1.9.113 (2026-12-25): ulotki – zaznaczanie kratką, wymiana składnika, ostrzeżenie o nieodhaczonych zdaniach, wege/ostre, wpisanie telefonu z ekranu zamówienia, naprawa przeskakiwania listy na ramce. Ramka 1.6.59.
+- 1.9.114 (2026-12-25): odliczanie.js – odliczanie dla dzieci włączane z telefonu, duży zegar na ramce, uprzedzenia, potwierdzenie z ramki. Ramka 1.6.60.

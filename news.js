@@ -2,6 +2,11 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 72, d: '2026-12-25', v: '1.9.114', it: [
+    ['⏱️ Kafel Odliczanie: wybierasz „Koniec bajki” i 10 minut, a ramka pokazuje dzieciom duży zegar na cały ekran.', 't'],
+    ['🎤 Możesz też powiedzieć: „za 10 minut koniec bajki”.', 't'],
+    ['➕ Z telefonu dokładasz 5 minut albo wyłączasz odliczanie i widzisz, czy ramka już je pokazuje.', 't'],
+    ['🔔 Ramka uprzedza dzieci 5 minut i minutę przed końcem, a na koniec dzwoni. Duży zegar można schować do małego.', 'r']] },
   { n: 71, d: '2026-12-25', v: '1.9.113', it: [
     ['☑️ W ulotce zaznaczasz dania samą kratką, a składniki zmieniasz później, stukając pozycję w zamówieniu.', ''],
     ['🔁 Składnik można wymienić na konkretny inny. Tekst do telefonu mówi wtedy, co wymienić i na co, i przypomina o pytaniu o dopłatę.', ''],
