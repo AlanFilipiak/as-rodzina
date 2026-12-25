@@ -1328,6 +1328,7 @@ function personHtml(id, big) {
   const L = lessonsOf(id), W = live('wishes').filter(w => w.who === id).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
   const box = (t, inner, btn) => `<div class="pbox"><div class="rowb"><h3>${t}</h3>${btn || ''}</div>${inner}</div>`;
   let h = `<div class="phead">${avatar(k, big ? 130 : 80)}<div><h2>${esc(k.name)}</h2><div class="pts">${points(id)} ⭐${streak(id) > 1 ? ` · 🔥 ${streak(id)} dni z rzędu` : ''} · ten tydzień +${weekPts(id)}</div><button class="b sm" onclick="photoPick('${id}')">📷 Zmień zdjęcie</button></div></div><div class="pgrid">`;
+  if (big) h += `<div class="pzd"><button onclick="editSym(null,'${id}')">🤒 Coś mnie boli</button><button onclick="tempDlg('${id}')">🌡️ Temperatura</button><button onclick="doseDlg({child:'${id}'})">💊 Podany lek</button></div>`;
   h += box('✅ Moje zadania na dziś', ch.map(c => { const ok = doneOf(c.id, td).some(x => x.who === id || c.who === id);
     return `<button class="chore${ok ? ' ok' : ''}" onclick="tickChore('${c.id}','${td}')"><i>${c.ico || '⭐'}</i><span>${esc(c.name)}</span><b>${ok ? '✓' : '+' + (c.pts || 0)}</b></button>`; }).join('') || '<p class="mut">Brak zadań na dziś 🎉</p>', `<button class="b sm" onclick="choreDlg()">＋</button>`)
     + (acts.length ? `<div style="margin-top:8px">${acts.map(a => `<div class="mut">🕒 ${esc(a.time || '')} ${esc(a.name)}${a.place ? ' · ' + esc(a.place) : ''}</div>`).join('')}</div>` : '');
@@ -1360,6 +1361,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 // ---------- PIN (blokada ramki i PIN-y osób) ----------
 function pinHash(p) { let h = 5381; const s = 'asr:' + p; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); }
+document.head.insertAdjacentHTML('beforeend', '<style>.pzd{display:flex;margin:10px 0}.pzd button{flex:1;margin:0 6px;border:0;border-radius:20px;background:#33343b;color:#f2f2f4;font:inherit;font-size:24px;font-weight:700;padding:22px 8px}</style>');
 function pinAsk(title, hashes, ok) {
   hashes = hashes.filter(Boolean); if (!hashes.length) return ok();
   let v = '';
