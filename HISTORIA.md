@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.107 (2026-12-25): gotowanie odejmuje ze Spiżarni; kod kreskowy (zxing.min.js, Open Food Facts) i data z opakowania (OCR) – kody.js; „Zużyjcie najpierw”; Dom i auto, Prezenty, Odbiory (domyślnie ukryte, flaga w kolekcji family), automatyczna kopia co tydzień na Dysk – domowe.js. Ramka 1.6.54. Skrypt arkusza bez zmian (v4).
 - 1.9.106 (2026-12-25): okno kafelków bez dubli (zawartość folderów pod folderem, S.foldHide), opcje: Aktualizacje z przyciskiem „Sprawdź”, Co nowego i Samouczek na górze, Skrypt arkusza w belce na dole, ikony na belkach. Ramka 1.6.53.
 - 1.9.105 (2026-12-25): odliczanie do godziny ustawiane z telefonu (wspólne wpisy cd_* w kolekcji frame), belki na stronie „Ramka w domu”, poprawka szerokości strony (przesunięty dolny pasek). Ramka 1.6.52.
 - 1.9.104 (2026-12-25): Przepiśnik – warianty dania (pola grp/vr), spaghetti: carbonara, ragù, ślepe; Do zrobienia – wybór priorytetu od razu w oknie dodawania (też na ramce) i zmiana po dotknięciu zadania na ramce. Ramka 1.6.51.

@@ -1,7 +1,7 @@
 // ---------- Opcje: zwijane „belki”, najczęściej używane na górze, podłączenia i pliki na dole ----------
 (() => {
-  const PHONE = [/^Aktualizacje/, /Co nowego/, /Samouczek/, /^Ja$/, /Sklepy/, /Moje produkty/, /Obowiązki/, /Urodziny/, /Wygląd/, /Ułatwienia/, /Rok szkolny/, /Wykreślanka/];
-  const PHONE_DOWN = [/Przewodnik/, /Arkusz rodziny/, /Synchronizacja/, /Kalendarz/, /Kopia/, /Skrypt arkusza/, /Raport/];
+  const PHONE = [/^Aktualizacje/, /Co nowego/, /Samouczek/, /^Ja$/, /Sklepy/, /Moje produkty/, /Obowiązki/, /Urodziny/, /Wygląd/, /Ułatwienia/, /Dodatkowe działy/, /Rok szkolny/, /Wykreślanka/];
+  const PHONE_DOWN = [/Przewodnik/, /Arkusz rodziny/, /Synchronizacja/, /Kalendarz/, /Kopia zapasowa/, /Automatyczna kopia/, /Skrypt arkusza/, /Raport/];
   const FR = [/^Aktualizacje/, /Co nowego/, /Samouczek/, /Motyw/, /Tryb nocny/, /Wygaszacz/, /Dzień dobry/, /gwiazd/i, /Pogoda/, /SOS/, /głosem/];
   const FR_DOWN = [/Połączenie z telefonami/, /Kalendarze/, /Ułożenie/, /Co potrafi/, /Połączenie z komputerem/];
   const RAM = [/^Ramka/, /Odliczanie do godziny/, /Karteczka/, /Niespodziank/, /^Osoby/, /Ile dni do/, /Wygaszacz/, /Wygląd/, /Blokada/, /śmieci/];

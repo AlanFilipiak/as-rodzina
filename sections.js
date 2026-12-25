@@ -82,7 +82,7 @@ TABS.dash.r = function () {
     stock: [low ? 'do uzupełnienia: ' + low : 'w porządku', low],
     school: [sn ? esc(sn.title || sn.kind) + ' · ' + esc(fmtD(sn.dt.slice(0, 10))) : 'nic w planie'],
     wardrobe: [ward ? 'brakuje: ' + ward : 'rozmiary dzieci'],
-    terms: [tsn.length ? 'kończy się: ' + tsn.length : 'wszystko ważne', tsn.length],
+    terms: [tsn.filter(t => t.grp !== 'dom').length ? 'kończy się: ' + tsn.filter(t => t.grp !== 'dom').length : 'wszystko ważne', tsn.filter(t => t.grp !== 'dom').length],
     exp: [zl(monthSum(today().slice(0, 7))) + ' w tym mies.'],
     contacts: [live('contacts').length + ' ' + plural(live('contacts').length, 'kontakt', 'kontakty', 'kontaktów')],
     vacc: ['kalendarz szczepień'],
@@ -250,8 +250,8 @@ function termEdit(id) {
     id ? { del: () => del('terms', id) } : {});
 }
 function pTerms() {
-  const l = live('terms').sort((a, b) => (a.exp || '9').localeCompare(b.exp || '9'));
-  return `<div class="btns"><button class="b pri" onclick="termEdit()">＋ Dokument / termin</button></div><div class="card list">${l.map(t => { const d = Math.ceil((toDate(t.exp) - Date.now()) / 864e5); return `<div class="it" onclick="termEdit('${t.id}')"><div style="font-size:22px">📄</div><div class="grow"><b>${esc(t.title || t.type)}</b><div class="mut">${esc(t.type)}${t.person ? ' · ' + esc(kidName(t.person)) : ''} · do ${esc(fmtD(t.exp))}</div></div><span class="tag ${d < 0 ? 'red' : d <= (+t.remind || 30) ? 'yel' : 'grn'}">${d < 0 ? 'nieważne' : d + ' dni'}</span></div>`; }).join('') || '<div class="empty">Dowody, paszporty, Karta Dużej Rodziny, ubezpieczenia, przegląd auta – aplikacja przypomni przed końcem ważności.</div>'}</div>`;
+  const l = live('terms').filter(t => t.grp !== 'dom').sort((a, b) => (a.exp || '9').localeCompare(b.exp || '9'));
+  return `<div class="btns"><button class="b pri" onclick="termEdit()">＋ Dokument / termin</button><button class="b" onclick="openP({t:'house'})">🏠 Dom i auto</button></div><div class="card list">${l.map(t => { const d = Math.ceil((toDate(t.exp) - Date.now()) / 864e5); return `<div class="it" onclick="termEdit('${t.id}')"><div style="font-size:22px">📄</div><div class="grow"><b>${esc(t.title || t.type)}</b><div class="mut">${esc(t.type)}${t.person ? ' · ' + esc(kidName(t.person)) : ''} · do ${esc(fmtD(t.exp))}</div></div><span class="tag ${d < 0 ? 'red' : d <= (+t.remind || 30) ? 'yel' : 'grn'}">${d < 0 ? 'nieważne' : d + ' dni'}</span></div>`; }).join('') || '<div class="empty">Dowody, paszporty, Karta Dużej Rodziny, ubezpieczenia, przegląd auta – aplikacja przypomni przed końcem ważności.</div>'}</div>`;
 }
 
 // ---------- Szkoła i przedszkole ----------
@@ -286,6 +286,6 @@ const nextReminder5 = nextReminder;
 nextReminder = function (ps) {
   const L = [nextReminder5(ps)].filter(Boolean), now = Date.now();
   schoolNext().forEach(s => { const t = toDate(s.dt).getTime(); if (t > now) L.push({ t, ico: '🎒', title: s.title || s.kind, who: s.child ? kidName(s.child) : 'szkoła / przedszkole', on: `openP({t:'school'})` }); });
-  termsSoon().forEach(t => L.push({ t: Math.max(now + 6e4, toDate(t.exp).getTime() - (+t.remind || 30) * 864e5), ico: '📄', title: (t.title || t.type) + ' – ważne do ' + fmtD(t.exp), who: t.person ? kidName(t.person) : 'rodzina', on: `openP({t:'terms'})` }));
+  termsSoon().forEach(t => L.push({ t: Math.max(now + 6e4, toDate(t.exp).getTime() - (+t.remind || 30) * 864e5), ico: t.grp === 'dom' ? '🏠' : '📄', title: (t.title || t.type) + ' – ' + (t.grp === 'dom' ? 'termin ' : 'ważne do ') + fmtD(t.exp), who: t.person ? kidName(t.person) : t.grp === 'dom' ? 'dom i auto' : 'rodzina', on: `openP({t:'${t.grp === 'dom' ? 'house' : 'terms'}'})` }));
   return L.sort((a, b) => a.t - b.t)[0];
 };

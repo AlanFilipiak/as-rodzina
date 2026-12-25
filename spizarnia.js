@@ -10,11 +10,11 @@
   const badge = x => { const d = left(x); if (d === null) return ''; const c = d < 0 ? 'var(--bad)' : d <= 3 ? '#f59e0b' : 'var(--mut)'; return `<span style="color:${c};font-weight:${d <= 3 ? 700 : 400}">${d < 0 ? '⚠️ po terminie ' : d === 0 ? 'dziś ostatni dzień ' : 'ważne do '}${d === 0 ? '' : fmtD(x.exp)}</span>`; };
 
   // ---- porównywanie nazw mimo odmiany („mąka” = „mąki”, „jajka” = „jajek”) ----
-  const stem = w => { if (w.length > 4 && /ek$/.test(w)) w = w.slice(0, -2) + 'k'; const s = w.replace(/[aąeęioóuy]+$/, ''); return s.length >= 2 ? s : w; };
+  const stem = w => { if (w.length > 4 && /ek$/.test(w)) w = w.slice(0, -2) + 'k'; if (w.length > 4 && /ier$/.test(w)) w = w.slice(0, -3) + 'r'; const s = w.replace(/[aąeęioóuy]+$/, ''); return s.length >= 2 ? s : w; };
   const stems = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').split(/[^a-ząćęłńóśźż]+/).filter(w => w.length > 1 && !/^(do|ze|na|po|lub|oraz|np|ok)$/.test(w)).map(stem);
   const fits = (a, b) => { const x = stems(a), y = stems(b); if (!x.length || !y.length) return false; return x.every(s => y.includes(s)) || y.every(s => x.includes(s)); };
   window.spizHas = name => all().find(p => (p.qty === '' || p.qty == null || +p.qty > 0) && fits(p.name, name));
-  window.spizAmount = amount;
+  window.spizAmount = amount; window.spizFits = fits;
 
   const guess = name => { const s = String(name).toLowerCase();
     if (/mroż|lody|frytk/.test(s)) return 'Zamrażarka';
@@ -60,7 +60,7 @@
 
   // ---- dodawanie / edycja ----
   const save = o => { const same = !o.id && all().find(p => p.name.toLowerCase() === o.name.toLowerCase() && (p.unit || '') === (o.unit || '') && (p.exp || '') === (o.exp || ''));
-    if (same) { if (o.qty !== '' && o.qty != null) same.qty = (+same.qty || 0) + (+o.qty); if (o.th) same.th = o.th; put('pantry', same); } else put('pantry', o); };
+    if (same) { if (o.qty !== '' && o.qty != null) same.qty = (+same.qty || 0) + (+o.qty); if (o.th) same.th = o.th; if (o.ean) same.ean = o.ean; put('pantry', same); } else put('pantry', o); };
   window.spizEdit = (id, preset) => {
     const old = id ? byId('pantry', id) : null, v = Object.assign({ place: '', unit: '' }, old || {}, preset || {});
     form(old ? 'Edytuj' : 'Dodaj do spiżarni', [
@@ -69,8 +69,8 @@
       { k: 'unit', l: 'Jednostka', t: 'sel', o: UN.map(u => [u, u || '—']) },
       { k: 'place', l: 'Gdzie leży', t: 'sel', o: [['', 'dobierz sam']].concat(PL) },
       { k: 'exp', l: 'Data ważności', t: 'date' }
-    ], v, out => { const o = Object.assign({}, old || {}, out); o.place = o.place || guess(o.name); if (v.th) o.th = v.th; save(o); render(); toast('Zapisane w spiżarni'); },
-    { top: `${v.th ? `<img src="${v.th}" alt="" style="max-height:120px;border-radius:12px;display:block;margin:0 auto 8px">` : ''}<button class="b" style="width:100%" onclick="spizSay()">🎤 Powiedz nazwę, ilość i datę</button>`, del: old ? () => del('pantry', old.id) : null });
+    ], v, out => { const o = Object.assign({}, old || {}, out); o.place = o.place || guess(o.name); if (v.th) o.th = v.th; if (v.ean) { o.ean = v.ean; if (!old) o.pack = o.qty; } save(o); render(); toast('Zapisane w spiżarni'); },
+    { top: `${v.th ? `<img src="${v.th}" alt="" style="max-height:120px;border-radius:12px;display:block;margin:0 auto 8px">` : ''}<button class="b" style="width:100%" onclick="spizSay()">🎤 Powiedz nazwę, ilość i datę</button><button class="b" style="width:100%;margin-top:8px" onclick="spizDate()">📷 Odczytaj datę ze zdjęcia</button>`, del: old ? () => del('pantry', old.id) : null });
     window.spizFormTh = v.th || '';
   };
   window.spizSay = () => listen('Np. „mąka dwa kilo do 3 marca”', t => {
@@ -118,6 +118,23 @@
   window.spizGone = (id, shop) => { const p = byId('pantry', id); if (p) { if (shop) toast(toShop(p) ? 'Dopisane do zakupów' : 'Już jest na liście'); del('pantry', id); } closeSheet(); render(); };
   window.spizToShop = id => { const p = byId('pantry', id); if (p) toast(toShop(p) ? 'Dopisane do zakupów' : 'Już jest na liście'); };
 
+  // ---- zużycie przy gotowaniu: dopasowanie składnika i przeliczenie jednostek ----
+  const BASE = { g: ['m', 1], dag: ['m', 10], kg: ['m', 1000], ml: ['v', 1], l: ['v', 1000], 'szt.': ['s', 1], 'szt': ['s', 1], '': ['s', 1] };
+  const conv = (v, from, to) => { const a = BASE[from], b = BASE[to || '']; return a && b && a[0] === b[0] ? Math.round(v * a[1] / b[1] * 100) / 100 : null; };
+  window.spizUse = (name, qty) => {
+    const m = String(qty || '').split(' + ').length > 1 ? null : String(qty || '').replace('½', '.5').replace('¼', '.25').replace('¾', '.75').replace(/(\d)\s+\./, '$1.').match(/^(\d*[.,]?\d+)\s*(\S*)/);
+    const v = m ? parseFloat(m[1].replace(',', '.')) : null, u = m ? m[2].toLowerCase() : '';
+    const P = all().filter(p => (p.qty === '' || p.qty == null || +p.qty > 0) && fits(p.name, name)).sort((a, b) => (a.exp || '9').localeCompare(b.exp || '9'));   // najpierw to, co się wcześniej psuje
+    const p = P[0]; return { p, use: p && v != null && p.qty !== '' && p.qty != null ? (x => x == null ? null : Math.min(x, +p.qty))(conv(v, u, p.unit)) : null };
+  };
+  // zwraca true, gdy się skończyło
+  window.spizTake = (id, n, shop) => {
+    const p = byId('pantry', id); if (!p || p.del) return false;
+    const left2 = n == null ? 0 : Math.max(0, Math.round((+p.qty - n) * 100) / 100);
+    if (left2 > 0) { p.qty = left2; put('pantry', p); return false; }
+    if (shop) toShop(p); p.del = 1; put('pantry', p); return true;
+  };
+
   // ---- co z tego ugotować ----
   window.spizCook = () => {
     const R = live('recipes').map(r => {
@@ -142,7 +159,7 @@
     toast(hit.length ? hit.map(x => x.name + ': ' + (amount(x) || 'jest')).join(' · ') : 'Nie ma: ' + q); Q = q; const e = $('#spq'); if (e) e.value = q; $('#spl').innerHTML = listHtml(); });
   PAGES.spiz = { title: () => '🥫 Spiżarnia', r: () => {
     const b = bought().filter(s => !['Chemia', 'Apteka', 'Dzieci'].includes(s.cat)).length;
-    return `<div class="btns"><button class="b pri" onclick="spizEdit()">＋ Dodaj</button><button class="b" onclick="spizPhoto()">📷 Zdjęcie</button><button class="b" onclick="spizList()">🎤 Lista</button></div>
+    return `<div class="btns"><button class="b pri" onclick="spizEdit()">＋ Dodaj</button><button class="b" onclick="spizScan()">🏷️ Kod kreskowy</button><button class="b" onclick="spizPhoto()">📷 Zdjęcie</button><button class="b" onclick="spizList()">🎤 Lista</button></div>
       <div class="btns"><button class="b" onclick="spizCook()">🍳 Co ugotować</button>${window.menuShop ? '<button class="b" onclick="menuShop()">📅 Zakupy z jadłospisu</button>' : ''}${b ? `<button class="b" onclick="spizBought()">🛒 Kupione → spiżarnia (${b})</button>` : ''}</div>
       <div class="row"><input id="spq" class="grow" placeholder="🔎 Czy mamy…?" value="${esc(Q)}" oninput="spizFind(this.value)"><button class="b" onclick="spizAsk()">🎤 Ile mam?</button></div><div id="spl">${listHtml()}</div>`;
   } };

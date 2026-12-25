@@ -38,7 +38,7 @@
   const awake = on => { try { if (!window.FRAME && N && N.keepOn) N.keepOn(on); else if (!N && navigator.wakeLock) { if (on) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => { }); else if (lock) { lock.release(); lock = null; } } } catch (e) { } };
   function draw() {
     if (!ov) return; const top = ov.scrollTop, same = ov.dataset.v === V.v;
-    ov.innerHTML = `<div class="rcw">${({ what: vWhat, plan: vPlan, have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp })[V.v]()}</div>`;
+    ov.innerHTML = `<div class="rcw">${({ what: vWhat, plan: vPlan, have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp, used: vUsed })[V.v]()}</div>`;
     ov.dataset.v = V.v; ov.scrollTop = same ? top : 0; loadImgs();
   }
   const go2 = v => { if (v.v === 'cook') awake(true); else if (V.v === 'cook') awake(false); V = v; draw(); };
@@ -47,7 +47,7 @@
   window.rcBack = () => {
     if (V.v === 'edit') { if (!confirm('Wyjść bez zapisywania?')) return; added.forEach(dropFile); return go2(E.id && byId('recipes', E.id) ? { v: 'one', id: E.id, p: E.portions } : { v: 'list' }); }
     if (V.v === 'have' && V.jobs) return rcClose();
-    if (V.v === 'cook' || V.v === 'have' || V.v === 'plan') return go2({ v: 'one', id: V.id, p: V.p });
+    if (V.v === 'used' || V.v === 'cook' || V.v === 'have' || V.v === 'plan') return go2({ v: 'one', id: V.id, p: V.p });
     if (V.v === 'list') return rcClose();
     go2({ v: 'list' });
   };
@@ -164,7 +164,7 @@
     return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + varBar(r) + img(pic(r.id), 'rcm') + `<label>Dział<select onchange="rcMove(this)">${cats().map(c => `<option${c === catOf(r) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">＋ Nowy dział…</option></select></label>${r.time ? `<p class="mut">⏱ ${esc(r.time)}</p>` : ''}${empty(r) ? `<div class="card">Nie ma jeszcze przepisu. <button class="b pri" style="width:100%;margin-top:8px" onclick="rcEdit('${r.id}')">✏️ Uzupełnij</button></div>` : ''}
       <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
       ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
-      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button>${window.FRAME ? '' : '<button class="b" style="width:100%;margin-top:8px" onclick="rcPlan()">📅 Zaplanuj (jadłospis)</button>'}</div>
+      <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button>${window.FRAME ? '' : '<button class="b" style="width:100%;margin-top:8px" onclick="rcPlan()">📅 Zaplanuj (jadłospis)</button>'}${window.spizUse && lines(r).length ? '<button class="b" style="width:100%;margin-top:8px" onclick="rcUsed()">🥫 Ugotowane – odejmij ze Spiżarni</button>' : ''}</div>
       ${(r.steps || []).length ? `<button class="b pri rcst" onclick="rcCook()">👩‍🍳 Gotuję!</button><div class="card"><h2>Przygotowanie</h2>${r.steps.map((s, i) => `<div class="rcs"><b>${i + 1}.</b> ${esc(s.t)}${pics(s.id).map(f => img(f, 'rcf')).join('')}</div>`).join('')}</div>` : ''}` + extras(r);
   }
   // układ tekstu jak w „Wklej gotowy”, więc ktoś z AS Rodzina może go od razu wkleić do siebie
@@ -295,7 +295,7 @@
     const r = cur(), S2 = r.steps, s = S2[V.i], m = s.t.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?min/i);
     return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + (r.next && !V.i ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + `<div class="rcbig">${esc(s.t)}</div>${pics(s.id).map(f => img(f, 'rcm')).join('')}
       ${m ? `<button class="b rcst" id="rcT" onclick="rcTimer(${m[1]})">⏱ Start ${m[1]} min</button>` : ''}
-      <div class="rcn"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${V.i < S2.length - 1 ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcBack()">✅ Gotowe!</button>'}</div>
+      <div class="rcn"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${V.i < S2.length - 1 ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcUsed(1)">✅ Gotowe!</button>'}</div>
       <details class="card"><summary>Składniki (${r.yl ? fmt(V.p) + ' × ' + esc(r.yl) : fmt(V.p) + ' porcji'})</summary>${ingList(r)}</details>`;
   }
   const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .4, .8, 1.2].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .25); }); } catch (e) { } };
@@ -303,6 +303,26 @@
     clearInterval(timer); const end = Date.now() + min * 6e4;
     const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)), e = $('#rcT'); if (e) e.textContent = '⏱ ' + Math.floor(s / 60) + ':' + pad(s % 60); if (!s) { clearInterval(timer); beep(); toast('⏱ Czas minął!', 8000); } };
     tick(); timer = setInterval(tick, 1000); toast('Minutnik działa, gdy aplikacja jest otwarta');
+  };
+
+  // ---- po gotowaniu: ile ubyło ze Spiżarni ----
+  let US = [];
+  window.rcUsed = quiet => {
+    US = need().map(x => Object.assign({ x }, spizUse(x.name, x.qty))).filter(u => u.p);
+    if (!US.length) { if (quiet) rcBack(); else toast('Tych składników nie ma w Spiżarni'); return; }
+    awake(false); go2({ v: 'used', id: V.id, p: V.p });
+  };
+  const vUsed = () => bar('Co ubyło ze Spiżarni?', true) + `<p class="mut">Popraw ilości, jeśli zużyliście inaczej. Odznacz to, czego nie ruszać.</p><div class="card">${US.map((u, i) => `<div class="usr"><label><input type="checkbox" class="usc" data-i="${i}" checked><span><b>${esc(u.p.name)}</b><small class="mut">${u.p.qty === '' || u.p.qty == null ? 'ilość nieznana' : 'jest ' + esc(spizAmount(u.p))}${u.x.qty ? ' · w przepisie ' + esc(u.x.qty) : ''}</small></span></label>
+      ${u.p.qty === '' || u.p.qty == null ? `<label class="usq"><input type="checkbox" class="use" data-i="${i}"> skończyło się</label>` : `<span class="usq"><input type="number" step="any" min="0" inputmode="decimal" class="usn" data-i="${i}" value="${u.use == null ? '' : u.use}" placeholder="ile?"> ${esc(u.p.unit || '')}</span>`}</div>`).join('')}</div>
+    <label style="display:flex;align-items:center"><input type="checkbox" id="usS" checked style="margin-right:10px"> To, co się skończyło, dopisz do zakupów</label>
+    <button class="b pri rcst" onclick="rcUsedGo()">Zapisz</button><button class="b" style="width:100%" onclick="rcBack()">Pomiń</button>`;
+  window.rcUsedGo = () => {
+    const q = (c, i) => ov.querySelector(`.${c}[data-i="${i}"]`), shop = $('#usS').checked; let n = 0, out = [];
+    US.forEach((u, i) => {
+      if (!q('usc', i).checked) return; const e = q('use', i), v = q('usn', i);
+      if (e ? e.checked : v.value !== '' && +v.value > 0) { n++; if (spizTake(u.p.id, e ? null : +v.value, shop)) out.push(u.p.name); }
+    });
+    go2({ v: 'one', id: V.id, p: V.p }); toast(n ? 'Spiżarnia zaktualizowana' + (out.length ? '. Skończyło się: ' + out.join(', ') : '') : 'Bez zmian', 5000);
   };
 
   // ---- edycja ----

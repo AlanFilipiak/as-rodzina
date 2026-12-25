@@ -57,7 +57,7 @@ if (!window.FRAME && typeof TILES !== 'undefined') {
   const FOLD = {
     f_zdr: { ic: '🩺', c: '#e5484d', t: 'Zdrowie', it: ['health', 'stock', 'vacc'] },
     f_edu: { ic: '🎒', c: '#7c3aed', t: 'Edu', it: ['school', 'terms', 'bus', 'contacts'] },
-    f_dom: { ic: '🏠', c: '#d97706', t: 'Dom', it: ['wardrobe', 'exp', 'menu', 'acts', 'chores'] }
+    f_dom: { ic: '🏠', c: '#d97706', t: 'Dom', it: ['wardrobe', 'exp', 'menu', 'acts', 'chores', 'house', 'gifts', 'pick'] }
   };
   TILES.push({ k: 'chores', ic: '⭐', c: '#eab308', t: 'Obowiązki i nagrody', on: "openP({t:'chores'})" },
     { k: 'note', ic: '📝', c: '#f59e0b', t: 'Kartka na ramkę', on: 'noteDlg()' });
@@ -75,7 +75,7 @@ if (!window.FRAME && typeof TILES !== 'undefined') {
     TILES.forEach(t => { if (!o[t.k]) o[t.k] = ['', 0]; });
     return o;
   };
-  window.foldItems = (k, all) => { const o = (S.fold && S.fold[k]) || FOLD[k].it; return FOLD[k].it.slice().sort((a, b) => (o.indexOf(a) < 0 ? 99 : o.indexOf(a)) - (o.indexOf(b) < 0 ? 99 : o.indexOf(b))).filter(x => all || !(S.foldHide || []).includes(x)).map(x => TILES.find(t => t.k === x)).filter(Boolean); };
+  window.foldItems = (k, all) => { const o = (S.fold && S.fold[k]) || FOLD[k].it; return FOLD[k].it.slice().sort((a, b) => (o.indexOf(a) < 0 ? 99 : o.indexOf(a)) - (o.indexOf(b) < 0 ? 99 : o.indexOf(b))).filter(x => (x !== 'pick' || (window.odbOn && odbOn())) && (all || !(S.foldHide || []).includes(x))).map(x => TILES.find(t => t.k === x)).filter(Boolean); };
   // okno „Kafelki”: foldery i pojedyncze kafle, a zawartość folderu wcięta pod nim (bez dubli)
   tilesDlg = function () {
     const hd = (S.tiles && S.tiles.hide) || [], fh = S.foldHide || [], main = tilesAll().filter(t => !INF.includes(t.k) && !['shop', 'pack'].includes(t.k));

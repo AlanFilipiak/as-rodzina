@@ -10,6 +10,7 @@
     stock: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5h6v2M12 10.5v6M9 13.5h6"/>',
     school: '<path d="M6 10a6 6 0 0 1 12 0v10H6z"/><path d="M9.5 4.5a2.5 2 0 0 1 5 0M9 20v-5h6v5M9 11h6"/>',
     wardrobe: '<path d="M8.5 4L3 7l2 4.5 2.5-1V20h9v-9.500l2.5 1L21 7l-5.500-3a3.500 2.5 0 0 1-7 0z"/>',
+    house: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', gifts: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M3 7.5h18V11H3zM12 7.5V21M12 7.5S7 8 7 5s4-2 5 2.5c1-4.500 5-5.500 5-2.500s-5 2.500-5 2.500z"/>', pick: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>',
     terms: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
     exp: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M6 6l9-3 1 3"/>',
     contacts: '<path d="M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
