@@ -1,46 +1,56 @@
-// ---------- Ramka: dwa pulpity (przesuwane palcem) i duży kafel Przepiśnika ----------
+// ---------- Ramka: dwa pulpity (przesuwane palcem): najważniejsze na pierwszym, reszta funkcji na drugim ----------
 (() => {
   if (!window.FRAME) return;
-  let page = 0, edit = false, APPS = null, moved = 0;
-  const KEY = 'rd_frapps';
-  const chosen = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  let page = 0, edit = false, moved = 0;
+  // które funkcje są na pierwszym pulpicie (reszta na drugim) – do zmiany przyciskiem „Ułóż”
+  const KEY = 'rd_frp1', DEF = ['zakupy', 'obow', 'przepisy', 'sos'];
+  const first = () => { try { return JSON.parse(localStorage.getItem(KEY)) || DEF; } catch (e) { return DEF; } };
   const save = L => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
-  const can = () => !!(N && N.appsList);
-  function apps() { if (!APPS && can()) { try { APPS = JSON.parse(N.appsList()); } catch (e) { APPS = []; } } return APPS || []; }
+  const tile = (id, on, e, col, lab, val, sub) => { const b = document.createElement('button'); b.className = 'k sm'; b.dataset.f = id; b.setAttribute('onclick', on);
+    b.innerHTML = `<span class="ic" style="background:${col}33;box-shadow:inset 0 0 0 2px ${col}66">${e}</span><div class="lab">${lab}</div><div class="v thin">${val}</div><div class="lab">${sub}</div>`; return b; };
 
-  function page2() {
-    const L = chosen(), all = L.length ? apps() : [];
-    const tiles = L.map(p => all.find(a => a.p === p)).filter(Boolean).map(a => `<button class="k apk" onclick="frApp('${a.p}')"><img src="${a.i}" alt=""><span>${esc(a.n)}</span>${edit ? '<em>✕</em>' : ''}</button>`).join('');
-    return `<div class="dash2"><div class="apph"><h2>Aplikacje</h2>${L.length ? `<button class="hb" onclick="frAppEdit()">${edit ? 'Gotowe' : 'Usuń…'}</button>` : ''}</div>
-      <div class="appg">${tiles}<button class="k apk add" onclick="frAppPick()"><b>＋</b><span>Dodaj aplikację</span></button></div></div>`;
+  // wszystkie funkcje ramki jako kafle (żywe liczby bierzemy z kafli narysowanych przez ramkę)
+  function collect(d) {
+    const T = {}, IDS = { 'AS RODZINA': 'rodzina', ZAKUPY: 'zakupy', 'OBOWIĄZKI': 'obow', GRY: 'gry', DOM: 'dom' };
+    d.querySelectorAll(':scope > button.sm').forEach(b => { const id = IDS[(b.querySelector('.lab') || {}).textContent]; if (id) { b.dataset.f = id; b.style.gridColumn = ''; T[id] = b; } });
+    const n = typeof live === 'function' ? live('recipes').length : 0;
+    T.przepisy = tile('przepisy', 'rcOpen()', window.asIcon ? asIcon('book') : '📖', '#ff8a5c', 'PRZEPIŚNIK', n || 'Otwórz', n ? 'przepisów · gotujemy' : 'przepisy');
+    T.przepisy.classList.add('rcbigt');
+    T.sos = tile('sos', 'frSos()', '🆘', '#ff6b4a', 'SOS', 'Pomoc!', 'wezwij rodziców');
+    T.czas = tile('czas', "frGo('time')", '⏱️', '#7dff8a', 'CZAS', 'Minutnik', 'odliczanie');
+    T.pomoc = tile('pomoc', "frGo('help')", '⛑️', '#ff6b4a', 'POMOC', 'Numery', 'i pierwsza pomoc');
+    T.tryb = tile('tryb', 'ssShow(true)', '🖼️', '#9d8cff', 'TRYB RAMKI', 'Zdjęcia', 'włącz teraz');
+    if (window.frVoice) T.kartka = tile('kartka', 'frVoice()', '🎤', '#f0c14b', 'KARTKA', 'Powiedz', 'napisze na ekranie');
+    T.wifi = tile('wifi', "frGo('wifi')", '📶', '#5aa9ff', 'WI-FI', 'Sieć', 'połączenie');
+    T.opcje = tile('opcje', "frGo('opts')", '⚙️', '#9a9ba3', 'OPCJE', 'Ustaw', 'ramkę');
+    return T;
   }
-  window.frApp = p => { if (moved > Date.now()) return; if (edit) { save(chosen().filter(x => x !== p)); return window.frRender(); } page = 0; setTimeout(() => window.frRender(), 800); N.appOpen(p); };
-  window.frAppEdit = () => { edit = !edit; window.frRender(); };
-  window.frAppPick = () => {
-    if (!can()) return toast('Dodawanie aplikacji działa w AS Ramka na ramce (zainstaluj nową wersję).');
-    APPS = null; const L = chosen(), list = apps().slice().sort((a, b) => a.n.localeCompare(b.n, 'pl'));
-    sheet(`<h2>Które aplikacje dodać?</h2><div class="appg pick">${list.map(a => `<button class="apk${L.includes(a.p) ? ' on' : ''}" onclick="frAppTog(this,'${a.p}')"><img src="${a.i}" alt=""><span>${esc(a.n)}</span></button>`).join('')}</div><button class="b pri" style="width:100%;margin-top:10px" onclick="closeSheet();frRender()">Gotowe</button>`);
-  };
-  window.frAppTog = (el, p) => { const L = chosen(), i = L.indexOf(p); if (i < 0) L.push(p); else L.splice(i, 1); save(L); el.classList.toggle('on', i < 0); };
   window.frPage = n => { page = n; edit = false; window.frRender(); };
+  window.frLayout = () => { edit = !edit; window.frRender(); };
 
   const r0 = window.frRender;
   window.frRender = function () {
     const x = r0.apply(this, arguments), f = document.querySelector('#fr'), d = f && f.querySelector('.dash');
     document.documentElement.classList.toggle('frP2', frView === 'home' && page === 1);
-    if (frView !== 'home' || !d) return x;
-    // dolny rząd: równe kafle + Przepiśnik
-    if (!d.querySelector('.botr')) {
-      const sm = [...d.querySelectorAll(':scope > .sm')], row = document.createElement('div'); row.className = 'botr';
-      sm.forEach(e => { e.style.gridColumn = ''; row.appendChild(e); });
-      const n = (typeof live === 'function' ? live('recipes').length : 0);
-      const b = document.createElement('button'); b.className = 'k sm rcbigt'; b.setAttribute('onclick', 'rcOpen()');
-      b.innerHTML = `<span class="ic">${window.asIcon ? asIcon('book') : '📖'}</span><div class="lab">PRZEPIŚNIK</div><div class="v thin">${n || 'Otwórz'}</div><div class="lab">${n ? 'przepisów · gotujemy' : 'przepisy'}</div>`;
-      row.insertBefore(b, row.querySelector('.duo'));
-      d.appendChild(row);
-      const old = d.querySelector('.rcf0'); if (old) old.remove();
+    if (frView !== 'home' || !d || d.querySelector('.botr')) return x;
+    const T = collect(d), one = first().filter(id => T[id]), rest = Object.keys(T).filter(id => !one.includes(id));
+    d.querySelectorAll(':scope > .sm').forEach(e => e.remove());
+    d.querySelectorAll('.fmode').forEach(e => e.remove());
+    const row = document.createElement('div'); row.className = 'botr'; one.forEach(id => row.appendChild(T[id])); d.appendChild(row);
+    if (page === 1) {
+      d.style.display = 'none';
+      const p2 = document.createElement('div'); p2.className = 'dash2';
+      p2.innerHTML = `<div class="apph"><h2>${edit ? 'Stuknij, co ma być na pierwszym pulpicie' : 'Funkcje ramki'}</h2><button class="hb" onclick="frLayout()">${edit ? 'Gotowe' : 'Ułóż…'}</button></div><div class="appg"></div>`;
+      const g = p2.querySelector('.appg');
+      (edit ? Object.keys(T) : rest).forEach(id => {
+        const b = T[id];
+        if (edit) { const on = one.includes(id); b.classList.toggle('on1', on); b.removeAttribute('onclick'); b.addEventListener('click', () => {
+          if (!on && one.length >= 6) return toast('Na pierwszym pulpicie mieści się 6 kafli.');
+          save(on ? one.filter(y => y !== id) : one.concat(id)); window.frRender(); }); }
+        g.appendChild(b);
+      });
+      d.parentNode.appendChild(p2);
     }
-    if (page === 1) { d.style.display = 'none'; d.insertAdjacentHTML('afterend', page2()); }
     d.parentNode.insertAdjacentHTML('beforeend', `<div class="dots">${[0, 1].map(i => `<button class="${i === page ? 'on' : ''}" onclick="frPage(${i})" aria-label="Pulpit ${i + 1}"><i></i></button>`).join('')}</div>`);
     return x;
   };
@@ -73,11 +83,8 @@
 #fr .dots{display:flex;justify-content:center;flex:none;height:22px;margin-top:-8px}#fr .dots button{border:0;background:none;padding:6px 10px}#fr .dots i{display:block;width:10px;height:10px;border-radius:8px;background:rgba(255,255,255,.3)}#fr .dots .on i{width:30px;background:#7dff8a}
 html.frP2 #notes,html.frP2 .note{display:none!important}
 .dash2{flex:1;min-height:0;overflow:auto;padding:14px 20px}.apph{display:flex;align-items:center;justify-content:space-between;padding-right:150px}.apph h2{margin:4px 0 14px;font-size:30px}
-.appg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));grid-gap:14px}
-.appg .apk{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:170px;text-align:center!important;font:inherit;font-size:20px;color:inherit}
-.appg .apk img{width:80px;height:80px;margin-bottom:10px}.appg .apk b{font-size:56px;font-weight:300;line-height:1}
-.appg .apk em{position:absolute;top:8px;right:12px;font-style:normal;color:#ff6b4a;font-size:26px}.appg .add{border:2px dashed #55565e!important}
-.appg.pick{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:55vh;overflow:auto}.appg.pick .apk{min-height:130px;font-size:15px;border:2px solid var(--ln);border-radius:18px;background:var(--chip)}.appg.pick .apk img{width:56px;height:56px}.appg.pick .apk.on{border-color:#7dff8a;background:rgba(125,255,138,.14)}
+.appg{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(230px,auto);grid-gap:14px}
+.appg>.k.sm{margin:0}.appg>.k.on1{box-shadow:inset 0 0 0 3px #7dff8a!important}
 @media (orientation:portrait){#fr .botr{flex-wrap:wrap}#fr .botr>.k{flex:1 1 30%;margin:0 0 12px 12px}}
 </style>`);
 })();

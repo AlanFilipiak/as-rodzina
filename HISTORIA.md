@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.91 (2026-12-25): Ramka 1.6.39 – drugi pulpit na funkcje ramki (nie aplikacje), „Ułóż” wybiera kafle pierwszego pulpitu.
 - 1.9.90 (2026-12-25): nowy styl i Pulpit (styl.js: bento, ikony, pasek cyklu; poprawka karty Kalendarzyka), Ramka: drugi pulpit z aplikacjami i kafel Przepiśnika (pulpity.js, appsList/appOpen). Ramka 1.6.38.
 - 1.9.89 (2026-12-25): zwijane działy przepisów, zmiana działu w widoku, 16 dań bez przepisu, danie w jadłospisie z listy.
 - 1.9.88 (2026-12-24): 8 nowych przepisów; nagłówki w składnikach („Na bezę:”).

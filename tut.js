@@ -35,7 +35,7 @@ const TUTS = {
   // ---- ramka ----
   f_home: [['.wxk', 'Pogoda – miejscowość ustawisz w Opcjach.'],
     ['.rcbigt', 'Przepiśnik – przepisy i gotowanie krok po kroku.'],
-    ['.dots', 'Dwa pulpity: przesuń palcem w lewo, żeby zobaczyć aplikacje z ramki. W prawo wracasz.'],
+    ['.dots', 'Dwa pulpity: przesuń palcem w lewo, żeby zobaczyć pozostałe funkcje ramki. Przycisk „Ułóż” wybiera, co jest na pierwszym. W prawo wracasz.'],
     ['.clkk', 'Zegar, data i odliczania: urodziny, Wigilia (w Adwencie), Pascha (w Wielkim Poście) i Twoje własne.'],
     ['.fmode', '„Tryb ramki” – od razu pokaz zdjęć z dużym zegarem.'],
     ['.calk', 'Kalendarz Google: dziś, jutro i kolejne dni. Wydarzenie dodasz po wejściu na stronę osoby (z PIN-em).'],
