@@ -48,3 +48,4 @@
 - 1.9.110 (2026-12-25): ulotki.js – skan ulotki (OCR ze szpaltami, ciemnymi paskami i drugim odczytem brakujących cen; wariant przez Gemini), karta, wspólne zamówienie telefon/ramka, tekst do telefonu, QR tel:, historia; kolekcje menus i orders. Ramka 1.6.57.
 - 1.9.111 (2026-12-25): ulotki – odpowiedź Gemini bez „-” i „##”, tabele, rozbijanie list sosów i dodatków; polecenie prosi o blok kodu.
 - 1.9.112 (2026-12-25): ulotki – niewidoczne znaki z Gemini, rozmiar w nagłówku działu, grupy dodatków, dopłata za pół na pół. Ramka 1.6.58.
+- 1.9.113 (2026-12-25): ulotki – zaznaczanie kratką, wymiana składnika, ostrzeżenie o nieodhaczonych zdaniach, wege/ostre, wpisanie telefonu z ekranu zamówienia, naprawa przeskakiwania listy na ramce. Ramka 1.6.59.

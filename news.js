@@ -2,6 +2,11 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 71, d: '2026-12-25', v: '1.9.113', it: [
+    ['☑️ W ulotce zaznaczasz dania samą kratką, a składniki zmieniasz później, stukając pozycję w zamówieniu.', ''],
+    ['🔁 Składnik można wymienić na konkretny inny. Tekst do telefonu mówi wtedy, co wymienić i na co, i przypomina o pytaniu o dopłatę.', ''],
+    ['📞 Jeśli w czasie rozmowy odhaczasz zdania, aplikacja ostrzeże o tych, których nie powiedziałeś.', ''],
+    ['🌶️ Przy daniach widać, czy są wegetariańskie i jak bardzo ostre, jeśli jest to zapisane w karcie.', '']] },
   { n: 70, d: '2026-12-25', v: '1.9.112', it: [['🍕 Karta przepisana przez Gemini wchodzi w całości: dodatki są podzielone na grupy, a rozmiar z nagłówka trafia do każdej pizzy.', 't'], ['🌗 Dopłata za pizzę pół na pół zapisana w uwagach dolicza się do sumy.', '']] },
   { n: 69, d: '2026-12-25', v: '1.9.111', it: [['🍕 Ulotki przyjmują odpowiedź skopiowaną z Gemini także wtedy, gdy zginą w niej myślniki i nagłówki.', 't'], ['🧄 Sosy, oliwy i dodatki wypisane w jednej linii rozdzielają się na osobne pozycje do zaznaczenia.', 't']] },
   { n: 68, d: '2026-12-25', v: '1.9.110', it: [
