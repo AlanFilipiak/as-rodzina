@@ -193,9 +193,9 @@
   }
   window.rcHave = () => go2({ v: 'have', id: V.id, p: V.p });
   function vHave() {
-    const L = need(), P2 = pantry(), miss = L.filter(x => !P2.includes(same(x.name))).length;
+    const L = need(), P2 = pantry(), miss = L.filter(x => !P2.includes(same(x.name)) && !(window.spizHas && window.spizHas(x.name))).length;
     return bar('Sprawdź, czy masz', true) + (V.jobs ? `<p class="mut">Z jadłospisu: ${esc(V.jobs.map(j => j.r.name).join(', '))}</p>` : '') + `<p class="mut">Zaznacz to, co masz w domu. Reszta trafi na listę zakupów. 📌 = zawsze mam (sól, olej…).</p>
-      <div class="card">${L.map((x, i) => { const o = onList(x.name), pin = P2.includes(same(x.name)); return `<div class="rch2"><label class="rci"><input type="checkbox" class="rck" data-i="${i}" ${pin ? 'checked' : ''} onchange="rcCnt()"><span><b>Mam</b> – ${esc((x.qty ? x.qty + ' ' : '') + x.name)}${o ? `<small class="mut" style="display:block">na liście już jest${o.qty ? ': ' + esc(o.qty) : ''}</small>` : ''}</span></label><button class="rcpin${pin ? ' on' : ''}" data-n="${esc(x.name)}" onclick="rcPin(this.dataset.n)">📌</button></div>`; }).join('')}</div>
+      <div class="card">${L.map((x, i) => { const o = onList(x.name), pin = P2.includes(same(x.name)), sp = window.spizHas && window.spizHas(x.name); return `<div class="rch2"><label class="rci"><input type="checkbox" class="rck" data-i="${i}" ${pin || sp ? 'checked' : ''} onchange="rcCnt()"><span><b>Mam</b> – ${esc((x.qty ? x.qty + ' ' : '') + x.name)}${sp ? `<small class="mut" style="display:block">🥫 w spiżarni: ${esc(sp.name + ' ' + window.spizAmount(sp))}</small>` : ''}${o ? `<small class="mut" style="display:block">na liście już jest${o.qty ? ': ' + esc(o.qty) : ''}</small>` : ''}</span></label><button class="rcpin${pin ? ' on' : ''}" data-n="${esc(x.name)}" onclick="rcPin(this.dataset.n)">📌</button></div>`; }).join('')}</div>
       <button class="b pri rcst" id="rcGo" onclick="rcShop()">${miss ? '🛒 Dodaj brakujące (' + miss + ')' : '✅ Mam wszystko'}</button>`;
   }
   window.rcCnt = () => { const n = ov.querySelectorAll('.rck:not(:checked)').length; $('#rcGo').textContent = n ? '🛒 Dodaj brakujące (' + n + ')' : '✅ Mam wszystko'; };

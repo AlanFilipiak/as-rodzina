@@ -16,6 +16,7 @@
     const n = typeof live === 'function' ? live('recipes').length : 0;
     T.przepisy = tile('przepisy', 'rcOpen()', window.asIcon ? asIcon('book') : '📖', '#ff8a5c', 'PRZEPIŚNIK', n || 'Otwórz', n ? 'przepisów · gotujemy' : 'przepisy');
     T.przepisy.classList.add('rcbigt');
+    T.spiz = tile('spiz', 'spizOpen()', '🥫', '#35c9b0', 'SPIŻARNIA', live('pantry').length || 'Otwórz', 'co jest w domu');
     T.sos = tile('sos', 'frSos()', '🆘', '#ff6b4a', 'SOS', 'Pomoc!', 'wezwij rodziców');
     T.czas = tile('czas', "frGo('time')", '⏱️', '#7dff8a', 'CZAS', 'Minutnik', 'odliczanie');
     T.pomoc = tile('pomoc', "frGo('help')", '⛑️', '#ff6b4a', 'POMOC', 'Numery', 'i pierwsza pomoc');
@@ -84,7 +85,7 @@
 #fr .dots{display:flex;justify-content:center;flex:none;height:22px;margin-top:-8px}#fr .dots button{border:0;background:none;padding:6px 10px}#fr .dots i{display:block;width:10px;height:10px;border-radius:8px;background:rgba(255,255,255,.3)}#fr .dots .on i{width:30px;background:#7dff8a}
 html.frP2 #notes,html.frP2 .note{display:none!important}
 .dash2{flex:1;min-height:0;overflow:auto;padding:14px 20px}.apph{display:flex;align-items:center;justify-content:space-between;padding-right:150px}.apph h2{margin:4px 0 14px;font-size:30px}
-.appg{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(170px,auto);grid-gap:14px}
+.appg{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(150px,auto);grid-gap:14px}
 .appg>.k.sm{margin:0}.apph small{font-size:18px;opacity:.6;font-weight:400}.dash2 .jg{margin-bottom:18px}.appg>.k.on1{box-shadow:inset 0 0 0 3px #7dff8a!important}
 @media (orientation:portrait){#fr .botr{flex-wrap:wrap}#fr .botr>.k{flex:1 1 30%;margin:0 0 12px 12px}}
 </style>`);

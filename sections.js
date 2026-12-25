@@ -85,10 +85,11 @@ TABS.dash.r = function () {
     terms: [tsn.length ? 'kończy się: ' + tsn.length : 'wszystko ważne', tsn.length],
     exp: [zl(monthSum(today().slice(0, 7))) + ' w tym mies.'],
     contacts: [live('contacts').length + ' ' + plural(live('contacts').length, 'kontakt', 'kontakty', 'kontaktów')],
-    vacc: ['kalendarz szczepień']
+    vacc: ['kalendarz szczepień'],
+    spiz: [live('pantry').length ? live('pantry').length + ' w domu' : 'co jest w domu', live('pantry').filter(x => x.exp && dN(x.exp) - dN(today()) <= 3).length ? 1 : 0]
   };
   if (window.dashSub) Object.assign(sub, dashSub());
-  h += `<div class="secs" id="secs">${tilesOn().map(t => `<button class="sec-t" data-k="${t.k}" style="--c:${t.c}" onclick="${t.on}"><span class="si">${t.ic}</span><b>${t.t}</b><span class="${sub[t.k][1] ? 'al' : ''}">${sub[t.k][0]}</span></button>`).join('')}</div>
+  h += `<div class="secs" id="secs">${tilesOn().map(t => `<button class="sec-t" data-k="${t.k}" style="--c:${t.c}" onclick="${t.on}"><span class="si">${t.ic}</span><b>${t.t}</b><span class="${(sub[t.k] || [])[1] ? 'al' : ''}">${(sub[t.k] || [''])[0]}</span></button>`).join('')}</div>
   <div style="text-align:center;margin:-6px 0 14px"><button class="b sm" onclick="tilesDlg()">⚙ Kafelki – kolejność i widoczność</button><div class="mut" style="font-size:12px;margin-top:4px">Przytrzymaj kafelek i przeciągnij, żeby zmienić miejsce</div></div>`;
   const bd = bdayRows(); if (bd) h += `<div class="card"><h2>Urodziny</h2><div class="list">${bd}</div></div>`;
   if (!ps.length) h += `<div class="card empty">Zacznij od dodania rodziny: <button class="b pri" onclick="editChild()">＋ Osoba</button></div>`;
