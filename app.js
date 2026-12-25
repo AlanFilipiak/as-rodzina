@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.91';
+const WEB_VER = '1.9.92';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -60,7 +60,7 @@ async function pasteCfg() {
   } catch (e) { }
 })();
 let EV = ST.get('evmap', {});
-const live = c => D[c].filter(x => !x.del);
+const live = c => window.hiddenCol && window.hiddenCol(c) ? [] : D[c].filter(x => !x.del);
 const byId = (c, id) => D[c].find(x => x.id === id);
 function saveAll() { ST.set('data', D); ST.set('pending', P); ST.set('set', S); }
 function put(c, o) {
