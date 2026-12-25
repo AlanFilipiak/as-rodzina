@@ -1,6 +1,6 @@
 // ---------- Przepiśnik: przepisy ze zdjęciami, skalowanie, zakupy, tryb gotowania ----------
 (() => {
-  const CATS = ['Dania obiadowe', 'Zupy', 'Przystawki', 'Sałatki', 'Śniadania i kolacje', 'Desery i ciasta', 'Przetwory', 'Napoje', 'Inne'];
+  const CATS = ['Zupy', 'Dania obiadowe', 'Makarony', 'Śniadania i kolacje', 'Przystawki', 'Sałatki', 'Desery i ciasta', 'Półprodukty i bazy', 'Przetwory', 'Napoje', 'Inne'];
   const OLD = { Obiad: 'Dania obiadowe', Zupa: 'Zupy', 'Śniadanie': 'Śniadania i kolacje', Kolacja: 'Śniadania i kolacje', 'Ciasto i deser': 'Desery i ciasta', 'Sałatka': 'Sałatki' };
   const catOf = r => OLD[r.cat] || r.cat || 'Inne';
   const cats = () => CATS.concat([...new Set(all().map(catOf).concat(E ? [E.cat] : []))].filter(c => c && !CATS.includes(c)));
@@ -54,7 +54,11 @@
   const a0 = App.back; App.back = () => { if (ov && ov.style.display === 'block') { rcBack(); return true; } return a0(); };
 
   // ---- lista ----
-  const card = r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>🍲</span>'}<b>${r.fav ? '⭐ ' : ''}${esc(r.name)}</b><small>${r.time ? '⏱ ' + esc(r.time) + ' ' : ''}${liked(r)}</small></button>`;
+  const EMO = [[/bigos/, '🥘'], [/rosół/, '🍜'], [/pomidorow/, '🍅'], [/lasagne/, '🧀'], [/bolognese|spaghetti|carbonara|penne|makaron/, '🍝'], [/kurczak|udka/, '🍗'], [/żeberk/, '🍖'], [/schabow|mielon|kotlet/, '🍛'], [/gulasz|potrawk|rolad/, '🍲'], [/pierogi|kopytka/, '🥟'], [/brownie|murzynek/, '🍫'], [/ciastecz/, '🍪'], [/rogal/, '🥐'], [/gofr/, '🧇'], [/szarlot/, '🍎']];
+  const CICO = { 'Zupy': '🥣', 'Dania obiadowe': '🍽️', 'Makarony': '🍝', 'Śniadania i kolacje': '🌙', 'Przystawki': '🥨', 'Sałatki': '🥗', 'Desery i ciasta': '🍰', 'Półprodukty i bazy': '🫙', 'Przetwory': '🥒', 'Napoje': '🥤' };
+  const emo = r => (EMO.find(e => e[0].test(String(r.name).toLowerCase())) || [0, CICO[catOf(r)] || '🍴'])[1];
+  const empty = r => !String(r.ing || '').trim() && !(r.steps || []).length;
+  const card = r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>' + emo(r) + '</span>'}<div><b>${esc(r.name)}${r.fav ? ' ⭐' : ''}</b><small>${[empty(r) ? 'przepis do uzupełnienia' : '', r.time ? '⏱ ' + esc(r.time) : '', liked(r)].filter(Boolean).join(' · ')}</small></div><i>›</i></button>`;
   const FACE = ['', '😕', '🙂', '😋'];
   const liked = r => Object.entries(r.rate || {}).filter(([id, v]) => v && byId('children', id)).map(([id, v]) => FACE[v] + esc(kidName(id).slice(0, 1))).join(' ');
   window.rcFav = () => { F = F === '*' ? '' : '*'; draw(); };
@@ -83,16 +87,20 @@
   window.rcType = v => { HAVE = v; $('#rcw').innerHTML = whatList(); };
   const vWhat = () => bar('Co ugotować?', true) + `<p class="mut">Szukam wśród Waszych przepisów (nie w internecie). To, co masz zawsze (📌), liczy się samo.</p><textarea rows="3" placeholder="co masz w lodówce" oninput="rcType(this.value)">${esc(HAVE)}</textarea><div id="rcw">${whatList()}</div>`;
 
+  let OPEN = []; try { OPEN = JSON.parse(localStorage.getItem('rd_rcopen') || '[]'); } catch (e) { }
+  window.rcSec = i => { const c = cats()[i]; OPEN = OPEN.includes(c) ? OPEN.filter(x => x !== c) : OPEN.concat(c); try { localStorage.setItem('rd_rcopen', JSON.stringify(OPEN)); } catch (e) { } $('#rcg').innerHTML = cards(); loadImgs(); };
   const cards = () => {
-    const L = all().filter(r => (!F || (F === '*' ? r.fav : catOf(r) === F)) && (r.name + ' ' + catOf(r) + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase()));
+    const L = all().filter(r => (F !== '*' || r.fav) && (r.name + ' ' + catOf(r) + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase()));
     if (!L.length) return `<p class="mut">${Q || F ? 'Nic tu nie ma.' : 'Nie ma jeszcze przepisów. Dodaj pierwszy.'}</p>`;
-    return (F === '*' ? '' : '') + cats().filter(c => L.some(r => catOf(r) === c)).map(c => `<h3 class="rch">${esc(c)}</h3><div class="rcg">${L.filter(r => catOf(r) === c).map(card).join('')}</div>`).join('');
+    return cats().map((c, i) => {
+      const R = L.filter(r => catOf(r) === c), open = !!(Q || F) || OPEN.includes(c);
+      return R.length ? `<button class="rcsec${open ? ' on' : ''}" onclick="rcSec(${i})"><span>${CICO[c] || '🍴'}</span><b>${esc(c)}</b><em>${R.length}</em><i>${open ? '▾' : '▸'}</i></button>${open ? `<div class="rcg">${R.map(card).join('')}</div>` : ''}` : '';
+    }).join('');
   };
-  const chips = () => [''].concat(cats()).map((c, i) => `<button class="b${c === F ? ' pri' : ''}" onclick="rcCat(${i})">${c ? esc(c) + (all().filter(r => catOf(r) === c).length ? ' ' + all().filter(r => catOf(r) === c).length : '') : 'Wszystkie'}</button>`).join('');
   const vList = () => bar('📖 Przepiśnik', false) + `<div class="btns"><button class="b pri" onclick="rcEdit()">＋ Nowy przepis</button><button class="b" onclick="rcImp()">📋 Wklej gotowy</button></div>
-    <input placeholder="🔎 Szukaj po nazwie lub składniku" value="${esc(Q)}" oninput="rcFind(this.value)"><div class="rcf1">${chips()}<button class="b${F === '*' ? ' pri' : ''}" onclick="rcFav()">⭐ Ulubione</button></div><button class="b" style="width:100%" onclick="rcWhat()">🤔 Co ugotować z tego, co mam?</button><div id="rcg">${cards()}</div>`;
+    <input placeholder="🔎 Szukaj po nazwie lub składniku" value="${esc(Q)}" oninput="rcFind(this.value)"><div class="btns"><button class="b${F === '*' ? ' pri' : ''}" onclick="rcFav()">⭐ Ulubione</button><button class="b" onclick="rcWhat()">🤔 Co ugotować?</button></div><div id="rcg">${cards()}</div>`;
   window.rcFind = q => { Q = q; $('#rcg').innerHTML = cards(); loadImgs(); };
-  window.rcCat = i => { F = [''].concat(cats())[i]; draw(); };
+  window.rcMove = s => { let c = s.value; if (c === '+') c = (prompt('Nazwa nowego działu:') || '').trim(); if (!c) return draw(); upd(r => { r.cat = c; r.catM = 1; }); toast('Przeniesiono: ' + c); };
   window.rcShow = id => go2({ v: 'one', id, p: (byId('recipes', id) || {}).portions || 4 });
 
   // ---- przepis ----
@@ -130,7 +138,7 @@
   const ingList = r => allLines(r).map(l => { if (isHead(l)) return `<div class="rci"><b>${esc(l)}</b></div>`; const x = metric(scale(l, k(r))); return `<div class="rci">• <span>${esc((x.qty ? x.qty + ' ' : '') + x.name)}${x.from ? ` <small class="mut">(ok. – ${esc(x.from)})</small>` : ''}</span></div>`; }).join('');
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
-    return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + img(pic(r.id), 'rcm') + `<p class="mut">${esc(catOf(r))}${r.time ? ' · ⏱ ' + esc(r.time) : ''}</p>
+    return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + img(pic(r.id), 'rcm') + `<label>Dział<select onchange="rcMove(this)">${cats().map(c => `<option${c === catOf(r) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">＋ Nowy dział…</option></select></label>${r.time ? `<p class="mut">⏱ ${esc(r.time)}</p>` : ''}${empty(r) ? `<div class="card">Nie ma jeszcze przepisu. <button class="b pri" style="width:100%;margin-top:8px" onclick="rcEdit('${r.id}')">✏️ Uzupełnij</button></div>` : ''}
       <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
       ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
       <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button>${window.FRAME ? '' : '<button class="b" style="width:100%;margin-top:8px" onclick="rcPlan()">📅 Zaplanuj (jadłospis)</button>'}</div>
@@ -233,16 +241,25 @@
       if (!J.length) return toast('Nie ma zaplanowanych dań ze składnikami');
       rcOpen(); go2({ v: 'have', jobs: J });
     };
-    const m0 = window.menuAdd;
     window.menuAdd = (date, rec) => {
-      m0(date, rec);
-      const L = all(), inp = $('#md'); if (!inp || !L.length) return;
-      inp.parentElement.insertAdjacentHTML('beforebegin', `<label>Z przepiśnika<select id="mr"><option value="">—</option>${L.map(r => `<option value="${r.id}"${rec && rec.rid === r.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>`);
-      $('#mr').onchange = e => { const r = byId('recipes', e.target.value); if (r) inp.value = r.name; };
-      const ok = $('#mok').onclick;
-      $('#mok').onclick = () => { const m = rec || null, r = recipeOf({ dish: inp.value.trim(), rid: $('#mr').value }), name = inp.value.trim();
-        if (r && r.name === name) { const e = m || { date }; e.dish = name; e.meal = $('#mm').value; e.rid = r.id; if (!e.por) e.por = r.portions || 4; put('menu', e); closeSheet(); render(); } else { if (m) delete m.rid; ok(); } };
-      if (rec && recipeOf(rec)) { $('#mok').insertAdjacentHTML('beforebegin', '<button class="b" id="mrv">📖 Przepis</button>'); $('#mrv').onclick = () => { const r = recipeOf(rec); closeSheet(); rcOpen(); go2({ v: 'one', id: r.id, p: rec.por || r.portions || 4 }); }; }
+      const m = rec || { date, meal: 'Obiad', dish: '' }, L = all(), known = rec && recipeOf(rec);
+      const own = dishes().map(d => d.name).filter(n => !L.some(r => r.name.toLowerCase() === n.toLowerCase()));
+      const cur = known ? 'r:' + known.id : m.dish && own.includes(m.dish) ? 'd:' + m.dish : m.dish ? '+' : '';
+      const op = (v, n) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(n)}</option>`;
+      sheet(`<h2>🍲 ${fmtD(m.date)}</h2><label>Posiłek<select id="mm">${MEALS.map(x => `<option${x === m.meal ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label>Danie<select id="mr"><option value="">— wybierz —</option>${cats().map(c => { const R = L.filter(r => catOf(r) === c); return R.length ? `<optgroup label="${esc(c)}">${R.map(r => op('r:' + r.id, r.name)).join('')}</optgroup>` : ''; }).join('')}${own.length ? `<optgroup label="Dania i składniki">${own.map(n => op('d:' + n, n)).join('')}</optgroup>` : ''}${op('+', '✏️ Inne – wpiszę')}</select></label>
+      <input id="md" placeholder="nazwa dania" value="${esc(m.dish)}" style="display:${cur === '+' ? 'block' : 'none'}">
+      <div class="btns" style="margin-top:12px">${rec ? '<button class="b danger" id="mx">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="mok">Zapisz</button></div>${known ? '<button class="b" id="mrv" style="width:100%;margin-top:8px">📖 Przepis</button>' : ''}`);
+      $('#mr').onchange = e => { $('#md').style.display = e.target.value === '+' ? 'block' : 'none'; if (e.target.value === '+') $('#md').value = ''; };
+      $('#mok').onclick = () => {
+        const v = $('#mr').value, r = v.startsWith('r:') && byId('recipes', v.slice(2)), name = r ? r.name : v.startsWith('d:') ? v.slice(2) : v === '+' ? $('#md').value.trim() : '';
+        if (!name) return toast('Wybierz danie z listy');
+        m.dish = name; m.meal = $('#mm').value;
+        if (r) { if (m.rid !== r.id || !m.por) m.por = r.portions || 4; m.rid = r.id; } else { delete m.rid; delete m.por; }
+        put('menu', m); closeSheet(); render();
+      };
+      if (rec) $('#mx').onclick = () => { del('menu', rec.id); closeSheet(); render(); };
+      if (known) $('#mrv').onclick = () => { closeSheet(); rcOpen(); go2({ v: 'one', id: known.id, p: rec.por || known.portions || 4 }); };
     };
   }
 
@@ -339,6 +356,16 @@
     P['recipes|' + id] = 1; saveAll(); schedSync(4000);
   });
 
+  // dania na start, jeszcze bez przepisu
+  [["rc_ragu", "Ragù bolognese", "Makarony"], ["rc_lasagne", "Lasagne bolognese", "Makarony"], ["rc_slepe", "Ślepe spaghetti (z mąką)", "Makarony"], ["rc_carbonara", "Spaghetti carbonara", "Makarony"], ["rc_penne", "Penne z brokułami", "Makarony"], ["rc_kielki", "Makaron z kiełkami", "Makarony"], ["rc_schab", "Kotlety schabowe", "Dania obiadowe"], ["rc_mielone", "Kotlety mielone", "Dania obiadowe"], ["rc_pomidor", "Zupa pomidorowa", "Zupy"], ["rc_potrawka", "Potrawka", "Dania obiadowe"], ["rc_rosol", "Rosół", "Zupy"], ["rc_udka", "Udka", "Dania obiadowe"], ["rc_zeberka", "Żeberka", "Dania obiadowe"], ["rc_rolady", "Rolady", "Dania obiadowe"], ["rc_gulasz", "Gulasz", "Dania obiadowe"], ["rc_saute", "Kurczak saute", "Dania obiadowe"]].forEach(([id, name, cat]) => {
+    if (byId('recipes', id)) return;
+    D.recipes.push({ id, u: 1, by: '', name, cat, portions: 4, time: '', ing: '', steps: [] }); P['recipes|' + id] = 1; saveAll(); schedSync(4000);
+  });
+  // jednorazowo: bigos na kolacje, ciasto na pierogi do półproduktów (tylko telefon, po pierwszej synchronizacji)
+  if (!window.FRAME) setTimeout(() => [['rc_bigos', 'Śniadania i kolacje'], ['rc_pierogi', 'Półprodukty i bazy']].forEach(([id, cat]) => {
+    const r = byId('recipes', id); if (r && !r.del && !r.catM && catOf(r) === 'Dania obiadowe') { r.cat = cat; r.catM = 1; put('recipes', r); }
+  }), 9000);
+
   // ---- wejścia ----
   if (!window.FRAME) {
     TILES.push({ k: 'recipes', ic: '📖', c: '#ea580c', t: 'Przepiśnik', on: 'rcOpen()' });
@@ -353,7 +380,7 @@
   document.head.insertAdjacentHTML('beforeend', `<style>#rc{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;display:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}html.rcOn #toast{z-index:95}html.rcOn body{overflow:hidden}
 .rcw{max-width:900px;margin:0 auto;padding:10px 14px 40px}.rcw input:not([type=checkbox]),.rcw textarea,.rcw select{width:100%;box-sizing:border-box}.rcw label{display:block;margin:8px 0}.rcw .btns{margin-bottom:6px}
 .rcb{display:flex;align-items:center;margin-bottom:10px}.rcb h2{flex:1;margin:0 8px;font-size:20px}.rcb .b{flex:0 0 auto;width:auto;margin-left:6px}
-.rch2{display:flex;align-items:center}.rch2 label{flex:1}.rcpin{border:0;background:none;font-size:18px;opacity:.3;padding:8px}.rcpin.on{opacity:1}.rch{margin:18px 0 0}.rcf1{display:flex;flex-wrap:wrap;margin-top:8px}.rcw .rcf1 .b{flex:0 0 auto;width:auto;margin:0 6px 6px 0;padding:8px 12px}.rcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:10px;margin-top:10px}.rcc{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:18px;padding:0 0 10px;font:inherit;overflow:hidden}.rcc img,.rcc>span{display:block;width:100%;height:120px;object-fit:cover;font-size:56px;line-height:120px}.rcc b{display:block;padding:6px 8px 0}.rcc small{color:var(--mut)}
+.rch2{display:flex;align-items:center}.rch2 label{flex:1}.rcpin{border:0;background:none;font-size:18px;opacity:.3;padding:8px}.rcpin.on{opacity:1}.rch{margin:18px 0 0}.rcf1{display:flex;flex-wrap:wrap;margin-top:8px}.rcw .rcf1 .b{flex:0 0 auto;width:auto;margin:0 6px 6px 0;padding:8px 12px}.rcg{margin:0 0 6px}.rcsec{display:flex;align-items:center;width:100%;margin-top:10px;padding:14px;border:1px solid var(--ln);border-radius:16px;background:var(--card);color:var(--tx);font:inherit;text-align:left}.rcsec span{font-size:24px;margin-right:12px}.rcsec b{flex:1}.rcsec em{font-style:normal;opacity:.6;margin-right:12px}.rcsec i,.rcc i{font-style:normal;opacity:.5}.rcsec.on{border-color:var(--pri)}.rcc{display:flex;align-items:center;width:100%;margin-top:6px;padding:8px 12px 8px 8px;border:1px solid var(--ln);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;text-align:left}.rcc img,.rcc>span{flex:0 0 46px;width:46px;height:46px;border-radius:12px;object-fit:cover;font-size:28px;line-height:46px;text-align:center;margin-right:12px}.rcc div{flex:1}.rcc b{display:block}.rcc small{display:block;opacity:.6}
 .rcm{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:16px;margin:8px 0}.rcf{display:block;max-width:320px;width:100%;border-radius:12px;margin:6px 0}
 .rcp{display:flex;align-items:center;flex-wrap:wrap;margin:8px 0}.rcp .b{flex:0 0 auto;width:auto;min-width:46px;margin:2px 4px}.rcp strong{font-size:22px;min-width:40px;text-align:center}
 .rcw .rci{display:flex;align-items:flex-start;margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:17px}.rci input{margin:3px 10px 0 0;width:20px;height:20px;flex:none}.rcs{padding:8px 0;border-bottom:1px solid var(--ln);line-height:1.45}

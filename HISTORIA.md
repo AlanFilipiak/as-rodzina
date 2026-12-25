@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.89 (2026-12-25): zwijane działy przepisów, zmiana działu w widoku, 16 dań bez przepisu, danie w jadłospisie z listy.
 - 1.9.88 (2026-12-24): 8 nowych przepisów; nagłówki w składnikach („Na bezę:”).
 - 1.9.87 (2026-12-24): niespodzianka na ramce – wybór rodzaju kartki, własny tytuł i treść, film opcjonalny, dzwonek do wyłączenia.
 - 1.9.86 (2026-12-24): głośny dzwonek przy kartce od Mikołaja na ramce.
