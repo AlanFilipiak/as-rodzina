@@ -3,7 +3,7 @@
 const TUTS = {
   // ---- telefon / komputer ----
   dash: [['.hero', 'Powitanie i najważniejsze na dziś: kto choruje, jakie leki trzeba podać i kiedy.'],
-    ['.qt', 'Szybkie przyciski: zmierz temperaturę, podaj lek, dopisz zakup – jednym stuknięciem.'],
+    ['.bn', 'Duże kafle: ostatnia temperatura z wykresem, następny lek z odliczaniem i przyciskiem „Podano”, a pod nimi zakupy i polecenia głosowe.'],
     ['#secs', 'Kafelki prowadzą do wszystkich części aplikacji: zdrowie, zakupy, dokumenty, wydatki, jadłospis, zajęcia, ramka…'],
     ['.secs .b.sm, button[onclick*="tilesDlg"]', 'Tu ustawisz, które kafelki widać i w jakiej kolejności. Kafelek możesz też przytrzymać i przeciągnąć.'],
     ['#people', 'Domownicy. Dotknij osobę, żeby zobaczyć jej zdrowie, plan lekcji, obowiązki i punkty. ＋ dodaje nową osobę.'],
@@ -34,6 +34,8 @@ const TUTS = {
   p_acts: [['#main .card', 'Zajęcia dzieci: basen, taniec, angielski… z dniami i godzinami. Pokazują się na ramce i w planie lekcji.']],
   // ---- ramka ----
   f_home: [['.wxk', 'Pogoda – miejscowość ustawisz w Opcjach.'],
+    ['.rcbigt', 'Przepiśnik – przepisy i gotowanie krok po kroku.'],
+    ['.dots', 'Dwa pulpity: przesuń palcem w lewo, żeby zobaczyć aplikacje z ramki. W prawo wracasz.'],
     ['.clkk', 'Zegar, data i odliczania: urodziny, Wigilia (w Adwencie), Pascha (w Wielkim Poście) i Twoje własne.'],
     ['.fmode', '„Tryb ramki” – od razu pokaz zdjęć z dużym zegarem.'],
     ['.calk', 'Kalendarz Google: dziś, jutro i kolejne dni. Wydarzenie dodasz po wejściu na stronę osoby (z PIN-em).'],

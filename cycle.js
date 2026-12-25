@@ -234,7 +234,7 @@ function cyLine(k) {
 { const d0 = TABS.dash.r; TABS.dash.r = function () {
   let h = d0.apply(this, arguments); const L = women().filter(k => !cyS(k).priv).map(cyLine).filter(Boolean); if (!L.length) return h;
   const card = `<div class="card" onclick="openP({t:'cycle'})" style="cursor:pointer"><h2>🌸 Kalendarzyk</h2>${L.map(x => `<div style="margin:6px 0"><b>${esc(x.n)}</b> <span style="color:${x.c};font-weight:700">${esc(x.l1)}</span><div class="mut" style="font-size:13px">${esc(x.l2)}</div></div>`).join('')}</div>`;
-  const i = h.indexOf('<div class="qt">'); if (i < 0) return card + h; const j = h.indexOf('</div>', h.indexOf('</div>', i) + 1); return h.slice(0, j + 6) + card + h.slice(j + 6);
+  const i = h.indexOf('<div class="qt">'); if (i < 0) return card + h; const j = h.indexOf('</div>', i); return h.slice(0, j + 6) + card + h.slice(j + 6);
 }; }
 { const pc0 = pChild; pChild = function (id) { const k = byId('children', id), h = pc0.apply(this, arguments); if (!k || !women().some(w => w.id === id)) return h; const x = cyLine(k);
   return `<div class="card" onclick="openP({t:'cycle',id:'${id}'})" style="cursor:pointer;display:flex;align-items:center;gap:12px"><span style="font-size:28px">🌸</span><div class="grow"><b>Kalendarzyk</b><div class="mut">${x ? esc(x.l1 + ' · ' + x.l2) : 'Zaznacz pierwszy dzień okresu'}</div></div><span class="mut">›</span></div>` + h; }; }
