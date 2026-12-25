@@ -20,7 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
-- NASTĘPNA (kod gotowy, bez kompilacji; przy wydaniu podbić wersję i dodać „Co nowego”): Przepiśnik – warianty dania (pola grp/vr), spaghetti: carbonara, ragù, ślepe; Do zrobienia – wybór priorytetu od razu w oknie dodawania (też na ramce) i zmiana po dotknięciu zadania na ramce.
+- 1.9.104 (2026-12-25): Przepiśnik – warianty dania (pola grp/vr), spaghetti: carbonara, ragù, ślepe; Do zrobienia – wybór priorytetu od razu w oknie dodawania (też na ramce) i zmiana po dotknięciu zadania na ramce. Ramka 1.6.51.
 - 1.9.103 (2026-12-25): synchronizacja – pełne pobranie po każdej aktualizacji, odporność na spieszący zegar, zgłaszanie za dużych wpisów, osobny wpis „ping” ramki z wersją, przycisk „Pobierz wszystko od nowa”, liczba zadań przy osobach. Ramka 1.6.50. Skrypt arkusza bez zmian (v4).
 - 1.9.102 (2026-12-25): lista do zrobienia – priorytety, „Kiedyś” (20 pkt, reszta 5 pkt), dyktowanie wielu zadań (zadania.js); poprawka: ikony przy otwartej klawiaturze. Ramka 1.6.49.
 - 1.9.101 (2026-12-25): nowy styl „szkło” w całej aplikacji i na ramce, ikony liniowe zamiast emoji, nowa strona osoby ze zwijaną częścią Medyczne (szklo.js), dziennik treningów (treningi.js, kolekcja workouts).
