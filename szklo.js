@@ -29,7 +29,7 @@
   const svg = (k, c) => { const s = I[k] ? `<svg class="lic" viewBox="0 0 24 24">${I[k]}</svg>` : window.asIcon(k); return c ? s.replace('<svg ', `<svg style="color:${c}" `) : s; };
   const KEYS = Object.keys(M).sort((a, b) => b.length - a.length);
   const WHERE = 'h1,h2,h3,button,summary,.lab,.si,.ic,label,label>b,.hb,.hub i,.ppg i';
-  const SKIP = '.gmg,.qgrid,.icos,.ttt,.chk,#ring,.hc,.hstep,.he,.chip2,.chore,.wish,#pv,#ss,.note,#notes,.kb,.catg,#rcg,.tutov,.cheer,option,textarea,svg,.chips[data-multi]';
+  const SKIP = '.gmg,.qgrid,.icos,.ttt,.chk,#ring,.hc,.hstep,.he,.chip2,.chore,.wish,#pv,#ss,.note,#notes,div.kb,.catg,#rcg,.tutov,.cheer,option,textarea,svg,.chips[data-multi]';
   function one(el) {
     if (el.closest(SKIP)) return;
     let n = el.firstChild; while (n && ((n.nodeType === 3 && !n.data.trim()) || n.nodeType === 8)) n = n.nextSibling;
@@ -40,7 +40,8 @@
     n.parentNode.insertBefore(document.createRange().createContextualFragment(svg(M[k][0], pri ? '' : M[k][1])), n);
   }
   const icons = root => { if (root.nodeType !== 1) return; if (root.matches(WHERE)) one(root); root.querySelectorAll(WHERE).forEach(one); };
-  new MutationObserver(L => L.forEach(m => { if (m.type === 'characterData') { const p = m.target.parentElement; if (p && p.matches(WHERE)) one(p); } else if (m.addedNodes.length) { if (m.target.matches && m.target.matches(WHERE)) one(m.target); m.addedNodes.forEach(icons); } })).observe(document.body, { childList: true, subtree: true });
+  window.icObs = new MutationObserver(L => L.forEach(m => { if (m.type === 'characterData') { const p = m.target.parentElement; if (p && p.matches(WHERE)) one(p); } else if (m.addedNodes.length) { if (m.target.matches && m.target.matches(WHERE)) one(m.target); m.addedNodes.forEach(icons); } }));
+  icObs.observe(document.body, { childList: true, subtree: true });
   icons(document.body);
 
   // ===== 2. strona osoby =====
@@ -66,7 +67,7 @@
     const nx = careToday([k]).filter(x => !x.done && x.t > Date.now() - 3 * 36e5)[0];
     const vis = live('visits').filter(v => v.child === id && v.dt >= nowLocal().slice(0, 16)).sort((a, b) => a.dt.localeCompare(b.dt))[0];
     const act = actsOn(td).filter(a => a.child === id)[0], allActs = live('acts').filter(a => a.child === id).length;
-    const td0 = live('todos').filter(t => t.who === id && !t.done).length, W = live('wishes').filter(w => w.who === id && !w.done).length;
+    const tdo = todoOpen(id), td0 = tdo.length, W = live('wishes').filter(w => w.who === id && !w.done).length;
     const ch = choresFor(td).filter(c => c.who === id || c.who === 'all' || (c.who === 'adults' && grown)), chd = ch.filter(c => doneOf(c.id, td).length).length;
     const m = lastMeasure(id), tr = window.trWeek ? trWeek(id) : { n: 0 };
     const L = !grown && lessonsOf(id), dw = rDow(td), les = L && dw <= 5 && lesDay(L, dw);
@@ -76,7 +77,7 @@
       <div class="g2"><div class="zgt big${hot ? ' hot' : ''}" onclick="${lt ? `openP({t:'flow',id:'${id}'})` : `tempDlg('${id}')`}"><div class="zgr">${chip('temp', R)}<b>Temperatura</b></div>${fresh ? `<div class="zgr"><strong>${fmtN(lt.temp)}°</strong><span class="gsw" style="color:${hot ? R : G}">${curve(temps.slice(-8).map(s => +s.temp))}</span></div>` : '<strong>–</strong>'}
         <div class="zgr end"><small>${lt ? rel(lt.dt) : 'brak pomiarów'}</small><button class="zgp" onclick="event.stopPropagation();tempDlg('${id}')">＋ Pomiar</button></div></div>
       <div class="zgt big${nx ? ' due' : ''}" onclick="openP({t:'doses'})"><div class="zgr">${chip('pill', A)}<b>Leki</b></div><span>${nx ? 'Następny: ' + esc(nx.c.med) + ' o ' + esc(nx.k.slice(11)) : 'Nic zaplanowanego'}</span><div class="zgr end"><small>${dose ? 'Ostatnio: ' + esc(dose.med) + ', ' + rel(dose.dt) : 'brak podanych'}</small><button class="zgp" onclick="event.stopPropagation();doseDlg({child:'${id}'})">＋ Podaj</button></div></div></div>
-      <div class="g3">${tile('check', G, 'Do zrobienia', td0 ? td0 + ' ' + plural(td0, 'rzecz', 'rzeczy', 'rzeczy') : 'Lista pusta', '', `openP({t:'todo',id:'${id}'})`)}
+      <div class="g3">${tile('check', G, 'Do zrobienia', td0 ? td0 + ' ' + plural(td0, 'rzecz', 'rzeczy', 'rzeczy') : 'Lista pusta', td0 ? esc(tdo[0].name).slice(0, 34) : '', `openP({t:'todo',id:'${id}'})`)}
       ${tile('broom', T, 'Obowiązki', ch.length ? 'Dziś ' + chd + ' z ' + ch.length : 'Dziś wolne', points(id) ? points(id) + ' pkt' : '', `openP({t:'pchores',id:'${id}'})`)}
       ${tile('star', A, 'Marzenia', W ? W + ' na liście' : 'Dodaj pierwsze', '', `openP({t:'pwish',id:'${id}'})`)}
       ${tile('gym', R, 'Treningi', tr.n ? 'W tym tyg. ' + tr.txt : 'Zapisz trening', tr.last ? esc(tr.last.kind) + ', ' + rel(tr.last.dt) : '', `openP({t:'treningi',id:'${id}'})`)}
@@ -102,9 +103,9 @@
   // na ramce (i na karcie punktów) pod osobą też: do zrobienia i treningi
   { const p0 = personHtml; personHtml = function (id) {
     const h = p0.apply(this, arguments); if (!h) return h;
-    const T = live('todos').filter(t => t.who === id && !t.done), w = window.trWeek ? trWeek(id) : { n: 0 };
+    const T = todoOpen(id), w = window.trWeek ? trWeek(id) : { n: 0 };
     const box = (t, inner, on) => `<div class="pbox"><div class="rowb"><h3>${t}</h3><button class="b sm" onclick="${on}">＋</button></div>${inner}</div>`;
-    return h.replace(/<\/div>$/, '') + box('✅ Do zrobienia', T.map(t => `<div class="wish"><button aria-label="Zrobione" onclick="todoTog('${t.id}')">☐</button><span>${esc(t.name)}</span></div>`).join('') || '<p class="mut">Lista pusta</p>', `todoDlg('${id}')`)
+    return h.replace(/<\/div>$/, '') + box('✅ Do zrobienia', T.map(t => `<div class="wish"><button aria-label="Zrobione" onclick="todoTog('${t.id}')">☐</button><span>${esc(t.name)}<small style="color:${todoPr(t)[1]}">${todoPr(t)[0]} · +${todoPts(t)} ⭐</small></span></div>`).join('') || '<p class="mut">Lista pusta</p>', `todoDlg('${id}')`)
       + box('💪 Treningi', w.last ? `<div><b>${w.n ? w.txt : '0 min'}</b> <span class="mut">w tym tygodniu</span></div><div class="mut">Ostatnio: ${esc(w.last.kind)}, ${rel(w.last.dt)}</div>` : '<p class="mut">Jeszcze nie ma treningów</p>', `trEdit('${id}')`) + '</div>';
   }; }
 
