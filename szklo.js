@@ -156,7 +156,7 @@ ${F} #fr .chip2:not(.hot):not(.tr){background:rgba(255,255,255,.12)}
 ${F}.frOn #sheet{--card:rgba(62,76,108,.40);--tx:#f4f6fb;--mut:#b6bfd3;--chip:rgba(255,255,255,.12);--ln:rgba(255,255,255,.16);--bg:rgba(8,12,26,.45);background:linear-gradient(165deg,#222c48,#141b30 65%);border:1px solid rgba(255,255,255,.16)}
 ${F}.frOn #sheet input:not([type=checkbox]):not([type=range]),${F}.frOn #sheet select,${F}.frOn #sheet textarea{background:rgba(8,12,26,.45);border-color:rgba(255,255,255,.16)}${F}.frOn #sheet .b:not(.pri){background:rgba(255,255,255,.12)}${F}.frOn #sheet .b.pri{background:linear-gradient(135deg,#7be6bf,#3fb48f);color:#06231a}
 ${F} #fr .k[style*="3a1f1f"]{background:linear-gradient(120deg,rgba(255,96,80,.34),rgba(255,96,80,.10))!important;border-color:rgba(255,130,110,.5)!important}
-${F} #fr .gcal,${F} #fr .gh,${F} #fr .gb{background:rgba(40,52,82,.62)!important}${F} #fr .gcal{border:1px solid rgba(255,255,255,.15)}
+${F} #fr .gcal{background:rgba(40,52,82,.7);border:1px solid rgba(255,255,255,.15)}${F} #fr .gh>div,${F} #fr .ga{border-bottom-color:rgba(255,255,255,.14)}${F} #fr .gd{border-left-color:rgba(255,255,255,.12);background-image:repeating-linear-gradient(rgba(0,0,0,0) 0,rgba(0,0,0,0) calc(var(--hh) - 1px),rgba(255,255,255,.12) calc(var(--hh) - 1px),rgba(255,255,255,.12) var(--hh))}
 #ring{background:radial-gradient(60% 60% at 100% 0%,rgba(222,140,70,.3),transparent),#0b1020!important}
 </style>`);
 })();
