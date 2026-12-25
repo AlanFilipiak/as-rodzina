@@ -45,3 +45,4 @@
 - 1.9.87 (2026-12-24): niespodzianka na ramce – wybór rodzaju kartki, własny tytuł i treść, film opcjonalny, dzwonek do wyłączenia.
 - 1.9.86 (2026-12-24): głośny dzwonek przy kartce od Mikołaja na ramce.
 - 1.9.85 (2026-12-24): film od Mikołaja odtwarza się na ramce z maksymalną głośnością.
+- 1.9.110 (2026-12-25): ulotki.js – skan ulotki (OCR ze szpaltami, ciemnymi paskami i drugim odczytem brakujących cen; wariant przez Gemini), karta, wspólne zamówienie telefon/ramka, tekst do telefonu, QR tel:, historia; kolekcje menus i orders. Ramka 1.6.57.

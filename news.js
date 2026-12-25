@@ -2,6 +2,14 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 68, d: '2026-12-25', v: '1.9.110', it: [
+    ['🍕 Ulotki: robisz telefonem zdjęcie każdej strony ulotki, a aplikacja przepisuje dania, składniki, ceny i numer telefonu.', 't'],
+    ['🔎 Przed zapisaniem sprawdzasz i poprawiasz odczyt. Gdy ulotka jest trudna do odczytania, możesz przepisać ją przez Gemini gotowym poleceniem.', 't'],
+    ['🍕 Na drugim pulpicie jest kafel Ulotki. Wybieracie dania z karty, rozmiar, dodatki i pół na pół, a składnik możecie wyrzucić lub zamienić.', 'r'],
+    ['👨‍👩‍👧 Zamówienie jest wspólne: każdy dokłada swoje z ramki albo z telefonu i widać sumę według cen z ulotki.', ''],
+    ['📞 „Co powiedzieć i zadzwoń” pokazuje gotowe zdania do przeczytania. Z telefonu dzwonisz od razu, a na ramce skanujesz kod.', ''],
+    ['⏱️ Po zamówieniu ramka odlicza czas do dostawy, a następnym razem wystarczy „To samo co ostatnio”.', ''],
+    ['🖼️ Zdjęcia ulotki też są pod ręką i można je powiększyć.', '']] },
   { n: 67, d: '2026-12-25', v: '1.9.109', it: [['🔨 Licytacja na tablicy może iść w dół (kto zrobi taniej) albo w górę (kto da więcej ze swojego portfela).', ''], ['📌 Przy licytacji ustawisz cenę minimalną i wybierzesz, czy dzieci widzą nawzajem swoje kwoty.', '']] },
   { n: 66, d: '2026-12-25', v: '1.9.108', it: [['📌 Nowa Tablica ogłoszeń: rodzic wystawia zadanie za pieniądze, a dziecko bierze je kliknięciem w swoją buźkę.', ''], ['🔨 W licytacji dzieci podają, za ile zrobią zadanie, a rodzic wybiera ofertę.', ''], ['💰 Zarobione pieniądze trafiają do portfela dziecka, a rodzic zaznacza wypłatę.', '']] },
   { n: 65, d: '2026-12-25', v: '1.9.107', it: [['🍳 Po gotowaniu aplikacja odejmuje zużyte składniki ze Spiżarni, a skończone dopisuje do zakupów.', ''], ['🏷️ W Spiżarni zrób zdjęcie kodu kreskowego, a aplikacja poszuka nazwy produktu. Datę ważności dopowiedz albo sfotografuj.', 't'], ['⏳ Dzień przed końcem ważności dostaniesz przypomnienie z pomysłem na przepis.', 't'], ['🏠 Dział „Dom i auto” pilnuje przeglądów, opłat i gwarancji.', 't'], ['🎁 Dział „Prezenty” zbiera marzenia i rozmiary, które wyślesz dziadkom.', 't'], ['💾 Raz w tygodniu sama robi się kopia wszystkich danych na Dysku, z możliwością przywrócenia.', '']] },

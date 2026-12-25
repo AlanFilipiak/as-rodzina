@@ -20,6 +20,7 @@
     T.przepisy.classList.add('rcbigt');
     T.spiz = tile('spiz', 'spizOpen()', '🥫', '#35c9b0', 'SPIŻARNIA', live('pantry').length || 'Otwórz', 'co jest w domu');
     { const s = window.jobSum ? jobSum() : { open: 0 }; T.tabl = tile('tabl', "frGo('tabl')", '📌', '#f5b064', 'TABLICA', s.zl ? zl(s.zl) : s.open || 'Ogłoszenia', s.open ? s.open + ' ' + plural(s.open, 'zlecenie', 'zlecenia', 'zleceń') + ' do wzięcia' : 'zlecenia za kasę'); }
+    { const u = window.ulSum ? ulSum() : { n: 0, open: [] }; T.ulot = tile('ulot', "frGo('ulot')", '🍕', '#ff8a5c', 'ULOTKI', u.open.length ? 'Zamówienie' : 'Zamów', u.open.length ? esc(u.open[0].name) : u.n ? u.n + ' ' + plural(u.n, 'ulotka', 'ulotki', 'ulotek') : 'menu na telefon'); }
     T.sos = tile('sos', 'frSos()', '🆘', '#ff6b4a', 'SOS', 'Pomoc!', 'wezwij rodziców');
     T.czas = tile('czas', "frGo('time')", '⏱️', '#7dff8a', 'CZAS', 'Minutnik', 'odliczanie');
     T.pomoc = tile('pomoc', "frGo('help')", '⛑️', '#ff6b4a', 'POMOC', 'Numery', 'i pierwsza pomoc');
