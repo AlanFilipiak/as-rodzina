@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 58, d: '2026-12-25', v: '1.9.100', it: [['👤 Po kliknięciu w miniaturkę osoby są nowe kafle: Do zrobienia, Obowiązki i Marzenia.', ''], ['🔁 Obowiązek może się powtarzać w wybrane dni, co kilka dni lub tygodni albo co miesiąc.', '']] },
   { n: 57, d: '2026-12-25', v: '1.9.99', it: [['⏱️ Stuknij w zegar, żeby otworzyć minutnik, stoper, budzik i nowe odliczanie.', 'r'], ['⏳ Odliczanie do wybranej godziny lub daty pokazuje się obok zegara.', 'r'], ['🌧️ Stuknij w pogodę, żeby zobaczyć mapę opadów na całym ekranie.', 'r']] },
   { n: 56, d: '2026-12-25', v: '1.9.98', it: [['🏠 Dom Smart i Gry są teraz na pierwszym ekranie ramki, a Przepiśnik na drugim.', 'r'], ['📐 Drugi ekran mieści wszystkie kafle w dwóch rzędach i nic nie jest już obcięte.', 'r']] },
   { n: 55, d: '2026-12-25', v: '1.9.97', it: [['🥫 Nowa Spiżarnia pokazuje, co jest w lodówce, zamrażarce, szafce i przyprawach, i przypomina, co zjeść najpierw.', ''], ['🎤 Produkty dodasz ręcznie, ze zdjęciem albo dyktując całą listę z ilościami i datami ważności.', ''], ['🛒 Kupione rzeczy przeniesiesz z zakupów do spiżarni, a Przepiśnik sam zaznacza to, co już masz w domu.', ''], ['🔽 Opcje są teraz zwinięte w belki: najczęściej używane na górze, a połączenia i pliki na dole.', '']] },

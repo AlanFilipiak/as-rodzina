@@ -13,7 +13,17 @@ const isAdult = k => k.adult || (ageOf(k.birth) || { y: 0 }).y >= 18;
 function whoName(w) { return w === 'all' ? 'Wspólne' : w === 'adults' ? 'Dorośli' : kidName(w); }
 function choresFor(day) {
   const dw = rDow(day);
-  return live('chores').filter(c => c.rep === 'once' ? c.date === day : c.rep === 'week' ? (c.days || []).includes(dw) : true);
+  return live('chores').filter(c => c.rep === 'once' ? c.date === day : c.rep === 'week' ? (c.days || []).includes(dw) : c.rep === 'every' || c.rep === 'month' ? repHit(c, day) : true);
+}
+// „co ile”: liczone od dnia startu; co miesiąc w krótszym miesiącu wypada ostatniego dnia
+function repHit(c, day) {
+  const a = toDate(c.date || c.from || day), b = toDate(day), diff = Math.round((b - a) / 864e5);
+  if (diff < 0) return false;
+  if (c.rep === 'month') { const last = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate(); return b.getDate() === Math.min(a.getDate(), last); }
+  return diff % ((+c.n || 1) * (c.unit === 'w' ? 7 : 1)) === 0;
+}
+function repTxt(c) {
+  return c.rep === 'daily' ? 'codziennie' : c.rep === 'week' ? 'co tydzień: ' + (c.days || []).map(d => RDOW[d - 1]).join(' ') : c.rep === 'every' ? 'co ' + (+c.n || 1) + (c.unit === 'w' ? ' tyg.' : ' dni') : c.rep === 'month' ? 'co miesiąc, ' + toDate(c.date).getDate() + '. dnia' : 'raz: ' + c.date;
 }
 const doneOf = (cid, day) => live('done').filter(x => x.chore === cid && x.date === day);
 // kary: zadanie z godziną „do” niewykonane na czas → minus punkty (liczone, nie zapisywane – bez dubli)
@@ -58,8 +68,8 @@ function cheer(who, pts) {
   for (let i = 0; i < 18; i++) e.innerHTML += `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * .5}s;background:hsl(${Math.random() * 360},80%,60%)"></i>`;
   document.body.appendChild(e); setTimeout(() => e.remove(), 2200);
 }
-function choreDlg(id) {
-  const c = id ? byId('chores', id) : { rep: 'daily', pts: 1, who: 'all', days: [], ico: '⭐' };
+function choreDlg(id, forWho) {
+  const c = id ? byId('chores', id) : { rep: 'daily', pts: 1, who: forWho || 'all', days: [], ico: '⭐' };
   const ppl = [['all', 'Wspólne (ktokolwiek)'], ['adults', 'Dorośli']].concat(kids().map(k => [k.id, k.name]));
   sheet(`<h2>${id ? 'Edytuj' : 'Nowe'} zadanie</h2>
   <div class="icos">${CH_ICO.map(i => `<button class="ico${c.ico === i ? ' on' : ''}" data-i="${i}">${i}</button>`).join('')}</div>
@@ -67,19 +77,20 @@ function choreDlg(id) {
   <label>Dla kogo<select id="cW">${ppl.map(p => `<option value="${p[0]}"${c.who === p[0] ? ' selected' : ''}>${esc(p[1])}</option>`).join('')}</select></label>
   <div class="row2" style="justify-content:flex-start"><label style="flex:1">Do godziny (opcjonalnie)<input id="cT" type="time" value="${c.due || ''}"></label><label style="flex:1;margin-left:10px">Kara za brak ⭐<input id="cX" type="number" min="0" max="50" value="${c.pen || 0}"></label></div>
   <label>Punkty ⭐<input id="cP" type="number" min="0" max="100" value="${c.pts}"></label>
-  <label>Kiedy<select id="cR"><option value="daily"${c.rep === 'daily' ? ' selected' : ''}>Codziennie</option><option value="week"${c.rep === 'week' ? ' selected' : ''}>W wybrane dni</option><option value="once"${c.rep === 'once' ? ' selected' : ''}>Jednorazowo</option></select></label>
+  <label>Kiedy<select id="cR"><option value="daily"${c.rep === 'daily' ? ' selected' : ''}>Codziennie</option><option value="week"${c.rep === 'week' ? ' selected' : ''}>W wybrane dni</option><option value="once"${c.rep === 'once' ? ' selected' : ''}>Jednorazowo</option><option value="every"${c.rep === 'every' ? ' selected' : ''}>Co kilka dni / tygodni</option><option value="month"${c.rep === 'month' ? ' selected' : ''}>Co miesiąc</option></select></label>
+  <div id="cEv" class="row2" style="justify-content:flex-start"><label style="flex:1">Co ile<input id="cEn" type="number" min="1" max="60" value="${c.n || 2}"></label><label style="flex:1;margin-left:10px">&nbsp;<select id="cEu"><option value="d">dni</option><option value="w"${c.unit === 'w' ? ' selected' : ''}>tygodni</option></select></label></div>
   <div id="cDays" class="days">${RDOW.map((d, i) => `<button class="chip${(c.days || []).includes(i + 1) ? ' on' : ''}" data-d="${i + 1}">${d}</button>`).join('')}</div>
-  <label id="cDt">Dzień<input id="cD" type="date" value="${c.date || today()}"></label>
+  <label id="cDt">Dzień (przy powtarzaniu: pierwszy raz)<input id="cD" type="date" value="${c.date || today()}"></label>
   <div class="row2">${id ? `<button class="b danger" id="cDel">Usuń</button>` : ''}<button class="b pri" id="cOk">Zapisz</button></div>`);
   let ico = c.ico || '⭐', days = (c.days || []).slice();
-  const vis = () => { $('#cDays').style.display = $('#cR').value === 'week' ? '' : 'none'; $('#cDt').style.display = $('#cR').value === 'once' ? '' : 'none'; };
+  const vis = () => { $('#cDays').style.display = $('#cR').value === 'week' ? '' : 'none'; $('#cDt').style.display = ['once', 'every', 'month'].includes($('#cR').value) ? '' : 'none'; $('#cEv').style.display = $('#cR').value === 'every' ? '' : 'none'; };
   vis(); $('#cR').onchange = vis;
   $$('#sheet .ico').forEach(b => b.onclick = () => { ico = b.dataset.i; $$('#sheet .ico').forEach(x => x.classList.toggle('on', x === b)); });
   $$('#cDays .chip').forEach(b => b.onclick = e => { e.stopPropagation(); const d = +b.dataset.d; days = days.includes(d) ? days.filter(x => x !== d) : days.concat(d); b.classList.toggle('on', days.includes(d)); });
   if (id) $('#cDel').onclick = () => { del('chores', id); closeSheet(); refreshAll(); };
   $('#cOk').onclick = () => {
     const name = $('#cN').value.trim(); if (!name) return toast('Wpisz nazwę');
-    put('chores', Object.assign(c, { name, ico, who: $('#cW').value, pts: +$('#cP').value || 0, rep: $('#cR').value, days, date: $('#cD').value, due: $('#cT').value, pen: +$('#cX').value || 0, from: c.from || today() }));
+    put('chores', Object.assign(c, { name, ico, who: $('#cW').value, pts: +$('#cP').value || 0, rep: $('#cR').value, days, date: $('#cD').value || today(), n: Math.max(1, +$('#cEn').value || 1), unit: $('#cEu').value, due: $('#cT').value, pen: +$('#cX').value || 0, from: c.from || today() }));
     closeSheet(); refreshAll();
   };
 }
@@ -123,7 +134,7 @@ PAGES.chores = {
     let h = `<div class="card"><div class="rowb"><h2>Dziś</h2><button class="b pri" onclick="choreDlg()">＋ Zadanie</button></div>${choreBoard(today())}<p class="mut">Dotknij, by odhaczyć (drugi raz – cofnij). Przytrzymaj, by edytować.</p></div>`;
     h += `<div class="card"><h2>⭐ Punkty</h2>${ks.map(k => `<div class="prow" onclick="openP({t:'kidp',id:'${k.id}'})"><b>${avatar(k, 30)} ${esc(k.name)} ›</b><span>${points(k.id)} ⭐</span><small class="mut">ten tydzień +${weekPts(k.id)}${streak(k.id) > 1 ? ' · 🔥 ' + streak(k.id) + ' dni z rzędu' : ''}</small></div>`).join('')}</div>`;
     h += `<div class="card"><div class="rowb"><h2>🎁 Nagrody</h2><button class="b" onclick="rewardDlg()">＋ Nagroda</button></div>${live('rewards').sort((a, b) => a.cost - b.cost).map(r => `<div class="prow"><b>${r.ico || '🎁'} ${esc(r.name)}</b><span>${r.cost} ⭐</span><button class="b sm pri" onclick="claimReward('${r.id}')">Odbierz</button><button class="b sm" onclick="rewardDlg('${r.id}')">✎</button></div>`).join('') || '<p class="mut">Dodaj nagrody, na które dzieci zbierają gwiazdki.</p>'}</div>`;
-    h += `<div class="card"><h2>Wszystkie zadania</h2>${live('chores').map(c => `<div class="prow" onclick="choreDlg('${c.id}')"><b>${c.ico || '⭐'} ${esc(c.name)}</b><span>${esc(whoName(c.who))}</span><small class="mut">${c.rep === 'daily' ? 'codziennie' : c.rep === 'week' ? (c.days || []).map(d => RDOW[d - 1]).join(' ') : c.date} · ${c.pts} ⭐</small></div>`).join('') || '<p class="mut">Brak zadań.</p>'}</div>`;
+    h += `<div class="card"><h2>Wszystkie zadania</h2>${live('chores').map(c => `<div class="prow" onclick="choreDlg('${c.id}')"><b>${c.ico || '⭐'} ${esc(c.name)}</b><span>${esc(whoName(c.who))}</span><small class="mut">${esc(repTxt(c))} · ${c.pts} ⭐</small></div>`).join('') || '<p class="mut">Brak zadań.</p>'}</div>`;
     return h;
   }
 };

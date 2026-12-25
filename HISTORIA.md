@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.100 (2026-12-25): profil osoby – Do zrobienia (kolekcja todos), Obowiązki (nowe: co X dni/tygodni, co miesiąc) i Marzenia (osoba.js).
 - 1.9.99 (2026-12-25): ramka – stuknięcie w zegar otwiera Czas (nowe: odliczanie do godziny/daty obok zegara), stuknięcie w pogodę otwiera mapę opadów (opady.js, Leaflet 1.9.4, radar RainViewer).
 - 1.9.98 (2026-12-25): ramka – Dom i Gry na pierwszym pulpicie, Przepiśnik na drugim; drugi pulpit zawsze w dwóch rzędach, mniejsze dymki urodzin.
 - 1.9.97 (2026-12-25): Spiżarnia (spizarnia.js, kolekcja pantry): ręcznie, zdjęciem, dyktowaną listą, daty ważności, powiązanie z zakupami, jadłospisem i Przepiśnikiem; zwijane sekcje w opcjach (opcje.js).

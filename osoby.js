@@ -41,7 +41,7 @@
       const temp = live('symptoms').filter(s => s.child === id && s.temp).sort((a, b) => b.dt.localeCompare(a.dt))[0];
       const acts = actsOn(today()).filter(a => a.child === id);
       const B = [['🌡️', 'Temperatura', `tempDlg('${id}')`], ['💊', 'Podaj lek', `doseDlg({child:'${id}'})`], ['🤒', 'Objaw', `editSym(null,'${id}')`], ['💩', 'Kupa', `poopDlg('${id}')`],
-        ['📈', 'Przebieg', `openP({t:'flow',id:'${id}'})`], ['📄', 'Raport', `reportDlg('${id}')`], ['🩺', 'Wizyta', `editVisit(null,'${id}')`], !grown && ['🎒', 'Lekcje', `lessonsDlg('${id}')`],
+        ['📈', 'Przebieg', `openP({t:'flow',id:'${id}'})`], ['📄', 'Raport', `reportDlg('${id}')`], ['🩺', 'Wizyta', `editVisit(null,'${id}')`], ['✅', 'Do zrobienia', `openP({t:'todo',id:'${id}'})`], ['🧹', 'Obowiązki', `openP({t:'pchores',id:'${id}'})`], ['🌟', 'Marzenia', `openP({t:'pwish',id:'${id}'})`], !grown && ['🎒', 'Lekcje', `lessonsDlg('${id}')`],
         ['🏃', 'Zajęcia dodatkowe', 'actEdit()'], ['📝', 'Kartka na ramkę', `noteDlg(${esc(JSON.stringify(k.name + ', '))})`], ['👤', 'Profil i pomiary', `openP({t:'child',id:'${id}'})`]].filter(Boolean);
       let h = `<div class="card"><div class="row">${avatar(k, 60)}<div class="grow"><div class="big">${esc(k.name)}</div><div class="mut">${esc(ageTxt(k.birth))}${temp ? ' · ostatnio ' + fmtN(temp.temp) + '° (' + ago(temp.dt) + ')' : ''}</div></div></div></div>
         <div class="ppg">${B.map(([e, t, on]) => `<button onclick="${on}"><i>${e}</i>${t}</button>`).join('')}</div>`;
