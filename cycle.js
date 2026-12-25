@@ -12,7 +12,7 @@ const BLEED = f => f && f !== 'plamienie';
 const dN = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 const nD = n => new Date(n * 864e5).toISOString().slice(0, 10);
 const women = () => live('children').filter(k => k.sex === 'd' && (!k.birth || (ageOf(k.birth) || {}).y >= 9));
-const cyS = k => Object.assign({ len: 28, lut: 14, per: 5, n: 6, remP: 2, remT: '', remPill: '', priv: 0 }, k.cyc || {});
+const cyS = k => Object.assign({ len: 28, lut: 14, per: 5, n: 6, remP: 2, remT: '', remPill: '', priv: 0, shopPad: 1 }, k.cyc || {});
 const cyDays = who => live('cycle').filter(c => c.who === who).sort((a, b) => a.date.localeCompare(b.date));
 const cyDay = (who, d) => live('cycle').find(c => c.who === who && c.date === d);
 const isTeen = k => k.birth && (ageOf(k.birth) || {}).y < 18;
@@ -203,6 +203,7 @@ function cySet(who) {
     { k: 'remP', l: 'Przypomnij o okresie (ile dni wcześniej, 0 = nie)', t: 'number' },
     { k: 'remT', l: 'Przypomnienie o pomiarze temperatury (godzina, puste = nie)', t: 'time' },
     { k: 'remPill', l: 'Przypomnienie o tabletce (godzina, puste = nie)', t: 'time' },
+    { k: 'shopPad', l: '3 dni przed okresem dopisz do zakupów podpaski i czekoladę Goplana', t: 'chk' },
     { k: 'priv', l: 'Prywatne – nie pokazuj na Pulpicie ani w widżecie', t: 'chk' }
   ], s, v => { k.cyc = Object.assign({}, s, v); put('children', k); pushCycle(); });
   setTimeout(() => { const f = $('#sheet h2'); if (f) f.insertAdjacentHTML('afterend', '<p class="mut" style="font-size:12.5px">Kalibracja: zaznaczaj pierwszy i kolejne dni każdego okresu. Od 3 cykli średnia liczy się sama. Pomiar temperatury rano lub testy LH potwierdzają owulację i dopasowują fazę lutealną – wtedy okno płodne jest dokładniejsze.</p>'); }, 0);
