@@ -97,7 +97,7 @@ TABS.dash.r = function () {
 };
 // ---------- kafelki pulpitu: kolejność (przeciąganie) i widoczność; zapis w ustawieniach tego urządzenia ----------
 const TILES = [
-  { k: 'health', ic: '🩺', c: '#e5484d', t: 'Zdrowie', on: "go('kids')" },
+  { k: 'health', ic: '🩺', c: '#e5484d', t: 'Choroby i objawy', on: "go('kids')" },
   { k: 'shop', ic: '🛒', c: '#2f9e78', t: 'Zakupy', on: "go('shop')" },
   { k: 'pack', ic: '🧳', c: '#2563eb', t: 'Wyjazdy', on: "go('pack')" },
   { k: 'stock', ic: '🧰', c: '#d97706', t: 'Apteczka', on: "openP({t:'stock'})" },

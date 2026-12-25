@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.106 (2026-12-25): okno kafelków bez dubli (zawartość folderów pod folderem, S.foldHide), opcje: Aktualizacje z przyciskiem „Sprawdź”, Co nowego i Samouczek na górze, Skrypt arkusza w belce na dole, ikony na belkach. Ramka 1.6.53.
 - 1.9.105 (2026-12-25): odliczanie do godziny ustawiane z telefonu (wspólne wpisy cd_* w kolekcji frame), belki na stronie „Ramka w domu”, poprawka szerokości strony (przesunięty dolny pasek). Ramka 1.6.52.
 - 1.9.104 (2026-12-25): Przepiśnik – warianty dania (pola grp/vr), spaghetti: carbonara, ragù, ślepe; Do zrobienia – wybór priorytetu od razu w oknie dodawania (też na ramce) i zmiana po dotknięciu zadania na ramce. Ramka 1.6.51.
 - 1.9.103 (2026-12-25): synchronizacja – pełne pobranie po każdej aktualizacji, odporność na spieszący zegar, zgłaszanie za dużych wpisów, osobny wpis „ping” ramki z wersją, przycisk „Pobierz wszystko od nowa”, liczba zadań przy osobach. Ramka 1.6.50. Skrypt arkusza bez zmian (v4).

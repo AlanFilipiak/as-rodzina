@@ -75,7 +75,18 @@ if (!window.FRAME && typeof TILES !== 'undefined') {
     TILES.forEach(t => { if (!o[t.k]) o[t.k] = ['', 0]; });
     return o;
   };
-  window.foldItems = k => { const o = (S.fold && S.fold[k]) || FOLD[k].it; return FOLD[k].it.slice().sort((a, b) => (o.indexOf(a) < 0 ? 99 : o.indexOf(a)) - (o.indexOf(b) < 0 ? 99 : o.indexOf(b))).map(x => TILES.find(t => t.k === x)).filter(Boolean); };
+  window.foldItems = (k, all) => { const o = (S.fold && S.fold[k]) || FOLD[k].it; return FOLD[k].it.slice().sort((a, b) => (o.indexOf(a) < 0 ? 99 : o.indexOf(a)) - (o.indexOf(b) < 0 ? 99 : o.indexOf(b))).filter(x => all || !(S.foldHide || []).includes(x)).map(x => TILES.find(t => t.k === x)).filter(Boolean); };
+  // okno „Kafelki”: foldery i pojedyncze kafle, a zawartość folderu wcięta pod nim (bez dubli)
+  tilesDlg = function () {
+    const hd = (S.tiles && S.tiles.hide) || [], fh = S.foldHide || [], main = tilesAll().filter(t => !INF.includes(t.k) && !['shop', 'pack'].includes(t.k));
+    const lab = (t, on, cls) => `<label class="row grow" style="margin:0;color:var(--tx);font-size:15px"><input type="checkbox" class="${cls}" data-t="${t.k}"${on ? ' checked' : ''}> <span class="tic">${t.ic} ${esc(t.t)}</span></label>`;
+    sheet(`<h2>⚙ Kafelki na pulpicie</h2><p class="mut">Zaznacz, co ma być widać. Pod folderem jest jego zawartość. Strzałkami zmienisz kolejność. Zakupy i Wyjazdy są w dolnym pasku.</p><div id="tlL">${main.map(t => `<div class="tlg" data-k="${t.k}"><div class="it">${lab(t, !hd.includes(t.k), 'tlm')}<button class="b" data-m="-1" aria-label="W górę">↑</button><button class="b" data-m="1" aria-label="W dół">↓</button></div>${FOLD[t.k] ? `<div class="tlf">${foldItems(t.k, true).map(x => `<div class="it">${lab(x, !fh.includes(x.k), 'tls')}</div>`).join('')}</div>` : ''}</div>`).join('')}</div>
+      <div class="btns" style="margin-top:14px"><button class="b" id="tlR">Domyślne</button><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="tlOk">Zapisz</button></div>`);
+    $('#tlL').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const r = b.closest('.tlg'), m = +b.dataset.m; if (m < 0 && r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); if (m > 0 && r.nextElementSibling) r.parentNode.insertBefore(r.nextElementSibling, r); };
+    $('#tlR').onclick = () => { S.tiles = null; S.foldHide = []; saveAll(); closeSheet(); render(); };
+    $('#tlOk').onclick = () => { const off = c => $$('#tlL .' + c).filter(i => !i.checked).map(i => i.dataset.t); if (!$$('#tlL .tlm').some(i => i.checked)) return toast('Zostaw choć jeden kafelek'); S.foldHide = off('tls'); tilesSave($$('#tlL .tlg').map(r => r.dataset.k), off('tlm')); closeSheet(); render(); };
+  };
+  { const on0 = tilesOn; tilesOn = function () { return on0().filter(t => !FOLD[t.k] || foldItems(t.k).length); }; }
   window.foldOpen = k => {
     const sub = window.dashSub();
     sheet(`<h2>${FOLD[k].ic} ${FOLD[k].t}</h2><div class="secs" id="fsecs">${foldItems(k).map(t => `<button class="sec-t" data-k="${t.k}" style="--c:${t.c}" onclick="if(!window.__fdrag){closeSheet();${t.on.replace(/"/g, '&quot;')}}"><span class="si">${t.ic}</span><b>${t.t}</b><span class="${sub[t.k] && sub[t.k][1] ? 'al' : ''}">${(sub[t.k] || [''])[0]}</span></button>`).join('')}</div><p class="mut" style="text-align:center;font-size:12px">Przytrzymaj kafelek i przeciągnij, żeby zmienić kolejność</p>`);
