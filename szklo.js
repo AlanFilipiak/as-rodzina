@@ -105,7 +105,7 @@
     const h = p0.apply(this, arguments); if (!h) return h;
     const T = todoOpen(id), w = window.trWeek ? trWeek(id) : { n: 0 };
     const box = (t, inner, on) => `<div class="pbox"><div class="rowb"><h3>${t}</h3><button class="b sm" onclick="${on}">＋</button></div>${inner}</div>`;
-    return h.replace(/<\/div>$/, '') + box('✅ Do zrobienia', T.map(t => `<div class="wish"><button aria-label="Zrobione" onclick="todoTog('${t.id}')">☐</button><span>${esc(t.name)}<small style="color:${todoPr(t)[1]}">${todoPr(t)[0]} · +${todoPts(t)} ⭐</small></span></div>`).join('') || '<p class="mut">Lista pusta</p>', `todoDlg('${id}')`)
+    return h.replace(/<\/div>$/, '') + box('✅ Do zrobienia', T.map(t => `<div class="wish"><button aria-label="Zrobione" onclick="todoTog('${t.id}')">☐</button><span onclick="todoEdit('${t.id}')">${esc(t.name)}<small style="color:${todoPr(t)[1]}">${todoPr(t)[0]} · +${todoPts(t)} ⭐</small></span></div>`).join('') || '<p class="mut">Lista pusta</p>', `todoDlg('${id}')`)
       + box('💪 Treningi', w.last ? `<div><b>${w.n ? w.txt : '0 min'}</b> <span class="mut">w tym tygodniu</span></div><div class="mut">Ostatnio: ${esc(w.last.kind)}, ${rel(w.last.dt)}</div>` : '<p class="mut">Jeszcze nie ma treningów</p>', `trEdit('${id}')`) + '</div>';
   }; }
 

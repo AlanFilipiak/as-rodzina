@@ -30,11 +30,11 @@
   // ---- dyktowanie: przecinek, „potem”, „następne”, nowa wypowiedź albo kolejny czasownik = nowe zadanie ----
   const VERB = 'posprzątaj|sprzątnij|wysprzątaj|uporządkuj|wynieś|przynieś|odnieś|zanieś|umyj|zmyj|pozmywaj|odkurz|pościel|pozbieraj|zbierz|wyrzuć|zrób|nakarm|spakuj|rozpakuj|wypakuj|zapakuj|ułóż|poukładaj|zetrzyj|wytrzyj|przetrzyj|powieś|rozwieś|złóż|poskładaj|schowaj|odłóż|odrób|przeczytaj|poczytaj|napraw|kup|oddaj|zadzwoń|nakryj|załaduj|rozładuj|opróżnij|wstaw|podlej|wyprowadź|zamieć|pozamiataj|naucz|poucz|powtórz|włóż|wyjmij|przygotuj|pomóż|wyczyść|zabierz|weź|podpisz|napisz|zmień|wymień|poszukaj|znajdź|sprawdź|ugotuj|upiecz|obierz|pokrój|zapisz|wypełnij|namaluj|narysuj|pograj|poćwicz|ćwicz|zaściel|wymyj|zagrab|odśnież|wytrzep|przebierz|wykąp|zaprowadź|odbierz';
   // \b nie zna polskich liter, dlatego granice słów sprawdzamy spacjami
-  function split(text) {
+  function split(text, def = 1) {
     const s = String(text || '').replace(/\s+(przecinek|kropka)(?=\s|$)/gi, ',').replace(/(^|[\s,.;])(?:i\s+)?(?:potem|następnie|następne(?:\s+zadanie)?|kolejne(?:\s+zadanie)?|dalej|oraz|a także|i jeszcze|jeszcze)(?=\s)/gi, '$1\n')
       .replace(new RegExp('(^|\\s)(?:i\\s+)?((?:(?:pilne|pilnie|ważne|zwykłe|kiedyś)\\s+)?(?:nie\\s+)?(?:' + VERB + ')(?=[\\s,.;]|$))', 'gi'), '$1\n$2');
     return s.split(/[,;\n]|\.(?=\s|$)/).map(x => x.trim()).filter(Boolean).reduce((A, x) => {
-      let prio = 1; const m = x.match(/(^|\s)(pilne|pilnie|ważne|kiedyś)(?=\s|$)/i);
+      let prio = def; const m = x.match(/(^|\s)(pilne|pilnie|ważne|kiedyś)(?=\s|$)/i);
       if (m) { prio = /^piln/i.test(m[2]) ? 3 : /^waż/i.test(m[2]) ? 2 : 0; x = x.replace(m[0], ' ').replace(/\s+/g, ' ').trim(); }
       if (!x) { if (A.length) A[A.length - 1].prio = prio; return A; }   // samo „pilne” po przecinku dotyczy zadania przed nim
       A.push({ name: x.charAt(0).toUpperCase() + x.slice(1), prio }); return A;
@@ -42,12 +42,14 @@
   }
   window.todoSplit = split;
   window.todoDlg = id => {
-    let L = [], alive = true; const mic = !window.FRAME || (() => { try { return !!N.micExt(); } catch (e) { return false; } })();
+    let L = [], pd = 1; const mic = !window.FRAME || (() => { try { return !!N.micExt(); } catch (e) { return false; } })();
     sheet(`<h2>Zadania – ${esc(kidName(id))}</h2><p class="mut">Powiedz lub wpisz kilka naraz, np. „posprzątaj pokój, wynieś śmieci, pilne odrób lekcje, kiedyś poukładaj książki”.</p>
-      ${mic ? '<button class="b pri" id="tdMic" style="width:100%;margin-bottom:10px">🎤 Dyktuj</button>' : ''}<div class="row"><input id="tdT" class="grow" placeholder="albo wpisz, po przecinku"><button class="b" id="tdA">＋</button></div><div id="tdL"></div>
+      ${mic ? '<button class="b pri" id="tdMic" style="width:100%;margin-bottom:10px">🎤 Dyktuj</button>' : ''}<div class="lab">Jak ważne?</div><div class="tdq" id="tdQ">${ORD.map(q => `<button type="button" data-q="${q}" class="${q === 1 ? 'on' : ''}" style="--p:${PR[q][1]}">${PR[q][0]}<small>+${q ? 5 : 20} pkt</small></button>`).join('')}</div>
+      <div class="row"><input id="tdT" class="grow" placeholder="albo wpisz, po przecinku"><button class="b" id="tdA">＋</button></div><div id="tdL"></div>
       <div class="btns" style="margin-top:14px"><span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="tdOk">Zapisz</button></div>`);
     const draw = () => { if (!$('#tdL')) return; $('#tdL').innerHTML = L.map((x, i) => `<div class="row tdr"><input class="grow" data-i="${i}" value="${esc(x.name)}"><select class="tdp" data-i="${i}">${ORD.map(q => `<option value="${q}"${q === x.prio ? ' selected' : ''}>${PR[q][0]}</option>`).join('')}</select><button class="b" aria-label="Usuń" data-x="${i}">✕</button></div>`).join(''); $('#tdOk').textContent = L.length ? 'Zapisz (' + L.length + ')' : 'Zapisz'; };
-    const take = t => { L = L.concat(split(t)); draw(); };
+    const take = t => { L = L.concat(split(t, pd)); draw(); };
+    $('#tdQ').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; pd = +b.dataset.q; $$('#tdQ button').forEach(x => x.classList.toggle('on', x === b)); };
     $('#tdL').oninput = e => { const x = L[+e.target.dataset.i]; if (!x) return; if (e.target.tagName === 'SELECT') x.prio = +e.target.value; else x.name = e.target.value; };
     $('#tdL').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { L.splice(+b.dataset.x, 1); draw(); } };
     const type = () => { const e = $('#tdT'); if (e.value.trim()) { take(e.value); e.value = ''; } };
@@ -58,5 +60,5 @@
     $('#tdOk').onclick = () => { type(); const R = L.filter(x => x.name.trim()); if (!R.length) return toast('Najpierw podyktuj albo wpisz zadanie'); R.forEach(x => add(id, x.name.trim(), x.prio)); closeSheet(); refreshAll(); toast('Dodane zadania: ' + R.length); };
   };
   if (typeof TUTS !== 'undefined') TUTS.p_todo = [['#tdN', 'Wpisz zadanie i wybierz priorytet. Pilne trafiają na samą górę, a „Kiedyś” na dół.'], ['button[onclick^="todoDlg"]', 'Podyktuj kilka zadań naraz. Aplikacja rozdzieli je na osobne pozycje i pokaże do sprawdzenia.']];
-  document.head.insertAdjacentHTML('beforeend', `<style>.tdr{padding:8px 0;border-bottom:1px solid var(--ln)}.tdr:last-child{border-bottom:0}.tdr>*{margin:0!important}.tdr>*+*{margin-left:9px!important}.tdr .grow{flex:1;min-width:0}.tdr select.tdp{width:auto;flex:none;font-size:14px;padding:7px 8px}.tdr .mut{white-space:nowrap}.tdc h2 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px;background:var(--p);box-shadow:0 0 10px var(--p)}</style>`);
+  document.head.insertAdjacentHTML('beforeend', `<style>.tdq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:7px;margin:4px 0 12px}.tdq button{border:1px solid var(--ln);border-radius:16px;background:var(--chip);color:var(--tx);font:inherit;font-weight:700;padding:10px 2px}.tdq small{display:block;font-weight:400;font-size:.75em;opacity:.75}.tdq button.on{border-color:var(--p);box-shadow:inset 0 0 0 2px var(--p);color:var(--p)}.tdr{padding:8px 0;border-bottom:1px solid var(--ln)}.tdr:last-child{border-bottom:0}.tdr>*{margin:0!important}.tdr>*+*{margin-left:9px!important}.tdr .grow{flex:1;min-width:0}.tdr select.tdp{width:auto;flex:none;font-size:14px;padding:7px 8px}.tdr .mut{white-space:nowrap}.tdc h2 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px;background:var(--p);box-shadow:0 0 10px var(--p)}</style>`);
 })();
