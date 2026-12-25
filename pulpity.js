@@ -25,7 +25,8 @@
     T.opcje = tile('opcje', "frGo('opts')", '⚙️', '#9a9ba3', 'OPCJE', 'Ustaw', 'ramkę');
     return T;
   }
-  window.frPage = n => { page = n; edit = false; window.frRender(); };
+  { const r = render; let busy = false; render = function () { const x = r.apply(this, arguments); if (!busy && page === 1 && frView === 'home') { busy = true; window.frRender(); busy = false; } return x; }; }
+  window.frPage = n => { menuWk = 0; page = n; edit = false; window.frRender(); };
   window.frLayout = () => { edit = !edit; window.frRender(); };
 
   const r0 = window.frRender;
@@ -40,7 +41,7 @@
     if (page === 1) {
       d.style.display = 'none';
       const p2 = document.createElement('div'); p2.className = 'dash2';
-      p2.innerHTML = `<div class="apph"><h2>${edit ? 'Stuknij, co ma być na pierwszym pulpicie' : 'Funkcje ramki'}</h2><button class="hb" onclick="frLayout()">${edit ? 'Gotowe' : 'Ułóż…'}</button></div><div class="appg"></div>`;
+      p2.innerHTML = `${edit ? '' : `<div class="apph"><h2>🍲 Jadłospis <small>${fmtD(weekDays(menuWk)[0]).slice(0, 6)} – ${fmtD(weekDays(menuWk)[6]).slice(0, 6)}</small></h2><span><button class="hb" onclick="menuWk--;frRender()">‹</button> <button class="hb" onclick="menuWk++;frRender()">›</button></span></div>${menuGrid(weekDays(menuWk), true)}`}<div class="apph"><h2>${edit ? 'Stuknij, co ma być na pierwszym pulpicie' : 'Funkcje ramki'}</h2><button class="hb" onclick="frLayout()">${edit ? 'Gotowe' : 'Ułóż…'}</button></div><div class="appg"></div>`;
       const g = p2.querySelector('.appg');
       (edit ? Object.keys(T) : rest).forEach(id => {
         const b = T[id];
@@ -83,8 +84,8 @@
 #fr .dots{display:flex;justify-content:center;flex:none;height:22px;margin-top:-8px}#fr .dots button{border:0;background:none;padding:6px 10px}#fr .dots i{display:block;width:10px;height:10px;border-radius:8px;background:rgba(255,255,255,.3)}#fr .dots .on i{width:30px;background:#7dff8a}
 html.frP2 #notes,html.frP2 .note{display:none!important}
 .dash2{flex:1;min-height:0;overflow:auto;padding:14px 20px}.apph{display:flex;align-items:center;justify-content:space-between;padding-right:150px}.apph h2{margin:4px 0 14px;font-size:30px}
-.appg{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(230px,auto);grid-gap:14px}
-.appg>.k.sm{margin:0}.appg>.k.on1{box-shadow:inset 0 0 0 3px #7dff8a!important}
+.appg{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(170px,auto);grid-gap:14px}
+.appg>.k.sm{margin:0}.apph small{font-size:18px;opacity:.6;font-weight:400}.dash2 .jg{margin-bottom:18px}.appg>.k.on1{box-shadow:inset 0 0 0 3px #7dff8a!important}
 @media (orientation:portrait){#fr .botr{flex-wrap:wrap}#fr .botr>.k{flex:1 1 30%;margin:0 0 12px 12px}}
 </style>`);
 })();

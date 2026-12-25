@@ -241,6 +241,8 @@
       if (!J.length) return toast('Nie ma zaplanowanych dań ze składnikami');
       rcOpen(); go2({ v: 'have', jobs: J });
     };
+  }
+  {
     window.menuAdd = (date, rec) => {
       const m = rec || { date, meal: 'Obiad', dish: '' }, L = all(), known = rec && recipeOf(rec);
       const own = dishes().map(d => d.name).filter(n => !L.some(r => r.name.toLowerCase() === n.toLowerCase()));

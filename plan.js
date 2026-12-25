@@ -258,7 +258,8 @@ TABS.dash.r = function () {
     else if (e.key === 'Enter' && k >= 0) { e.preventDefault(); choose(L[k].dataset.i); }
     else if (e.key === 'Escape') close();
   });
-  const ok = s => s && s.tagName === 'SELECT' && !s.multiple && !s.disabled;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ok = s => !ios && s && s.tagName === 'SELECT' && !s.multiple && !s.disabled;
   let ts = null;
   document.addEventListener('touchstart', e => { ts = ok(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { capture: true, passive: true });
   document.addEventListener('touchend', e => { if (!ts || !ok(e.target)) return; const t = e.changedTouches[0]; if (Math.abs(t.clientX - ts.x) + Math.abs(t.clientY - ts.y) > 12) return; e.preventDefault(); pickOpen(e.target); ts = null; }, { capture: true, passive: false });

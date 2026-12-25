@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.96 (2026-12-25): jadłospis jako plan (jadlospis.js), na drugim pulpicie ramki; iPhone – jedna lista wyboru. Ramka 1.6.43.
 - 1.9.95 (2026-12-25): przed okresem podpaski i czekolada Goplana na listę zakupów (przedokresem.js).
 - 1.9.94 (2026-12-25): Kalendarzyk – szybkie zaznaczanie dni, wydruk cykli 3/12 mies. (cyszybko.js), poprawka legendy. Ramka 1.6.42.
 - 1.9.93 (2026-12-25): Ramka 1.6.41 – na stronie osoby przyciski: Coś mnie boli, Temperatura, Podany lek (bez PIN-u).
