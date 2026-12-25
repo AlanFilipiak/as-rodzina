@@ -327,11 +327,11 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     const n = new Date(), bi = bdayInfo(), td = today(), ks = kids();
     const c = wx && wx.current, w = c ? (WX[c.weather_code] || ['🌡️', '']) : null, d = wx && wx.daily;
     // pogoda
-    let h = `<div class="dash"><div class="k wxk" onclick="frGo('cal')"><div class="lab">${esc(S.rCity.n)}</div>${c ? `<div class="row"><span class="thin xl">${Math.round(c.temperature_2m)}°</span><span class="wi">${w[0]}</span></div><div class="t2">${w[1]}</div><div class="lab">odczuwalna ${Math.round(c.apparent_temperature)}° · wiatr ${Math.round(c.wind_speed_10m)} km/h</div>
+    let h = `<div class="dash"><div class="k wxk" onclick="window.rainOpen?rainOpen():frGo('cal')"><div class="lab">${esc(S.rCity.n)}</div>${c ? `<div class="row"><span class="thin xl">${Math.round(c.temperature_2m)}°</span><span class="wi">${w[0]}</span></div><div class="t2">${w[1]}</div><div class="lab">odczuwalna ${Math.round(c.apparent_temperature)}° · wiatr ${Math.round(c.wind_speed_10m)} km/h</div>
       <div class="fc">${[1, 2, 3].map(i => `<div><span class="lab">${RDOW[rDow(d.time[i]) - 1]}</span><b>${(WX[d.weather_code[i]] || ['🌡️'])[0]}</b><span>${Math.round(d.temperature_2m_max[i])}°<i>${Math.round(d.temperature_2m_min[i])}°</i></span></div>`).join('')}</div>` : '<div class="lab">pogoda się wczytuje…</div>'}</div>`;
     // zegar
     const nx = evRange(n, new Date(n.getTime() + 2 * 864e5)).filter(e => !e.all && e.s > n.getTime())[0];
-    h += `<div class="k clkk"><div class="clk" id="frClk">${hm(n)}</div><div class="amb">${n.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '')}. ${n.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}${alNext() ? ` &nbsp;·&nbsp; ⏰ ${alNext()}` : ''}</div>${nx ? `<div class="lab" style="font-size:20px;margin-top:6px">📅 ${hm(new Date(nx.s))} ${esc(nx.t)}</div>` : ''}${bi.now.length ? `<div class="amb" style="margin-top:6px">🎉 Sto lat, ${esc(bi.now.map(x => x[0].name).join(' i '))}! 🎂</div>` : ''}${clkChips()}</div>`;
+    h += `<div class="k clkk${cdList().length ? ' hascd' : ''}" onclick="frGo('time')"><div class="clkrow"><div class="clk" id="frClk">${hm(n)}</div>${cdHtml()}</div><div class="amb">${n.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '')}. ${n.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}${alNext() ? ` &nbsp;·&nbsp; ⏰ ${alNext()}` : ''}</div>${nx ? `<div class="lab" style="font-size:20px;margin-top:6px">📅 ${hm(new Date(nx.s))} ${esc(nx.t)}</div>` : ''}${bi.now.length ? `<div class="amb" style="margin-top:6px">🎉 Sto lat, ${esc(bi.now.map(x => x[0].name).join(' i '))}! 🎂</div>` : ''}${clkChips()}</div>`;
     // kalendarz
     let ce = ''; for (let i = 0; i < 3; i++) { const dd = new Date(); dd.setDate(dd.getDate() + i); const L = evDay(dd);
       ce += `<div class="lab dh2">${i === 0 ? 'Dziś' : i === 1 ? 'Jutro' : dd.toLocaleDateString('pl-PL', { weekday: 'long' })}</div>` + (L.length ? L.slice(0, 4).map(e => `<div class="ev2"><i style="background:${evCol(e)}"></i><b>${e.all ? '•' : hm(new Date(e.s))}</b><span>${esc(e.t)}</span></div>`).join('') : '<div class="ev2 lab">—</div>'); }
@@ -870,6 +870,15 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   let tm = { tab: 'tim', end: 0, left: 0, run: false, sw: 0, swStart: 0, laps: [] }, ringOn = false, actx = null, ringT = null;
   if (!S.rAlarms) S.rAlarms = [];
   const fmt = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
+  // odliczanie do daty / godziny (obok zegara) i działający minutnik
+  const cdList = () => { const L = (S.rCd || []).slice().sort((a, b) => a.at - b.at).map(c => ({ at: c.at, l: c.label || 'Odliczanie' })); if (tm.run && tm.end) L.unshift({ at: tm.end, l: 'Minutnik' }); return L; };
+  const cdFmt = ms => { const d = Math.floor(Math.max(0, ms) / 864e5), r = fmt(Math.max(0, ms) % 864e5); return d ? d + (d === 1 ? ' dzień ' : ' dni ') + r : r; };
+  const cdHtml = () => { const L = cdList().slice(0, 2); return L.length ? `<div class="cds">${L.map(c => `<div class="cdi"><span>⏳ ${esc(c.l)}</span><b data-cd="${c.at}">${cdFmt(c.at - Date.now())}</b></div>`).join('')}</div>` : ''; };
+  window.cdSave = () => { const d = $('#cdD').value, t = $('#cdT').value; if (!d && !t) return toast('Wybierz godzinę albo datę');
+    let at = new Date((d || dstr(new Date())) + 'T' + (t || '00:00') + ':00').getTime(); if (!d && at <= Date.now()) at = new Date(at).setDate(new Date(at).getDate() + 1);
+    if (!(at > Date.now())) return toast('Ten termin już minął');
+    S.rCd = (S.rCd || []).concat({ at, label: $('#cdL').value.trim() }); saveAll(); frGo('home'); };
+  window.cdDel = at => { S.rCd = (S.rCd || []).filter(c => c.at !== at); saveAll(); frRender(); };
   window.alNext = () => { const n = new Date(), nm = n.getHours() * 60 + n.getMinutes(), dw = (n.getDay() + 6) % 7 + 1; let best = null;
     (S.rAlarms || []).filter(a => a.on).forEach(a => { const [h, m] = a.t.split(':').map(Number), am = h * 60 + m;
       for (let d = 0; d < 8; d++) { const w = (dw - 1 + d) % 7 + 1; if (a.days && a.days.length && !a.days.includes(w)) continue; if (d === 0 && am <= nm) continue; const score = d * 1440 + am; if (!best || score < best.s) best = { s: score, t: a.t, d }; break; } });
@@ -884,6 +893,9 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   let alFired = '';
   setInterval(() => {
     if (tm.run && tm.end && Date.now() >= tm.end) { tm.run = false; tm.end = 0; ring('⏲️ Koniec minutnika!'); }
+    const done = (S.rCd || []).find(c => Date.now() >= c.at);
+    if (done && !ringOn) { S.rCd = S.rCd.filter(c => c !== done); saveAll(); if (Date.now() - done.at < 3600000) ring('⏳ ' + (done.label || 'Czas minął!')); if (frView === 'home') frRender(); }
+    $$('[data-cd]').forEach(e => { e.textContent = cdFmt(+e.dataset.cd - Date.now()); });
     const n = new Date(), key = dstr(n) + ' ' + hm(n), dw = (n.getDay() + 6) % 7 + 1;
     if (alFired !== key) (S.rAlarms || []).forEach(a => { if (a.on && a.t === hm(n) && (!a.days || !a.days.length || a.days.includes(dw))) { alFired = key; ring('⏰ ' + (a.label || 'Budzik') + ' ' + a.t, true); if (!a.days || !a.days.length) { a.on = false; saveAll(); } } });
     if (S.rSnooze && Date.now() >= S.rSnooze.at) { S.rSnooze = null; saveAll(); ring('⏰ Drzemka minęła', true); }
@@ -905,16 +917,18 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     $('#alOk').onclick = () => { Object.assign(a, { t: $('#alT').value || '07:00', label: $('#alL').value.trim(), days: days.sort(), on: true }); if (i < 0) S.rAlarms.push(a); S.rAlarms = S.rAlarms.slice(); saveAll(); closeSheet(); frRender(); }; };
   window.alTog = i => { S.rAlarms[i].on = !S.rAlarms[i].on; S.rAlarms = S.rAlarms.slice(); saveAll(); frRender(); };
   function vTime() {
-    const tabs = [['tim', '⏲️ Minutnik'], ['sw', '⏱️ Stoper'], ['al', '⏰ Budzik']].map(([k, l]) => `<button class="hb${tm.tab === k ? ' pri' : ''}" onclick="tmTab('${k}')">${l}</button>`).join('');
+    const tabs = [['tim', '⏲️ Minutnik'], ['sw', '⏱️ Stoper'], ['al', '⏰ Budzik'], ['cd', '⏳ Odliczanie']].map(([k, l]) => `<button class="hb${tm.tab === k ? ' pri' : ''}" onclick="tmTab('${k}')">${l}</button>`).join('');
     let h = bar('Czas', tabs) + '<div class="vw" style="text-align:center">';
     if (tm.tab === 'tim') h += `<div id="tmBig" class="tbig">${fmt(tm.run ? tm.end - Date.now() : tm.left)}</div><div class="btns" style="justify-content:center">${[1, 3, 5, 10, 15, 30, 60].map(m => `<button class="hb" onclick="tmAdd(${m})">+${m} min</button>`).join('')}</div>
       <div class="btns" style="justify-content:center;margin-top:16px"><button class="hb pri big2" onclick="tmGo()">${tm.run ? '⏸ Pauza' : '▶ Start'}</button><button class="hb big2" onclick="tmReset()">↺ Zeruj</button></div>`;
     else if (tm.tab === 'sw') h += `<div id="tmBig" class="tbig">${fmt(tm.sw + (tm.swStart ? Date.now() - tm.swStart : 0))}</div><div class="btns" style="justify-content:center"><button class="hb pri big2" onclick="swGo()">${tm.swStart ? '⏸ Stop' : '▶ Start'}</button><button class="hb big2" onclick="swLap()">🏁 Okrążenie</button><button class="hb big2" onclick="swReset()">↺ Zeruj</button></div>
       <div style="margin-top:14px;font-size:22px">${tm.laps.map((l, i) => `<div class="lab" style="font-size:22px">#${tm.laps.length - i} &nbsp; ${fmt(l)}</div>`).join('')}</div>`;
+    else if (tm.tab === 'cd') h += `<div style="max-width:760px;margin:0 auto;text-align:left"><div class="k"><label>Do godziny<input id="cdT" type="time"></label><label>Data (puste = najbliższa taka godzina)<input id="cdD" type="date"></label><label>Opis<input id="cdL" placeholder="np. Wyjazd, Kolacja"></label><button class="hb pri big2" onclick="cdSave()">⏳ Odliczaj</button></div>
+      ${(S.rCd || []).map(c => `<div class="k" style="display:flex;align-items:center;margin-top:10px"><span style="flex:1"><b>${esc(c.label || 'Odliczanie')}</b><br><span class="lab">${new Date(c.at).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span></span><b class="thin" style="font-size:34px;margin-right:16px" data-cd="${c.at}">${cdFmt(c.at - Date.now())}</b><button class="hb" onclick="cdDel(${c.at})">Usuń</button></div>`).join('')}</div>`;
     else h += `<div style="max-width:760px;margin:0 auto;text-align:left">${(S.rAlarms || []).map((a, i) => `<div class="k" style="display:flex;align-items:center;margin-bottom:10px"><span class="thin" style="font-size:56px;color:${a.on ? '#7dff8a' : '#9a9ba3'}" onclick="alAdd(${i})">${a.t}</span><span style="flex:1;margin-left:20px" onclick="alAdd(${i})"><b>${esc(a.label || 'Budzik')}</b><br><span class="lab">${a.days && a.days.length ? a.days.map(d => RDOW[d - 1]).join(' ') : 'jednorazowo'}</span></span><button class="hb${a.on ? ' pri' : ''}" onclick="alTog(${i})">${a.on ? 'WŁ' : 'WYŁ'}</button></div>`).join('') || '<p class="lab" style="font-size:20px">Brak budzików</p>'}
       <button class="hb pri big2" onclick="alAdd(-1)">＋ Dodaj budzik</button></div>`;
     return h + '</div>'; }
-  document.head.insertAdjacentHTML('beforeend', `<style>#fr .tbig{font-family:Roboto,sans-serif;font-weight:200;font-size:200px;color:#7dff8a;text-shadow:0 0 18px rgba(125,255,138,.45);line-height:1.1;margin:10px 0 20px}#fr .big2{font-size:28px;padding:18px 30px}
+  document.head.insertAdjacentHTML('beforeend', `<style>#fr .clkrow{display:flex;align-items:center;justify-content:center;max-width:100%}#fr .clkk.hascd .clk{font-size:calc(135px * var(--clk))}#fr .cds{margin-left:22px;text-align:left}#fr .cdi{background:#3a3520;border-radius:14px;padding:3px 12px;margin:4px 0;line-height:1.15;color:#ffd77a}#fr .cdi span{display:block;font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fr .cdi b{font-family:Roboto,sans-serif;font-weight:300;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}#fr .tbig{font-family:Roboto,sans-serif;font-weight:200;font-size:200px;color:#7dff8a;text-shadow:0 0 18px rgba(125,255,138,.45);line-height:1.1;margin:10px 0 20px}#fr .big2{font-size:28px;padding:18px 30px}
 #ring{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:#1b1c20;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:rng 1s infinite}
 #ring .rc{font-family:Roboto,sans-serif;font-weight:200;font-size:180px;color:#7dff8a;text-shadow:0 0 22px rgba(125,255,138,.5)}#ring .rt{font-size:46px;color:#f5b544;margin:10px 0 40px}
 #ring .rb button{border:0;border-radius:28px;font:inherit;font-size:34px;padding:24px 40px;margin:0 12px;background:#2a2b31;color:#f2f2f4}#ring .rb .st{background:#ff6b4a;color:#fff}
