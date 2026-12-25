@@ -2,6 +2,11 @@
 /* Samouczek – chmurki z podświetleniem na każdym ekranie (włączany checkboxem w Więcej / Opcjach ramki) */
 const TUTS = {
   // ---- telefon / komputer ----
+  p_person: [['.zgh', 'Ramka wokół zdjęcia i napis mówią, czy jest zgłoszona choroba, gorączka albo objaw.'],
+    ['.g2', 'Ostatnia temperatura z wykresem i najbliższy lek. Przyciskami „Pomiar” i „Podaj” zapiszesz nowy wpis.'],
+    ['.g3', 'Codzienne sprawy tej osoby: rzeczy do zrobienia, obowiązki, marzenia, treningi, lekcje i zajęcia.'],
+    ['.gmed > summary', 'Sprawy medyczne są zwinięte. Dotknij, żeby zobaczyć objawy, wizyty, przebieg, raport i wypróżnienia.']],
+  p_treningi: [['.card.warm', 'Ile ruchu było w tym tygodniu. Możesz ustawić cel i dodać trening ręcznie.']],
   dash: [['.hero', 'Powitanie i najważniejsze na dziś: kto choruje, jakie leki trzeba podać i kiedy.'],
     ['.bn', 'Duże kafle: ostatnia temperatura z wykresem, następny lek z odliczaniem i przyciskiem „Podano”, a pod nimi zakupy i polecenia głosowe.'],
     ['#secs', 'Kafelki prowadzą do wszystkich części aplikacji: zdrowie, zakupy, dokumenty, wydatki, jadłospis, zajęcia, ramka…'],

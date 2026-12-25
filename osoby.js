@@ -9,6 +9,7 @@
   const ago = dt => { const n = Math.round((new Date(today() + 'T12:00') - new Date(dt.slice(0, 10) + 'T12:00')) / 864e5); return n <= 0 ? 'dziś' : n === 1 ? 'wczoraj' : n + ' dni temu'; };
   const redraw = () => { closeSheet(); render(); };
 
+  window.poopTxt = x => (warn(x) ? '⚠️ ' : '') + txt(x);
   window.poopDlg = (child, id) => {
     const x = id ? byId('poop', id) : { child, dt: nowLocal() };
     const chip = (g, v, html, on, st = '') => `<button type="button" class="pp${on ? ' on' : ''}" data-g="${g}" data-v="${v}" ${st}>${html}</button>`;

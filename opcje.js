@@ -5,7 +5,7 @@
   const FR = [/Motyw/, /Tryb nocny/, /Wygaszacz/, /Dzień dobry/, /gwiazd/i, /Pogoda/, /SOS/, /głosem/, /Co nowego/, /Samouczek/];
   const FR_DOWN = [/Kalendarze/, /Aktualizacje/, /Ułożenie/, /Co potrafi/, /Połączenie z komputerem/];
   let OPEN = []; try { OPEN = JSON.parse(localStorage.getItem('rd_belki') || '[]'); } catch (e) { }
-  const titleOf = c => { const h = c.querySelector('h2,h3,b,button'); return ((h || c).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 48); };
+  const titleOf = c => { const h = c.querySelector('h2,h3,b,button'); return ((h || c).textContent || '').replace(/^[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+/, '').trim().replace(/\s+/g, ' ').slice(0, 48); };
   function build(root, items, up, down) {
     if (!items.length) return;
     const rank = (t, L) => { const i = L.findIndex(r => r.test(t)); return i; };

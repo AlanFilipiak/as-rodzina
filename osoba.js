@@ -5,8 +5,9 @@
   const todos = id => live('todos').filter(t => t.who === id).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.at || 0) - (b.at || 0));
 
   window.todoAdd = id => { const e = $('#tdN'), n = e.value.trim(); if (!n) return toast('Wpisz, co jest do zrobienia'); put('todos', { who: id, name: n, at: Date.now(), done: 0 }); render(); };
-  window.todoTog = tid => { const t = byId('todos', tid); t.done = t.done ? 0 : today(); put('todos', t); render(); };
-  window.todoDel = tid => { if (confirm('Usunąć z listy?')) { del('todos', tid); render(); } };
+  window.todoTog = tid => { const t = byId('todos', tid); t.done = t.done ? 0 : today(); put('todos', t); refreshAll(); };
+  window.todoDel = tid => { if (confirm('Usunąć z listy?')) { del('todos', tid); refreshAll(); } };
+  window.todoDlg = id => form('Do zrobienia – ' + kidName(id), [{ k: 'name', l: 'Co jest do zrobienia', req: 1 }], {}, v => { put('todos', { who: id, name: v.name, at: Date.now(), done: 0 }); setTimeout(refreshAll, 0); });
   PAGES.todo = { title: p => 'Do zrobienia – ' + kidName(p.id), r: p => {
     const L = todos(p.id);
     return `<div class="card"><div class="row"><input id="tdN" class="grow" placeholder="Co jest do zrobienia?" onkeydown="if(event.key==='Enter')todoAdd('${p.id}')"><button class="b pri" onclick="todoAdd('${p.id}')">＋</button></div>

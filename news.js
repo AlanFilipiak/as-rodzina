@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 59, d: '2026-12-25', v: '1.9.101', it: [['✨ Cała aplikacja i ramka mają nowy, szklany wygląd i jeden zestaw ikon.', ''], ['👤 Strona osoby pokazuje od razu ostatnią temperaturę, najbliższy lek i dzisiejsze sprawy.', ''], ['🩺 Objawy, wizyty, raport i wypróżnienia są schowane w zwijanej części „Medyczne”.', ''], ['💪 Nowy dziennik treningów liczy minuty w tygodniu, pokazuje wykres i pozwala ustawić cel.', '']] },
   { n: 58, d: '2026-12-25', v: '1.9.100', it: [['👤 Po kliknięciu w miniaturkę osoby są nowe kafle: Do zrobienia, Obowiązki i Marzenia.', ''], ['🔁 Obowiązek może się powtarzać w wybrane dni, co kilka dni lub tygodni albo co miesiąc.', '']] },
   { n: 57, d: '2026-12-25', v: '1.9.99', it: [['⏱️ Stuknij w zegar, żeby otworzyć minutnik, stoper, budzik i nowe odliczanie.', 'r'], ['⏳ Odliczanie do wybranej godziny lub daty pokazuje się obok zegara.', 'r'], ['🌧️ Stuknij w pogodę, żeby zobaczyć mapę opadów na całym ekranie.', 'r']] },
   { n: 56, d: '2026-12-25', v: '1.9.98', it: [['🏠 Dom Smart i Gry są teraz na pierwszym ekranie ramki, a Przepiśnik na drugim.', 'r'], ['📐 Drugi ekran mieści wszystkie kafle w dwóch rzędach i nic nie jest już obcięte.', 'r']] },
