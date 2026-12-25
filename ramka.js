@@ -352,7 +352,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     const ord = ks.filter(k => !isAdult(k)).concat(ks.filter(isAdult));
     const hero = heroOfWeek(weekStart()), sun = new Date().getDay() === 0;
     h += `<div class="k pplk">${hero && sun ? `<div class="heroB">👑 Bohater tygodnia: <b>${esc(hero.k.name)}</b> – ${hero.p} ⭐ 🎉</div>` : ''}${ord.map(k => { const ch = choresFor(td).filter(x => x.who === k.id), dn = ch.filter(x => doneOf(x.id, td).length).length;
-      return `<button class="pp" onclick="frGo('p:${k.id}')">${hero && hero.k.id === k.id ? '<span class="crown">👑</span>' : ''}${avatar(k, 96)}<b>${esc(k.name)}</b><span class="lab">${isAdult(k) ? '&nbsp;' : points(k.id) + ' ⭐' + (ch.length ? ` · ${dn}/${ch.length}` : '')}</span>${ch.length && !isAdult(k) ? `<div class="pb"><i style="width:${Math.round(dn / ch.length * 100)}%"></i></div>` : ''}</button>`; }).join('') || (S.url ? '<div class="lab">Dodaj osoby w telefonie: AS Rodzina → Ramka w domu</div>' : '<div class="lab" style="color:#ff6b4a;font-size:20px">⚠️ Ramka nie jest połączona z arkuszem – wgraj konfigurację (ramka.bat)</div>')}</div>`;
+      return `<button class="pp" onclick="frGo('p:${k.id}')">${hero && hero.k.id === k.id ? '<span class="crown">👑</span>' : ''}${avatar(k, 96)}<b>${esc(k.name)}</b><span class="lab">${isAdult(k) ? '&nbsp;' : points(k.id) + ' ⭐' + (ch.length ? ` · ${dn}/${ch.length}` : '')}${window.todoOpen && todoOpen(k.id).length ? ` · 📋 ${todoOpen(k.id).length}` : ''}</span>${ch.length && !isAdult(k) ? `<div class="pb"><i style="width:${Math.round(dn / ch.length * 100)}%"></i></div>` : ''}</button>`; }).join('') || (S.url ? '<div class="lab">Dodaj osoby w telefonie: AS Rodzina → Ramka w domu</div>' : '<div class="lab" style="color:#ff6b4a;font-size:20px">⚠️ Ramka nie jest połączona z arkuszem – wgraj konfigurację (ramka.bat)</div>')}</div>`;
     // małe kafle
     const shop = live('shop').filter(x => !x.done), ch = choresFor(td), chd = ch.filter(x => doneOf(x.id, td).length).length;
     const sm = (on, e, col, lab, val, sub) => `<button class="k sm" onclick="${on}">${ic(e, col)}<div class="lab">${lab}</div><div class="v thin">${val}</div>${sub ? `<div class="lab">${sub}</div>` : ''}</button>`;
@@ -438,7 +438,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     h += frPlusOpts();
     h += `<div class="opt"><h2>🆘 SOS</h2><label>Adresy e-mail do alarmu (po przecinku)<input value="${esc(S.rSos || '')}" onchange="S.rSos=this.value.trim();saveAll()"></label></div>`;
     h += `<div class="opt"><h2>🎨 Motyw</h2>${[['light', '☀️ Jasny'], ['dark', '🌙 Ciemny'], ['auto', '🌗 Automatyczny']].map(([k, l]) => `<button class="hb${th === k ? ' pri' : ''}" onclick="S.theme='${k}';saveAll();applyTheme();frRender()">${l}</button>`).join('')}</div>`;
-    h += `<div class="opt"><h2>🔄 Aktualizacje i system</h2><p class="sub">Wersja: ${esc(appVer())}. Ramka szuka na Dysku plików <b>AS-Ramka-X.Y.apk</b> (przez skrypt arkusza).</p>
+    h += `<div class="opt"><h2>🔗 Połączenie z telefonami</h2><p class="sub">${S.syncErr ? '<b style="color:#ff8a7a">Błąd: ' + esc(S.syncErr) + '</b>' : S.lastSync ? 'Ostatnie pobranie: <b>' + new Date(S.lastSync).toLocaleTimeString('pl-PL') + '</b>' : 'Jeszcze nie połączono'}${Object.keys(P).length ? ' · do wysłania: ' + Object.keys(P).length : ''}. Ramka sprawdza arkusz co 20 sekund.</p><button class="hb pri" onclick="syncAll().then(frRender)">Pobierz wszystko od nowa</button></div><div class="opt"><h2>🔄 Aktualizacje i system</h2><p class="sub">Wersja: ${esc(appVer())}. Ramka szuka na Dysku plików <b>AS-Ramka-X.Y.apk</b> (przez skrypt arkusza).</p>
       <label>Folder z aktualizacjami (link do Dysku)<input id="frUpd" value="${esc(S.updLink || UPD_LINK)}" onchange="S.updLink=this.value.trim();saveAll()"></label>
       <button class="hb pri" onclick="frUpd()">Sprawdź aktualizację</button><button class="hb" onclick="frRodzina('more')">Połączenie z arkuszem</button><button class="hb" onclick="N&&N.sysSettings('android.settings.HOME_SETTINGS')">Ekran główny (AS Ramka / FotoCube)</button><button class="hb" onclick="N&&N.sysSettings('android.settings.SETTINGS')">Ustawienia Androida</button><button class="hb" onclick="frFotoCube()">FotoCube</button></div>`;
     h += `<div class="opt"><h2>🔄 Ułożenie ramki</h2>${[['l', 'Poziomo'], ['p', 'Pionowo']].map(([k, l]) => `<button class="hb${(S.rOri || 'l') === k ? ' pri' : ''}" onclick="S.rOri='${k}';saveAll();N&&N.orient&&N.orient('${k}');frRender()">${l}</button>`).join('')}</div>`;
@@ -552,7 +552,9 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   { const r1 = render; render = function () { r1(); frApply(); }; }
   setInterval(frApply, 2000);
   setInterval(() => { if (!syncing) sync(false); }, 20000);   // ramka sprawdza arkusz co 20 s
-  setInterval(() => { frApply(); const rec = byId('frame', 'frame'); if (rec && S.url && Date.now() - (rec.seen || 0) > 15 * 6e4) { rec.seen = Date.now(); put('frame', rec); S.rFrU = rec.u; saveAll(); } }, 6e4);   // „ramka online”
+  // „ramka online”: osobny wpis, żeby nie nadpisywać ustawień zmienionych w telefonie
+  const ping = () => { frApply(); if (!S.url) return; const r = byId('frame', 'ping') || { id: 'ping' }; if (Date.now() - (r.seen || 0) > 15 * 6e4 || r.ver !== appVer()) { r.seen = Date.now(); r.ver = appVer(); put('frame', r); } };
+  setInterval(ping, 6e4); setTimeout(ping, 15000);
   // nocne wymuszenie z telefonu trwa do dotknięcia
   { const n0 = isNight; isNight = function () { return forceNight || n0(); }; }
   document.addEventListener('touchstart', () => { forceNight = false; }, true); document.addEventListener('mousedown', () => { forceNight = false; }, true);
@@ -1451,6 +1453,7 @@ PAGES.words = { title: () => '🎈 Hasła do gry', r: () => {
     <div class="card">${L.map(x => `<div class="prow"><b>${x.e || ''} ${esc(x.w)}</b><span class="mut">${esc(x.cat || '')}</span><button class="b sm" onclick="del('words','${x.id}');render()">✕</button></div>`).join('') || '<p class="mut">Brak własnych haseł.</p>'}</div>`; } };
 
 // ---------- AS Rodzina (telefon): sterowanie ramką ----------
+function frPing() { const p = byId('frame', 'ping'); return p ? { seen: p.seen, ver: p.ver } : {}; }
 function frRec() { return byId('frame', 'frame') || { id: 'frame', rDrive: 'https://drive.google.com/drive/folders/1C1fXvBjt7fvFrzc3Wj2LGArtEsvJEZti', rIdle: 5, rSlide: 12, rOff: { on: true, from: '22:30', to: '06:30' }, rCals: [], rCity: { n: 'Giżycko', lat: 54.0383, lon: 21.7666 }, theme: 'auto', rClock: 1 }; }
 function frSet(k, v) { const r = frRec(); r[k] = v; put('frame', r); }
 function frOff(k, v) { const r = frRec(); r.rOff = Object.assign({ on: true, from: '22:30', to: '06:30' }, r.rOff, { [k]: v }); put('frame', r); }
@@ -1498,7 +1501,7 @@ function wifiPick() {
 PAGES.ramka = {
   title: () => 'Ramka w domu',
   r: () => {
-    const r = frRec(), o = r.rOff || {}, on = r.seen && Date.now() - r.seen < 20 * 6e4;
+    const r = Object.assign({}, frRec(), frPing()), o = r.rOff || {}, on = r.seen && Date.now() - r.seen < 20 * 6e4;
     let h = `<div class="card"><h2>🖼️ Ramka ${on ? '<span style="color:var(--ok)">● online</span>' : '<span class="mut">● brak kontaktu' + (r.seen ? ' od ' + new Date(r.seen).toLocaleString('pl-PL') : '') + '</span>'}</h2>${r.ver ? `<div class="mut">Wersja na ramce: ${esc(r.ver)}</div>` : ''}
       <div class="btns"><button class="b pri" onclick="frCmd('ss','pokaz zdjęć')">🖼️ Pokaz zdjęć teraz</button><button class="b" onclick="frCmd('off','wygaszenie')">🌙 Wygaś ekran</button><button class="b" onclick="frCmd('home','ekran główny')">⌂ Ekran główny</button><button class="b" onclick="frCmd('reload','odśwież')">↻ Odśwież ramkę</button></div></div>`;
     h += `<div class="card"><h2>👨‍👩‍👧‍👦 Osoby</h2><p class="mut">Dotknij osoby: zdjęcie, plan lekcji, lista marzeń, punkty.</p><div class="list">${kids().map(k => `<div class="it" onclick="openP({t:'kidp',id:'${k.id}'})">${avatar(k, 40)}<b class="grow">${esc(k.name)}</b><span class="mut">${k.photo ? '📷' : 'brak zdjęcia'} ›</span></div>`).join('')}</div>
@@ -1550,7 +1553,7 @@ if (!window.FRAME) {
   // kafelek na Pulpicie
   // kafelek „Ramka w domu” w siatce pulpitu (kolejność i widoczność jak inne kafelki)
   if (!TILES.some(t => t.k === 'ramka')) TILES.push({ k: 'ramka', ic: '🖼️', c: '#7c3aed', t: 'Ramka w domu', on: "openP({t:'ramka'})" });
-  { const s0 = window.dashSub; window.dashSub = () => { const r = byId('frame', 'frame'), on = r && r.seen && Date.now() - r.seen < 20 * 6e4;
+  { const s0 = window.dashSub; window.dashSub = () => { const r = Object.assign({}, byId('frame', 'frame'), frPing()), on = r && r.seen && Date.now() - r.seen < 20 * 6e4;
     return Object.assign(s0 ? s0() : {}, { ramka: [r && r.seen ? (on ? '🟢 online' : '⚪ brak kontaktu') : 'połącz ramkę', r && r.seen && !on] }); }; }
   // alarm SOS z ramki
   { const r0 = render; render = function () { r0(); const a = live('alerts').filter(x => x.at > Date.now() - 36e5 && x.at > (S.alSeen || 0)).sort((p, q) => q.at - p.at)[0];

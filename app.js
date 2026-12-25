@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.102';
+const WEB_VER = '1.9.103';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -21,12 +21,12 @@ const ST = {
   get(k, def) { try { const v = N ? N.load(k) : localStorage.getItem('rd_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { const s = JSON.stringify(v); try { N ? N.save(k, s) : localStorage.setItem('rd_' + k, s); } catch (e) { } }
 };
-const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes', 'pantry', 'todos', 'workouts'];
+const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes', 'pantry', 'todos', 'workouts', 'pocket'];
 const PAGES = {}, TABS = {};
 let D = ST.get('data', {}); COLS.forEach(c => { if (!Array.isArray(D[c])) D[c] = []; });
 let S = Object.assign({ me: '', url: '', key: '', rev: 0, calId: '', calKw: 'lekarz, wizyta, przychodnia, pediatra, szczepienie, dentysta, bilans', remind: 60, lastSync: 0, syncErr: '' }, ST.get('set', {}));
 // nowa sekcja po aktualizacji: pobierz arkusz od początku, żeby nie zgubić wpisów dodanych przez nowsze urządzenia
-if (S.colsN !== COLS.length) { S.rev = 0; S.colsN = COLS.length; }
+if (S.colsN !== COLS.length || S.webV !== WEB_VER) { S.rev = 0; S.colsN = COLS.length; S.webV = WEB_VER; }   // po każdej aktualizacji też
 let P = ST.get('pending', {});
 const IS_WEB = !N;
 // Adres kreatora (Kreator.gs wdrożony raz przez Alana) – można też wpisać w Więcej
@@ -64,7 +64,7 @@ const live = c => window.hiddenCol && window.hiddenCol(c) ? [] : D[c].filter(x =
 const byId = (c, id) => D[c].find(x => x.id === id);
 function saveAll() { ST.set('data', D); ST.set('pending', P); ST.set('set', S); }
 function put(c, o) {
-  o.id = o.id || uid(); o.u = Date.now(); if (o.by == null) o.by = S.me || '';
+  o.id = o.id || uid(); { const l = byId(c, o.id); o.u = Math.max(Date.now(), (+o.u || 0) + 1, l ? (+l.u || 0) + 1 : 0); } if (o.by == null) o.by = S.me || '';
   const i = D[c].findIndex(x => x.id === o.id); if (i < 0) D[c].push(o); else D[c][i] = o;
   P[c + '|' + o.id] = o.u; saveAll(); if (c === 'shop') pushWidget(); schedSync(); setDot(); return o;
 }
@@ -88,6 +88,8 @@ async function sync(manual) {
   syncing = true; setDot();
   const sent = Object.assign({}, P);
   const changes = Object.keys(sent).map(k => { const i = k.indexOf('|'), c = k.slice(0, i), id = k.slice(i + 1); const o = byId(c, id); return o ? { c, id, u: o.u, del: o.del ? 1 : 0, d: o } : null; }).filter(Boolean);
+  // arkusz nie przyjmie wpisu powyżej ok. 49 tys. znaków – taki zostaje w kolejce i jest zgłaszany, zamiast zniknąć po cichu
+  const big = changes.filter(x => JSON.stringify(x.d).length > 48500); big.forEach(x => { delete sent[x.c + '|' + x.id]; changes.splice(changes.indexOf(x), 1); });
   const r = await post(S.url, { key: S.key, rev: S.rev || 0, changes });
   syncing = false;
   if (!r || !r.ok) { S.syncErr = (r && r.err) || 'błąd'; saveAll(); setDot(); if (manual) toast('Synchronizacja: ' + S.syncErr); return; }
@@ -99,11 +101,13 @@ async function sync(manual) {
     const o = w.d || {}; o.id = w.id; o.u = w.u; if (w.del) o.del = 1; else delete o.del;
     const i = D[w.c].findIndex(x => x.id === w.id); if (i < 0) D[w.c].push(o); else D[w.c][i] = o; ch++;
   });
-  S.rev = r.rev || S.rev; S.lastSync = Date.now(); S.syncErr = ''; saveAll(); setDot();
+  S.rev = r.rev || S.rev; S.lastSync = Date.now(); S.syncErr = big.length ? 'Za duży wpis, nie wysłano: ' + (big[0].d.name || big[0].c) : ''; saveAll(); setDot();
   if (ch) { pushWidget(); if (!$('#ov').classList.contains('on')) render(); }
   if (manual) toast(ch ? 'Pobrano zmiany: ' + ch : 'Wszystko aktualne');
-  if (Object.keys(P).length) schedSync(2000);
+  if (Object.keys(P).length > big.length) schedSync(2000);
 }
+// pobierz wszystko od początku (gdy coś się rozjechało)
+window.syncAll = async () => { S.rev = 0; saveAll(); toast('Pobieram wszystko od nowa…'); await sync(true); };
 function setDot() {
   const d = $('#dot'); if (!d) return;
   d.style.background = !S.url || !S.key ? '#9ca3af' : S.syncErr ? '#dc2626' : (syncing || Object.keys(P).length) ? '#f59e0b' : '#22c55e';
@@ -676,7 +680,7 @@ function vMore() {
   <label>Adres aplikacji internetowej (…/exec)<input id="sUrl" value="${esc(S.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
   <label>Klucz rodziny<input id="sKey" value="${esc(S.key)}"></label>
   <div class="mut" style="margin-top:6px">${S.lastSync ? 'Ostatnio: ' + new Date(S.lastSync).toLocaleString('pl-PL') : 'Jeszcze nie synchronizowano'}${pend ? ' · do wysłania: ' + pend : ''}${S.syncErr ? '<br><b style="color:var(--bad)">Błąd: ' + esc(S.syncErr) + '</b>' : ''}</div>
-  <div class="btns"><button class="b pri" onclick="saveSet();S.rev=0;sync(true)">Zapisz i synchronizuj</button></div>
+  <div class="btns"><button class="b pri" onclick="saveSet();syncAll()">Zapisz i pobierz wszystko</button></div>
   <label>Adres wersji web (iPhone), np. https://login.github.io/as-rodzina/<input id="sWeb" value="${esc(S.web || '')}"></label>
   <div class="btns"><button class="b" onclick="saveSet();shareLink()">📲 Wyślij link do drugiego telefonu</button>${S.url ? '<button class="b" onclick="pasteCfg()">📋 Wklej konfigurację</button>' : ''}</div>
   <details><summary class="mut">Zaawansowane</summary><label>Adres kreatora (Kreator.gs …/exec)<input id="sInst" value="${esc(S.inst || INSTALLER_URL)}"></label>${S.url ? '<div class="btns"><button class="b" onclick="startWizard()">✨ Utwórz nowy arkusz kreatorem</button></div>' : ''}</details></div>`;
