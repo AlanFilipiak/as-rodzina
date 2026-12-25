@@ -10,7 +10,7 @@
 
   // ================= czytanie tekstu =================
   const SEC = /^(pizz(?!eri)\w*|dodatk\w*|sos\w*|napoj\w*|napój|makaron\w*|past[ay]|sałatk\w*|salatk\w*|burger\w*|hamburger\w*|kebab\w*|zup\w*|deser\w*|dani\w*|przystawk\w*|zestaw\w*|sushi|calzone|zapiekank\w*|ryb\w*|frytki i\w*|piw\w*|kaw\w*|herbat\w*|lod\w*|śniadani\w*|obiad\w*|dla dzieci|menu\w*|cennik|usług\w*|promocj\w*)\b/i;
-  const XTRA = /dodatk|dodatek|dopłat|extra|sosy/i;
+  const XTRA = /dodatk|dodatek|dopłat|extra|sosy|oliwy/i;
   const PRICE = /(\d{1,4})\s*[.,]\s*(\d{2})(?!\d)(?!\s*(?:cm|ml|l|g|kg|m)\b)\s*(?:z[łlt1]|pln)?|(\d{1,4})\s*(?:z[łlt1](?![a-ząćęłńóśźż])|pln\b|,\s*-|[.,]\s*[-–—])/gi;
   const num = m => m[1] != null ? +(m[1] + '.' + m[2]) : +m[3];
   const tidy = s => s.replace(/[.…·_]{2,}|(?:\s[.·•]){2,}/g, ' ').replace(/^[\s|•*»«\-–—~=©®°"'“”„.,:;]+|[\s|•*»«\-–—~=©®°"'“„,:;(]+$/g, '').replace(/\s+/g, ' ').trim();
@@ -72,24 +72,27 @@
     o.name = title(o.name); o.phone = ph.slice(0, 4).join(', '); o.hours = hrs.slice(0, 5).join('\n'); o.notes = notes.slice(0, 5).join('\n');
     return clean(o);
   }
-  const clean = o => { o.secs = o.secs.filter(s => s.it.length); o.secs.forEach(s => { s.x = XTRA.test(s.t) ? 1 : 0; const k = Math.max.apply(null, s.it.map(i => i.p.length)); s.it = s.it.slice(0, 150); if (s.z.length && s.z.length < k) s.z = []; }); return o; };
+  const clean = o => {
+    o.secs = [].concat(...o.secs.map(s => { const L = [s], X = XTRA.test(s.t); s.it = s.it.filter(i => { const a = String(i.d || '').split(/\s*,\s*/).filter(Boolean); if (a.length < 3 || i.p.length !== 1 || !(X || /^(\p{Lu}{4,}|dodat|sosy|oliwy)/u.test(i.n)) || !/^(dodat|sosy|oliwy|składnik|warzyw|mięs|sery|ryby|owoce)/i.test(i.n)) return true; L.push({ t: XTRA.test(i.n) ? i.n : 'Dodatki: ' + cap(i.n), z: [], it: a.map(n => ({ n: (!/^\p{Ll}+[yia]( \p{Ll}+)*$/u.test(n) ? '' : /^sosy/i.test(i.n) && /^\S+y\b/.test(n) && !/^sos/.test(n) ? 'sos ' : /^oliwy/i.test(i.n) && !/^oliwa/.test(n) ? 'oliwa ' : '') + n, d: '', p: i.p.slice() })) }); return false; }); return L; }));
+    o.secs = o.secs.filter(s => s.it.length); o.secs.forEach(s => { s.x = XTRA.test(s.t) ? 1 : 0; const k = Math.max.apply(null, s.it.map(i => i.p.length)); s.it = s.it.slice(0, 150); if (s.z.length && s.z.length < k) s.z = []; }); return o; };
 
   // prosty zapis do edycji i dla Gemini
   const toText = m => `NAZWA: ${m.name || ''}\nTELEFON: ${m.phone || ''}\nADRES: ${m.addr || ''}\nGODZINY: ${(m.hours || '').replace(/\n/g, '; ')}\nUWAGI: ${(m.notes || '').replace(/\n/g, '; ')}\n` + (m.secs || []).map(s => `\n## ${s.t}${s.z.length ? '\nROZMIARY: ' + s.z.join(' ; ') : ''}\n` + s.it.map(i => `- ${i.n} | ${i.d || ''} | ${i.p.map(p => p == null ? '-' : String(p).replace('.', ',')).join(' ; ')}`).join('\n')).join('\n');
   function parseText(t) {
     const o = { name: '', phone: '', addr: '', hours: '', notes: '', secs: [] }; let s = null;
-    String(t || '').replace(/\*\*|`/g, '').split(/\r?\n/).forEach(l => { l = l.trim(); let m;
+    String(t || '').replace(/\*\*|`|\\(?=[-#*|.])/g, '').split(/\r?\n/).forEach(l => { l = l.trim(); let m; if (/^\|/.test(l)) l = l.replace(/^\|\s*|\s*\|$/g, ''); if (/^[-:|\s]*$/.test(l)) return;
       if (m = l.match(/^#+\s*(.+)/)) return o.secs.push(s = { t: m[1].trim(), z: [], it: [] });
       if (m = l.match(/^(NAZWA|TELEFON|ADRES|GODZINY|UWAGI|ROZMIARY)\s*:\s*(.*)$/i)) { const k = m[1].toUpperCase(), v = m[2].trim(); if (k === 'ROZMIARY') { if (s) s.z = v.split(/\s*;\s*/).filter(Boolean); } else o[{ NAZWA: 'name', TELEFON: 'phone', ADRES: 'addr', GODZINY: 'hours', UWAGI: 'notes' }[k]] = v.replace(/\s*;\s*/g, '\n'); return; }
-      if (!/^[-•*]\s+/.test(l) && !(l.split('|').length > 2)) return;
-      const c = l.replace(/^[-•*]\s+/, '').split('|').map(x => x.trim()); if (!c[0]) return; if (!s) o.secs.push(s = { t: 'Karta', z: [], it: [] });
-      const p = (c.length > 2 ? c[2] : c.length === 2 && /\d/.test(c[1]) && !/\p{L}{4}/u.test(c[1]) ? c[1] : '').split(/\s*;\s*/).filter(Boolean).map(x => { const y = x.replace(/\s/g, '').match(/\d+(?:[.,]\d{1,2})?/); return y ? +y[0].replace(',', '.') : null; });
+      // po skopiowaniu z Gemini znikają „##” i „-”: linia z kreską „|” to pozycja, bez kreski to nagłówek działu
+      if (!/^[-–•·*]\s+/.test(l) && !l.includes('|')) { if (l.length < 60 && !/[.!?:]$/.test(l)) o.secs.push(s = { t: l, z: [], it: [] }); return; }
+      const c = l.replace(/^[-–•·*]\s+/, '').split('|').map(x => x.trim()); if (!c[0] || (/^(nazwa|pozycja|danie)$/i.test(c[0]) && !/\d/.test(l))) return; if (!s) o.secs.push(s = { t: 'Karta', z: [], it: [] });
+      const p = (c.length > 2 ? c[2] : c.length === 2 && /\d/.test(c[1]) && !/\p{L}{4}/u.test(c[1]) ? c[1] : '').split(/\s*[;/]\s*/).filter(Boolean).map(x => { const y = x.replace(/\s/g, '').match(/\d+(?:[.,]\d{1,2})?/); return y ? +y[0].replace(',', '.') : null; });
       s.it.push({ n: c[0], d: c.length > 2 ? c[1] : '', p }); });
     return clean(o);
   }
-  const parseAny = t => /^\s*[-•*]\s+.+\|/m.test(t) ? parseText(t) : parseFree(t);
+  const parseAny = t => (String(t).match(/^.*\p{L}.*\|.*$/gmu) || []).length > 1 || /^\s*[-•*]\s+.+\|/m.test(t) ? parseText(t) : parseFree(t);
   window.ulParse = parseAny; window.ulText = toText;
-  const GEM = `Przepisz załączoną ulotkę (wszystkie zdjęcia, obie strony) dokładnie w tym układzie, bez żadnych komentarzy:\nNAZWA: nazwa lokalu\nTELEFON: numer (kilka po przecinku)\nADRES: adres\nGODZINY: godziny otwarcia\nUWAGI: dowóz, minimalne zamówienie, opakowania\n\n## Nazwa działu, np. Pizza\nROZMIARY: 30 cm ; 40 cm\n- 1. Margherita | sos pomidorowy, ser | 24 ; 32\n\nZasady: każda pozycja w osobnej linii: nazwa z numerem | składniki po przecinku | ceny po średniku w kolejności rozmiarów (sama liczba). Gdy rozmiar jest jeden, pomiń linię ROZMIARY. Dodatki i sosy daj w działach, których nazwa zaczyna się od „Dodatki”. Niczego nie wymyślaj: jeśli ceny nie widać, wpisz -.`;
+  const GEM = `Przepisz załączoną ulotkę (wszystkie zdjęcia, obie strony) dokładnie w tym układzie, bez żadnych komentarzy, całość w jednym bloku kodu (żeby po skopiowaniu zostały myślniki i znaki #):\nNAZWA: nazwa lokalu\nTELEFON: numer (kilka po przecinku)\nADRES: adres\nGODZINY: godziny otwarcia\nUWAGI: dowóz, minimalne zamówienie, opakowania\n\n## Nazwa działu, np. Pizza\nROZMIARY: 30 cm ; 40 cm\n- 1. Margherita | sos pomidorowy, ser | 24 ; 32\n\nZasady: każda pozycja w osobnej linii: nazwa z numerem | składniki po przecinku | ceny po średniku w kolejności rozmiarów (sama liczba). Gdy rozmiar jest jeden, pomiń linię ROZMIARY. Dodatki i sosy daj w działach, których nazwa zaczyna się od „Dodatki”. Niczego nie wymyślaj: jeśli ceny nie widać, wpisz -.`;
 
   // ================= zdjęcia i OCR =================
   const loadImg = u => new Promise((a, b) => { const i = new Image(); i.onload = () => a(i); i.onerror = b; i.src = u; });

@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 69, d: '2026-12-25', v: '1.9.111', it: [['🍕 Ulotki przyjmują odpowiedź skopiowaną z Gemini także wtedy, gdy zginą w niej myślniki i nagłówki.', 't'], ['🧄 Sosy, oliwy i dodatki wypisane w jednej linii rozdzielają się na osobne pozycje do zaznaczenia.', 't']] },
   { n: 68, d: '2026-12-25', v: '1.9.110', it: [
     ['🍕 Ulotki: robisz telefonem zdjęcie każdej strony ulotki, a aplikacja przepisuje dania, składniki, ceny i numer telefonu.', 't'],
     ['🔎 Przed zapisaniem sprawdzasz i poprawiasz odczyt. Gdy ulotka jest trudna do odczytania, możesz przepisać ją przez Gemini gotowym poleceniem.', 't'],
