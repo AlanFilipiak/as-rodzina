@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.94 (2026-12-25): Kalendarzyk – szybkie zaznaczanie dni, wydruk cykli 3/12 mies. (cyszybko.js), poprawka legendy. Ramka 1.6.42.
 - 1.9.93 (2026-12-25): Ramka 1.6.41 – na stronie osoby przyciski: Coś mnie boli, Temperatura, Podany lek (bez PIN-u).
 - 1.9.92 (2026-12-25): Ramka 1.6.40 – prywatne dane zdrowia za PIN-em (prywatne.js; PIN w aplikacji, nie w repo).
 - 1.9.91 (2026-12-25): Ramka 1.6.39 – drugi pulpit na funkcje ramki (nie aplikacje), „Ułóż” wybiera kafle pierwszego pulpitu.

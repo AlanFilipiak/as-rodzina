@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 52, d: '2026-12-25', v: '1.9.94', it: [['🌸 W Kalendarzyku można wybrać „Okres”, „Plamienie” albo „Wymaż” i po prostu dotykać kolejnych dni. Przytrzymanie dnia otwiera szczegóły.', ''], ['🖨 Po trzech miesiącach zapisów można wydrukować podsumowanie cykli z 3 albo 12 miesięcy, z przesunięciami i odstępstwami.', ''], ['🔧 Naprawiliśmy legendę pod kalendarzem, która po zmianie wyglądu wyświetlała się źle.', '']] },
   { n: 51, d: '2026-12-25', v: '1.9.93', it: [['🤒 Na ramce po stuknięciu w osobę można od razu zapisać, że coś boli, wpisać temperaturę albo podany lek. Nie trzeba PIN-u.', 'r']] },
   { n: 50, d: '2026-12-25', v: '1.9.92', it: [['🔒 Na ramce kalendarzyk, dzienniczek wypróżnień i historia zdrowia są ukryte i otwierają się dopiero po PIN-ie. Po dwóch minutach albo po powrocie na pulpit zamykają się same.', 'r']] },
   { n: 49, d: '2026-12-25', v: '1.9.91', it: [['📲 Pierwszy pulpit ramki jest luźniejszy: na dole zostały zakupy, obowiązki, przepiśnik i SOS. Resztę funkcji znajdziesz po przesunięciu w lewo, a przyciskiem „Ułóż” sam wybierzesz, co ma być z przodu.', 'r']] },

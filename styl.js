@@ -62,7 +62,7 @@
     const f = r.fut[0], o = f.o - r.avg >= r.cur.s ? f.o - r.avg - r.cur.s : f.o - r.cur.s, ov = r.ov ? r.ov - r.cur.s : o;
     const ph = cyPhase(r), nxt = r.fut[0];
     return `<div class="cyb" onclick="event.stopPropagation();openP({t:'cycle',id:'${k.id}'})"><div class="cyh"><b>${esc(k.name)}</b><span style="color:${ph.c}">dzień ${r.day}</span></div><div class="mut">${esc(ph.t)}</div>
-      <div class="cyl">${seg(0, r.cur.e - r.cur.s + 1, '#f0627a')}${seg(ov - 5, ov + 2, '#2fc4ad')}${seg(ov + 2, len, '#8f7cf0')}<em style="left:${pc(ov + .5)}%"></em><u style="left:${pc(r.day - .5)}%"></u></div>
+      <div class="cytl">${seg(0, r.cur.e - r.cur.s + 1, '#f0627a')}${seg(ov - 5, ov + 2, '#2fc4ad')}${seg(ov + 2, len, '#8f7cf0')}<em style="left:${pc(ov + .5)}%"></em><u style="left:${pc(r.day - .5)}%"></u></div>
       <div class="cyf"><span>Okres</span><span>Płodne</span><span>${r.late ? 'spóźnia się ' + r.late + ' dni' : 'następny ' + esc(fmtD(nD(nxt.st))) + ' (za ' + (nxt.st - r.td) + ' dni)'}</span></div></div>`;
   }
 
@@ -114,10 +114,10 @@ html.ramka body:after{display:none}
 .bx.row1{flex-direction:row;align-items:center}.bx.row1 b{display:block}
 :root[data-theme=light] .bx.hot strong,:root[data-theme=light] .bx.hot .bh .lic{color:#d9485f}:root[data-theme=light] .bx.due strong,:root[data-theme=light] .bx.due .bh .lic{color:#b45309}
 .cycard h2{margin-top:0}.cyb{margin-top:8px}.cyh{display:flex;justify-content:space-between;font-weight:800}
-.cyl{position:relative;height:10px;border-radius:9px;background:var(--chip);margin:14px 0 8px}
-.cyl i{position:absolute;top:0;height:10px;border-radius:9px}
-.cyl em{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:3px;background:#b9fff1}
-.cyl u{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:4px solid #fff;background:#f0627a;box-shadow:0 0 14px rgba(255,255,255,.55)}
+.cytl{position:relative;height:10px;border-radius:9px;background:var(--chip);margin:14px 0 8px}
+.cytl i{position:absolute;top:0;height:10px;border-radius:9px}
+.cytl em{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:3px;background:#b9fff1}
+.cytl u{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:4px solid #fff;background:#f0627a;box-shadow:0 0 14px rgba(255,255,255,.55)}
 .cyf{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)}
 .secs .sec-t{position:relative;border-radius:22px}
 .sec-t .si .lic{width:23px;height:23px;color:var(--c);vertical-align:0}
