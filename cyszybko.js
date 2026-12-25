@@ -73,6 +73,6 @@
       ? `<div class="btns"><button class="b" onclick="cyReport('${cyWho}',3)">Z 3 miesięcy</button><button class="b" onclick="cyReport('${cyWho}',12)">Z 12 miesięcy</button></div>`
       : `<div class="mut">Wydruk z 3 i 12 miesięcy pojawi się po 3 miesiącach zapisów${first ? ' – od ' + esc(fmtD(nD(need))) : ''}.</div>`}</div>`;
   };
-  document.head.insertAdjacentHTML('beforeend', `<style>.cyq{display:flex;margin:0 0 6px}.cyq .chip{flex:1 1 auto;margin:0 4px 0 0;padding-left:6px;padding-right:6px;font-size:13px;white-space:nowrap}.cyq .chip:last-child{margin-right:0}.cyq.sub .chip{font-size:13px}.cyh2{font-size:12.5px;margin-bottom:8px}.cyh2 .b{width:auto;display:inline-block;margin-left:6px}
+  document.head.insertAdjacentHTML('beforeend', `<style>.cyq{display:flex;flex-wrap:wrap;margin:0 0 6px}.cyq .chip{flex:1 1 auto;margin:0 4px 4px 0;padding-left:6px;padding-right:6px;font-size:13px;white-space:nowrap}.cyq .chip:last-child{margin-right:0}.cyq.sub .chip{font-size:13px}.cyh2{font-size:12.5px;margin-bottom:8px}.cyh2 .b{width:auto;display:inline-block;margin-left:6px}
 .cyd{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.cyd.sp,.lg.spt{background:repeating-linear-gradient(135deg,rgba(251,113,133,.45) 0 4px,transparent 4px 8px);box-shadow:none;border:1px solid #fb7185}</style>`);
 })();

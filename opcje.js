@@ -4,6 +4,8 @@
   const PHONE_DOWN = [/Przewodnik/, /Arkusz rodziny/, /Synchronizacja/, /Kalendarz/, /Aktualizacje/, /Kopia/, /Raport/];
   const FR = [/Motyw/, /Tryb nocny/, /Wygaszacz/, /Dzień dobry/, /gwiazd/i, /Pogoda/, /SOS/, /głosem/, /Co nowego/, /Samouczek/];
   const FR_DOWN = [/Połączenie z telefonami/, /Kalendarze/, /Aktualizacje/, /Ułożenie/, /Co potrafi/, /Połączenie z komputerem/];
+  const RAM = [/^Ramka/, /Odliczanie do godziny/, /Karteczka/, /Niespodziank/, /^Osoby/, /Ile dni do/, /Wygaszacz/, /Wygląd/, /Blokada/, /śmieci/];
+  const RAM_DOWN = [/Nowa ramka/, /Kalendarze/, /Wi-Fi/, /Smart Life/, /SOS/, /Aktualizac/];
   let OPEN = []; try { OPEN = JSON.parse(localStorage.getItem('rd_belki') || '[]'); } catch (e) { }
   const titleOf = c => { const h = c.querySelector('h2,h3,b,button'); return ((h || c).textContent || '').replace(/^[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+/, '').trim().replace(/\s+/g, ' ').slice(0, 48); };
   function build(root, items, up, down) {
@@ -17,9 +19,9 @@
       if (x.g && !sep) { sep = true; box.insertAdjacentHTML('beforeend', '<div class="belsep">🔗 Połączenia, pliki i system</div>'); }
       const h = x.el.querySelector(':scope > h2, :scope > h3, :scope > div > h2');
       if (!h) { x.el.classList.add('belone'); box.appendChild(x.el); return; }   // pojedynczy przycisk / ptaszek – bez zwijania
-      const d = document.createElement('details'); d.className = 'belka'; d.open = OPEN.includes(x.t);
+      const d = document.createElement('details'); d.className = 'belka'; const key = x.t.replace(/\s*●.*/, ' (stan)'); d.open = OPEN.includes(key);
       const s = document.createElement('summary'); s.textContent = x.t; d.appendChild(s); h.classList.add('belh'); d.appendChild(x.el); box.appendChild(d);
-      d.addEventListener('toggle', () => { OPEN = OPEN.filter(t => t !== x.t).concat(d.open ? [x.t] : []); try { localStorage.setItem('rd_belki', JSON.stringify(OPEN)); } catch (e) { } });
+      d.addEventListener('toggle', () => { OPEN = OPEN.filter(t => t !== key).concat(d.open ? [key] : []); try { localStorage.setItem('rd_belki', JSON.stringify(OPEN)); } catch (e) { } });
     });
     root.insertBefore(box, root.firstChild);
     root.querySelectorAll(':scope > details.mgrp').forEach(m => m.remove());
@@ -31,6 +33,8 @@
       const items = [...m.querySelectorAll('.card')].filter(c => !c.parentElement.closest('.card'));
       build(m, items, PHONE, PHONE_DOWN);
     }
+    const pg = pages[pages.length - 1];
+    if (m && pg && pg.t === 'ramka' && !m.querySelector(':scope > .belki')) build(m, [...m.querySelectorAll('.card')].filter(c => !c.parentElement.closest('.card')), RAM, RAM_DOWN);
     const f = document.querySelector('#fr .vw');
     if (f && !f.querySelector(':scope > .belki')) {
       const items = [...f.querySelectorAll(':scope > .opt')];

@@ -884,14 +884,15 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   if (!S.rAlarms) S.rAlarms = [];
   const fmt = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
   // odliczanie do daty / godziny (obok zegara) i działający minutnik
-  const cdList = () => { const L = (S.rCd || []).slice().sort((a, b) => a.at - b.at).map(c => ({ at: c.at, l: c.label || 'Odliczanie' })); if (tm.run && tm.end) L.unshift({ at: tm.end, l: 'Minutnik' }); return L; };
+  const cdList = () => { const L = cdAll().map(c => ({ at: c.at, l: c.label || 'Odliczanie' })); if (tm.run && tm.end) L.unshift({ at: tm.end, l: 'Minutnik' }); return L; };
   const cdFmt = ms => { const d = Math.floor(Math.max(0, ms) / 864e5), r = fmt(Math.max(0, ms) % 864e5); return d ? d + (d === 1 ? ' dzień ' : ' dni ') + r : r; };
   const cdHtml = () => { const L = cdList().slice(0, 2); return L.length ? `<div class="cds">${L.map(c => `<div class="cdi"><span>⏳ ${esc(c.l)}</span><b data-cd="${c.at}">${cdFmt(c.at - Date.now())}</b></div>`).join('')}</div>` : ''; };
   window.cdSave = () => { const d = $('#cdD').value, t = $('#cdT').value; if (!d && !t) return toast('Wybierz godzinę albo datę');
     let at = new Date((d || dstr(new Date())) + 'T' + (t || '00:00') + ':00').getTime(); if (!d && at <= Date.now()) at = new Date(at).setDate(new Date(at).getDate() + 1);
     if (!(at > Date.now())) return toast('Ten termin już minął');
-    S.rCd = (S.rCd || []).concat({ at, label: $('#cdL').value.trim() }); saveAll(); frGo('home'); };
-  window.cdDel = at => { S.rCd = (S.rCd || []).filter(c => c.at !== at); saveAll(); frRender(); };
+    cdPut(at, $('#cdL').value.trim()); frGo('home'); };
+  window.cdDel = id => { cdRm(id); frRender(); };
+  if (window.FRAME && (S.rCd || []).length) { S.rCd.forEach(c => cdPut(c.at, c.label)); S.rCd = []; saveAll(); }   // przeniesienie starych odliczań do wspólnych danych
   window.alNext = () => { const n = new Date(), nm = n.getHours() * 60 + n.getMinutes(), dw = (n.getDay() + 6) % 7 + 1; let best = null;
     (S.rAlarms || []).filter(a => a.on).forEach(a => { const [h, m] = a.t.split(':').map(Number), am = h * 60 + m;
       for (let d = 0; d < 8; d++) { const w = (dw - 1 + d) % 7 + 1; if (a.days && a.days.length && !a.days.includes(w)) continue; if (d === 0 && am <= nm) continue; const score = d * 1440 + am; if (!best || score < best.s) best = { s: score, t: a.t, d }; break; } });
@@ -906,8 +907,8 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   let alFired = '';
   setInterval(() => {
     if (tm.run && tm.end && Date.now() >= tm.end) { tm.run = false; tm.end = 0; ring('⏲️ Koniec minutnika!'); }
-    const done = (S.rCd || []).find(c => Date.now() >= c.at);
-    if (done && !ringOn) { S.rCd = S.rCd.filter(c => c !== done); saveAll(); if (Date.now() - done.at < 3600000) ring('⏳ ' + (done.label || 'Czas minął!')); if (frView === 'home') frRender(); }
+    const done = window.FRAME && cdAll().find(c => Date.now() >= c.at);
+    if (done && !ringOn) { cdRm(done.id); if (Date.now() - done.at < 3600000) ring('⏳ ' + (done.label || 'Czas minął!')); if (frView === 'home') frRender(); }
     $$('[data-cd]').forEach(e => { e.textContent = cdFmt(+e.dataset.cd - Date.now()); });
     const n = new Date(), key = dstr(n) + ' ' + hm(n), dw = (n.getDay() + 6) % 7 + 1;
     if (alFired !== key) (S.rAlarms || []).forEach(a => { if (a.on && a.t === hm(n) && (!a.days || !a.days.length || a.days.includes(dw))) { alFired = key; ring('⏰ ' + (a.label || 'Budzik') + ' ' + a.t, true); if (!a.days || !a.days.length) { a.on = false; saveAll(); } } });
@@ -937,7 +938,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     else if (tm.tab === 'sw') h += `<div id="tmBig" class="tbig">${fmt(tm.sw + (tm.swStart ? Date.now() - tm.swStart : 0))}</div><div class="btns" style="justify-content:center"><button class="hb pri big2" onclick="swGo()">${tm.swStart ? '⏸ Stop' : '▶ Start'}</button><button class="hb big2" onclick="swLap()">🏁 Okrążenie</button><button class="hb big2" onclick="swReset()">↺ Zeruj</button></div>
       <div style="margin-top:14px;font-size:22px">${tm.laps.map((l, i) => `<div class="lab" style="font-size:22px">#${tm.laps.length - i} &nbsp; ${fmt(l)}</div>`).join('')}</div>`;
     else if (tm.tab === 'cd') h += `<div style="max-width:760px;margin:0 auto;text-align:left"><div class="k"><label>Do godziny<input id="cdT" type="time"></label><label>Data (puste = najbliższa taka godzina)<input id="cdD" type="date"></label><label>Opis<input id="cdL" placeholder="np. Wyjazd, Kolacja"></label><button class="hb pri big2" onclick="cdSave()">⏳ Odliczaj</button></div>
-      ${(S.rCd || []).map(c => `<div class="k" style="display:flex;align-items:center;margin-top:10px"><span style="flex:1"><b>${esc(c.label || 'Odliczanie')}</b><br><span class="lab">${new Date(c.at).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span></span><b class="thin" style="font-size:34px;margin-right:16px" data-cd="${c.at}">${cdFmt(c.at - Date.now())}</b><button class="hb" onclick="cdDel(${c.at})">Usuń</button></div>`).join('')}</div>`;
+      ${cdAll().map(c => `<div class="k" style="display:flex;align-items:center;margin-top:10px"><span style="flex:1"><b>${esc(c.label || 'Odliczanie')}</b><br><span class="lab">${new Date(c.at).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span></span><b class="thin" style="font-size:34px;margin-right:16px" data-cd="${c.at}">${cdFmt(c.at - Date.now())}</b><button class="hb" onclick="cdDel('${c.id}')">Usuń</button></div>`).join('')}</div>`;
     else h += `<div style="max-width:760px;margin:0 auto;text-align:left">${(S.rAlarms || []).map((a, i) => `<div class="k" style="display:flex;align-items:center;margin-bottom:10px"><span class="thin" style="font-size:56px;color:${a.on ? '#7dff8a' : '#9a9ba3'}" onclick="alAdd(${i})">${a.t}</span><span style="flex:1;margin-left:20px" onclick="alAdd(${i})"><b>${esc(a.label || 'Budzik')}</b><br><span class="lab">${a.days && a.days.length ? a.days.map(d => RDOW[d - 1]).join(' ') : 'jednorazowo'}</span></span><button class="hb${a.on ? ' pri' : ''}" onclick="alTog(${i})">${a.on ? 'WŁ' : 'WYŁ'}</button></div>`).join('') || '<p class="lab" style="font-size:20px">Brak budzików</p>'}
       <button class="hb pri big2" onclick="alAdd(-1)">＋ Dodaj budzik</button></div>`;
     return h + '</div>'; }
@@ -1498,12 +1499,27 @@ function wifiPick() {
   if (!L.length) return `<div class="mut" style="font-size:13px">Nie widzę sieci – włącz Wi-Fi i lokalizację w telefonie. <button class="b sm" onclick="render()">↻</button></div>`;
   return `<div class="mut" style="font-size:13px;margin-bottom:4px">Wybierz sieć (hasło wpisz ręcznie – Android go nie udostępnia):</div><div class="btns">${L.slice(0, 8).map(w => `<button class="b sm${w.cur ? ' pri' : ''}" onclick="$('#wfS').value=this.dataset.s;frSet('rWifi',Object.assign({},frRec().rWifi,{s:this.dataset.s}));toast('Wybrano: '+this.dataset.s)" data-s="${esc(w.s)}">${w.cur ? '✓ ' : '📶 '}${esc(w.s)}</button>`).join('')}<button class="b sm" onclick="render()">↻</button></div>`;
 }
+// odliczanie do godziny: wspólne dla telefonu i ramki (wpisy w kolekcji frame z polem cd)
+function cdAll() { return live('frame').filter(x => x.cd).sort((a, b) => a.at - b.at); }
+function cdPut(at, label) { put('frame', { id: 'cd_' + uid(), cd: 1, at, label: label || '' }); }
+function cdRm(id) { const c = byId('frame', id); if (c) { c.del = 1; put('frame', c); } }
+window.cdPhone = () => form('Odliczanie na ramce', [{ k: 't', l: 'Do której godziny', t: 'time', req: 1 }, { k: 'd', l: 'Dzień (puste = najbliższa taka godzina)', t: 'date' }, { k: 'l', l: 'Opis', ph: 'np. Wyjazd, Kolacja' }], {}, v => {
+  let at = new Date((v.d || today()) + 'T' + v.t + ':00').getTime(); if (!v.d && at <= Date.now()) { const x = new Date(at); at = x.setDate(x.getDate() + 1); }
+  if (!(at > Date.now())) { toast('Ten termin już minął'); return; }
+  cdPut(at, v.l); toast('Wysłane na ramkę – pojawi się do pół minuty');
+});
+window.cdMin = m => { const e = $('#cdPl'); cdPut(Date.now() + m * 6e4, e ? e.value.trim() : ''); render(); toast('Odliczanie ' + m + ' min wysłane na ramkę'); };
+window.cdPhoneRm = id => { cdRm(id); render(); };
+const cdCard = () => { const L = cdAll().filter(c => c.at > Date.now()); return `<div class="card"><h2>⏱️ Odliczanie do godziny</h2><p class="mut">Pokaże się na ramce obok zegara, a na koniec ramka zadzwoni.</p>
+  <button class="b pri" style="width:100%" onclick="cdPhone()">＋ Ustaw godzinę</button><label>Albo od teraz (opis nieobowiązkowy)<input id="cdPl" placeholder="np. Pizza"></label><div class="btns">${[5, 10, 15, 30, 60].map(m => `<button class="b" onclick="cdMin(${m})">${m} min</button>`).join('')}</div>
+  <div class="list">${L.map(c => `<div class="it"><div class="grow"><b>${esc(c.label || 'Odliczanie')}</b><div class="mut">do ${new Date(c.at).toLocaleString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</div></div><button class="b" aria-label="Usuń" onclick="cdPhoneRm('${c.id}')">✕</button></div>`).join('')}</div></div>`; };
 PAGES.ramka = {
   title: () => 'Ramka w domu',
   r: () => {
     const r = Object.assign({}, frRec(), frPing()), o = r.rOff || {}, on = r.seen && Date.now() - r.seen < 20 * 6e4;
     let h = `<div class="card"><h2>🖼️ Ramka ${on ? '<span style="color:var(--ok)">● online</span>' : '<span class="mut">● brak kontaktu' + (r.seen ? ' od ' + new Date(r.seen).toLocaleString('pl-PL') : '') + '</span>'}</h2>${r.ver ? `<div class="mut">Wersja na ramce: ${esc(r.ver)}</div>` : ''}
       <div class="btns"><button class="b pri" onclick="frCmd('ss','pokaz zdjęć')">🖼️ Pokaz zdjęć teraz</button><button class="b" onclick="frCmd('off','wygaszenie')">🌙 Wygaś ekran</button><button class="b" onclick="frCmd('home','ekran główny')">⌂ Ekran główny</button><button class="b" onclick="frCmd('reload','odśwież')">↻ Odśwież ramkę</button></div></div>`;
+    h += cdCard();
     h += `<div class="card"><h2>👨‍👩‍👧‍👦 Osoby</h2><p class="mut">Dotknij osoby: zdjęcie, plan lekcji, lista marzeń, punkty.</p><div class="list">${kids().map(k => `<div class="it" onclick="openP({t:'kidp',id:'${k.id}'})">${avatar(k, 40)}<b class="grow">${esc(k.name)}</b><span class="mut">${k.photo ? '📷' : 'brak zdjęcia'} ›</span></div>`).join('')}</div>
       <div class="btns"><button class="b" onclick="editChild()">＋ Dodaj osobę</button><button class="b" onclick="openP({t:'chores'})">⭐ Obowiązki i nagrody</button><button class="b" onclick="openP({t:'words'})">🎈 Hasła do gry</button>${typeof actsOn === 'function' ? `<button class="b" onclick="openP({t:'acts'})">🗓️ Plan tygodnia</button>` : ''}</div></div>`;
     h += `<div class="card"><h2>📅 Kalendarze na ramce</h2><div class="btns"><button class="b" onclick="frCalsPhone()">Pobierz listę kalendarzy</button><button class="b" onclick="calHelp()">＋ Dodaj kalendarz (np. żony)</button></div>${(r.rCals || []).map((c, i) => `<label style="display:block"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="frCalTog(${i},this.checked)"> <span style="color:${c.color}">●</span> ${esc(c.name)}</label>`).join('') || '<p class="mut">Brak – pobierz listę.</p>'}
@@ -1527,7 +1543,7 @@ PAGES.ramka = {
     h += `<div class="card"><h2>📝 Karteczka na ramkę</h2><textarea id="ntT" rows="2" placeholder="np. Obiad o 14! 🍝  /  Brawo Noemi! ⭐"></textarea>
       <div class="btns">${['#fde68a', '#fbcfe8', '#bfdbfe', '#bbf7d0', '#fed7aa'].map((c, i) => `<button class="b nc${i ? '' : ' on'}" data-c="${c}" style="background:${c};width:44px" onclick="$$('.nc').forEach(x=>x.classList.remove('on'));this.classList.add('on')">&nbsp;</button>`).join('')}<button class="b pri" onclick="noteSend()">Przyklej na ramce</button></div>
       ${live('notes').map(n => `<div class="prow"><span style="background:${n.c};color:#222;padding:2px 8px;border-radius:6px">${esc(n.t)}</span><button class="b sm" onclick="del('notes','${n.id}');render()">✕</button></div>`).join('')}</div>`;
-    h += `<div class="card"><h2>⏳ Odliczania</h2><div class="grid2"><label>Na co<input id="cnN" placeholder="np. Wakacje"></label><label>Dzień<input id="cnD" type="date"></label></div><label>Emoji<input id="cnE" placeholder="🏖️"></label>
+    h += `<div class="card"><h2>📆 Ile dni do…</h2><div class="grid2"><label>Na co<input id="cnN" placeholder="np. Wakacje"></label><label>Dzień<input id="cnD" type="date"></label></div><label>Emoji<input id="cnE" placeholder="🏖️"></label>
       <div class="btns"><button class="b pri" onclick="const n=$('#cnN').value.trim(),d=$('#cnD').value;if(!n||!d)return toast('Nazwa i dzień');put('cnt',{name:n,date:d,e:$('#cnE').value.trim()});render()">＋ Dodaj</button></div>
       ${live('cnt').map(c => `<div class="prow"><b>${esc(c.e || '⏳')} ${esc(c.name)}</b><span class="mut">${esc(fmtD(c.date))}</span><button class="b sm" onclick="del('cnt','${c.id}');render()">✕</button></div>`).join('')}<p class="mut">Urodziny i Wigilia liczą się same.</p></div>`;
     h += `<div class="card"><h2>🗑️ Wywóz śmieci</h2><p class="mut">Przepisz daty z harmonogramu gminy (np. 5.01, 19.01, 2.02) albo podaj „co ile tygodni” od pierwszej daty. Ramka przypomni wieczorem dzień wcześniej.</p>
