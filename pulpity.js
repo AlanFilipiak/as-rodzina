@@ -3,8 +3,10 @@
   if (!window.FRAME) return;
   let page = 0, edit = false, moved = 0;
   // które funkcje są na pierwszym pulpicie (reszta na drugim) – do zmiany przyciskiem „Ułóż”
-  const KEY = 'rd_frp2', DEF = ['zakupy', 'obow', 'dom', 'gry', 'sos'];
+  const KEY = 'rd_frp2', DEF = ['zakupy', 'obow', 'tabl', 'dom', 'gry', 'sos'];
   const first = () => { try { return JSON.parse(localStorage.getItem(KEY)) || DEF; } catch (e) { return DEF; } };
+  // tablica ogłoszeń: jednorazowo dołóż do własnego układu, jeśli jest miejsce
+  try { const L = JSON.parse(localStorage.getItem(KEY)); if (L && !localStorage.getItem('rd_tabl')) { if (!L.includes('tabl') && L.length < 6) localStorage.setItem(KEY, JSON.stringify(L.concat('tabl'))); localStorage.setItem('rd_tabl', '1'); } } catch (e) { }
   const save = L => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
   const tile = (id, on, e, col, lab, val, sub) => { const b = document.createElement('button'); b.className = 'k sm'; b.dataset.f = id; b.setAttribute('onclick', on);
     b.innerHTML = `<span class="ic" style="background:${col}33;box-shadow:inset 0 0 0 2px ${col}66">${e}</span><div class="lab">${lab}</div><div class="v thin">${val}</div><div class="lab">${sub}</div>`; return b; };
@@ -17,6 +19,7 @@
     T.przepisy = tile('przepisy', 'rcOpen()', window.asIcon ? asIcon('book') : '📖', '#ff8a5c', 'PRZEPIŚNIK', n || 'Otwórz', n ? 'przepisów · gotujemy' : 'przepisy');
     T.przepisy.classList.add('rcbigt');
     T.spiz = tile('spiz', 'spizOpen()', '🥫', '#35c9b0', 'SPIŻARNIA', live('pantry').length || 'Otwórz', 'co jest w domu');
+    { const s = window.jobSum ? jobSum() : { open: 0 }; T.tabl = tile('tabl', "frGo('tabl')", '📌', '#f5b064', 'TABLICA', s.zl ? zl(s.zl) : s.open || 'Ogłoszenia', s.open ? s.open + ' ' + plural(s.open, 'zlecenie', 'zlecenia', 'zleceń') + ' do wzięcia' : 'zlecenia za kasę'); }
     T.sos = tile('sos', 'frSos()', '🆘', '#ff6b4a', 'SOS', 'Pomoc!', 'wezwij rodziców');
     T.czas = tile('czas', "frGo('time')", '⏱️', '#7dff8a', 'CZAS', 'Minutnik', 'odliczanie');
     T.pomoc = tile('pomoc', "frGo('help')", '⛑️', '#ff6b4a', 'POMOC', 'Numery', 'i pierwsza pomoc');
