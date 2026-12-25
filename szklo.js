@@ -143,6 +143,7 @@ ${K} .zgt.hot{border-color:rgba(255,138,122,.6);box-shadow:0 0 24px rgba(255,120
 .hub i .lic{width:26px;height:26px}.hub button{border:1px solid var(--ln)!important;border-radius:20px!important}${K} .hub button{background-image:${card}}.phead .b{white-space:nowrap}
 ${K} .card.ep{color:var(--tx);background-color:rgba(245,176,100,.10);border-color:rgba(245,176,100,.45)}${K} .card.ep b{color:${A}}
 :root[data-theme=light] .zgi,:root[data-theme=light] .lic[style],:root[data-theme=light] .zgt.hot strong,:root[data-theme=light] .gsw,:root[data-theme=light] .gst .lic{filter:brightness(.68) saturate(1.5)}
+.rcvb{display:flex;flex-wrap:wrap;margin:4px 0 8px}.rcvb .chip{margin:0 6px 6px 0}.rcvs{grid-column:1/-1;margin:0 0 6px 16px;padding-left:10px;border-left:2px solid rgba(255,160,110,.5)}.rcvs .rcc{width:100%}
 /* --- ramka --- */
 #frBg{background:radial-gradient(60% 60% at 100% 0%,rgba(222,140,70,.30),transparent),radial-gradient(45% 45% at 74% 30%,rgba(190,74,66,.14),transparent),radial-gradient(60% 65% at 0% 100%,rgba(60,170,132,.26),transparent),#0b1020!important}
 ${F} #fr{background:rgba(11,16,32,.42)!important;--card:rgba(62,76,108,.40);--tx:#f4f6fb;--mut:#b6bfd3;--chip:rgba(255,255,255,.11);--ln:rgba(255,255,255,.16);--bg:#141b30}
