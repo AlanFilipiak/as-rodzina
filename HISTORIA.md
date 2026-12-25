@@ -20,6 +20,7 @@
 - 1.9.82 (2026-12-24): przepisy zawsze w g/kg/ml.
 - 1.9.83 (2026-12-24): przepisy w jadłospisie (pojedyncze posiłki), „zawsze mam w domu”, ulubione, oceny, notatka na następny raz, „co ugotować”.
 - 1.9.84 (2026-12-24): film od Mikołaja na ramce.
+- 1.9.98 (2026-12-25): ramka – Dom i Gry na pierwszym pulpicie, Przepiśnik na drugim; drugi pulpit zawsze w dwóch rzędach, mniejsze dymki urodzin.
 - 1.9.97 (2026-12-25): Spiżarnia (spizarnia.js, kolekcja pantry): ręcznie, zdjęciem, dyktowaną listą, daty ważności, powiązanie z zakupami, jadłospisem i Przepiśnikiem; zwijane sekcje w opcjach (opcje.js).
 - 1.9.96 (2026-12-25): jadłospis jako plan (jadlospis.js), na drugim pulpicie ramki; iPhone – jedna lista wyboru. Ramka 1.6.43.
 - 1.9.95 (2026-12-25): przed okresem podpaski i czekolada Goplana na listę zakupów (przedokresem.js).

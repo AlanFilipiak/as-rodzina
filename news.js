@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 56, d: '2026-12-25', v: '1.9.98', it: [['🏠 Dom Smart i Gry są teraz na pierwszym ekranie ramki, a Przepiśnik na drugim.', 'r'], ['📐 Drugi ekran mieści wszystkie kafle w dwóch rzędach i nic nie jest już obcięte.', 'r']] },
   { n: 55, d: '2026-12-25', v: '1.9.97', it: [['🥫 Nowa Spiżarnia pokazuje, co jest w lodówce, zamrażarce, szafce i przyprawach, i przypomina, co zjeść najpierw.', ''], ['🎤 Produkty dodasz ręcznie, ze zdjęciem albo dyktując całą listę z ilościami i datami ważności.', ''], ['🛒 Kupione rzeczy przeniesiesz z zakupów do spiżarni, a Przepiśnik sam zaznacza to, co już masz w domu.', ''], ['🔽 Opcje są teraz zwinięte w belki: najczęściej używane na górze, a połączenia i pliki na dole.', '']] },
   { n: 54, d: '2026-12-25', v: '1.9.96', it: [['🍲 Jadłospis wygląda teraz jak plan lekcji. Cały tydzień widać naraz, a dotknięcie pustego pola dodaje danie.', ''], ['📱 Na iPhonie przy wyborze pokazuje się już tylko jedna lista.', 't'], ['🖼️ Na ramce po przesunięciu w lewo jest jadłospis na cały tydzień.', 'r']] },
   { n: 53, d: '2026-12-25', v: '1.9.95', it: [['🛒 Trzy dni przed przewidywanym okresem na listę zakupów trafią same podpaski i czekolada Goplana. Można to wyłączyć w ustawieniach Kalendarzyka.', 't']] },

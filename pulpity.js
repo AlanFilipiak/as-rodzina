@@ -3,7 +3,7 @@
   if (!window.FRAME) return;
   let page = 0, edit = false, moved = 0;
   // które funkcje są na pierwszym pulpicie (reszta na drugim) – do zmiany przyciskiem „Ułóż”
-  const KEY = 'rd_frp1', DEF = ['zakupy', 'obow', 'przepisy', 'sos'];
+  const KEY = 'rd_frp2', DEF = ['zakupy', 'obow', 'dom', 'gry', 'sos'];
   const first = () => { try { return JSON.parse(localStorage.getItem(KEY)) || DEF; } catch (e) { return DEF; } };
   const save = L => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
   const tile = (id, on, e, col, lab, val, sub) => { const b = document.createElement('button'); b.className = 'k sm'; b.dataset.f = id; b.setAttribute('onclick', on);
@@ -51,6 +51,7 @@
           save(on ? one.filter(y => y !== id) : one.concat(id)); window.frRender(); }); }
         g.appendChild(b);
       });
+      g.style.gridTemplateColumns = `repeat(${Math.max(5, Math.ceil(g.children.length / 2))},minmax(0,1fr))`;   // zawsze dwa rzędy
       d.parentNode.appendChild(p2);
     }
     d.parentNode.insertAdjacentHTML('beforeend', `<div class="dots">${[0, 1].map(i => `<button class="${i === page ? 'on' : ''}" onclick="frPage(${i})" aria-label="Pulpit ${i + 1}"><i></i></button>`).join('')}</div>`);
@@ -84,9 +85,11 @@
 #fr .rcbigt .ic{background:rgba(255,138,92,.2);color:#ff8a5c;box-shadow:inset 0 0 0 2px rgba(255,138,92,.4)}#fr .rcbigt .ic svg{width:26px;height:26px}
 #fr .dots{display:flex;justify-content:center;flex:none;height:22px;margin-top:-8px}#fr .dots button{border:0;background:none;padding:6px 10px}#fr .dots i{display:block;width:10px;height:10px;border-radius:8px;background:rgba(255,255,255,.3)}#fr .dots .on i{width:30px;background:#7dff8a}
 html.frP2 #notes,html.frP2 .note{display:none!important}
-.dash2{flex:1;min-height:0;overflow:auto;padding:14px 20px}.apph{display:flex;align-items:center;justify-content:space-between;padding-right:150px}.apph h2{margin:4px 0 14px;font-size:30px}
-.appg{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(150px,auto);grid-gap:14px}
-.appg>.k.sm{margin:0}.apph small{font-size:18px;opacity:.6;font-weight:400}.dash2 .jg{margin-bottom:18px}.appg>.k.on1{box-shadow:inset 0 0 0 3px #7dff8a!important}
+.dash2{flex:1;min-height:0;overflow:hidden;padding:10px 20px 4px;display:flex;flex-direction:column}.apph{display:flex;align-items:center;justify-content:space-between;padding-right:150px;flex:none}.apph h2{margin:2px 0 8px;font-size:clamp(18px,3.6vh,30px)}
+.appg{display:grid;flex:1;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));grid-gap:10px}
+#fr .appg>.k.sm{min-height:0;min-width:0;overflow:hidden;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}#fr .appg .ic{width:clamp(26px,5vh,46px);height:clamp(26px,5vh,46px);font-size:clamp(14px,2.7vh,24px);flex:none;margin-bottom:2px}#fr .appg .v{font-size:clamp(18px,4.2vh,40px);line-height:1.15;margin:0;white-space:nowrap}#fr .appg .lab{font-size:clamp(10px,1.9vh,15px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0}
+.dash2 .jg{margin-bottom:8px;flex:none}.dash2 .wide .jc{min-height:clamp(44px,8.5vh,84px)}.dash2 .wide .jc button{font-size:clamp(12px,2.2vh,17px)}.dash2 .wide .jc button.empty{font-size:clamp(16px,3vh,26px)}.dash2 .wide .jc button.more{font-size:12px}.apph small{font-size:18px;opacity:.6;font-weight:400}
+#fr .appg>.k.sm{margin:0}.appg>.k.on1{box-shadow:inset 0 0 0 3px #7dff8a!important}
 @media (orientation:portrait){#fr .botr{flex-wrap:wrap}#fr .botr>.k{flex:1 1 30%;margin:0 0 12px 12px}}
 </style>`);
 })();
