@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.114';
+const WEB_VER = '1.9.115';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -187,7 +187,16 @@ function ageOf(b) {
 }
 function ageTxt(b) { const a = ageOf(b); if (!a) return ''; if (a.y < 2) return (a.y * 12 + a.m) + ' mies.'; return a.y + ' l.' + (a.y < 10 && a.m ? ' ' + a.m + ' mies.' : ''); }
 const kids = () => live('children').sort((a, b) => (a.birth || '9').localeCompare(b.birth || '9'));
-const kidName = id => (byId('children', id) || {}).name || '?';
+const kidName = id => isGuest(id) ? guestName(id) : (byId('children', id) || {}).name || '?';
+// goście w grach na ramce: identyfikator gosc_1, gosc_2…; nie trafiają do osób, punktów ani arkusza
+function isGuest(id) { return /^gosc_\d+$/.test(id || ''); }
+function guestName(id) { return 'Gość ' + id.slice(5); }
+function gamer(id) { return isGuest(id) ? { id, name: id.slice(5), color: ['#0ea5e9', '#db2777', '#65a30d', '#f97316', '#7c3aed', '#14b8a6'][(+id.slice(5) - 1) % 6] } : byId('children', id); }
+function gamerTile(id, act) { return `<button class="pkb" data-id="${id}" onclick="${act}">${avatar(gamer(id), 84)}<b>${esc(kidName(id))}</b></button>`; }
+// domownicy, goście 1–3 i przycisk dokładający kolejnego gościa
+function gamerTiles(act, more) { return kids().map(k => k.id).concat(['gosc_1', 'gosc_2', 'gosc_3']).map(id => gamerTile(id, act)).join('') + (more ? `<button class="pkb pkMore" data-act="${esc(act)}" onclick="moreGuest(this)"><span class="whZ">＋</span><b>Kolejny gość</b></button>` : ''); }
+function moreGuest(b) { const n = b.parentNode.querySelectorAll('[data-id^="gosc_"]').length + 1; b.insertAdjacentHTML('beforebegin', gamerTile('gosc_' + n, b.dataset.act)); const x = b.previousElementSibling; x.click(); if (n >= 12) b.remove(); }
+function pickMax(b, max) { if (!b.classList.contains('sel') && b.parentNode.querySelectorAll('.pkb.sel').length >= max) return toast('Mogą grać najwyżej ' + max + (max < 5 ? ' osoby' : ' osób')); b.classList.toggle('sel'); }
 function avatar(k, sz = 44) { return `<div class="av" style="background:${k.color || COLORS[0]};width:${sz}px;height:${sz}px;font-size:${sz * 0.42}px">${esc((k.name || '?')[0].toUpperCase())}</div>`; }
 function lastMeasure(id) { return live('measures').filter(m => m.child === id).sort((a, b) => b.date.localeCompare(a.date))[0]; }
 const symTxt = s => (s.sym || []).join(', ');

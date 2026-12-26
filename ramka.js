@@ -594,12 +594,11 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     sheet(`<h2>🧠 Memory</h2><p>Ile par?</p><div class="btns">${[6, 8, 12, 16, 20, 24].map(n => `<button class="b pri" style="font-size:22px;padding:14px 22px" onclick="memSize(${n})">${n} par</button>`).join('')}</div>`);
   };
   window.memSize = n => {
-    const ks = kids();
-    sheet(`<h2>Kto gra?</h2><p class="mut">Zaznacz 1–4 osoby, potem Start.</p><div class="pk2">${ks.map(k => `<button class="pkb" data-id="${k.id}" onclick="this.classList.toggle('sel')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>
+    sheet(`<h2>Kto gra?</h2><p class="mut">Zaznacz od 1 do 6 osób, potem Start.</p><div class="pk2">${gamerTiles('pickMax(this,6)', 1)}</div>
       <div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="memGo(${n})">Start ▶</button></div>`);
   };
   window.memGo = n => {
-    const pl = [...document.querySelectorAll('#sheet .pkb.sel')].map(b => b.dataset.id).slice(0, 4); closeSheet();
+    const pl = [...document.querySelectorAll('#sheet .pkb.sel')].map(b => b.dataset.id).slice(0, 6); closeSheet();
     const ph = phList().slice(); for (let i = ph.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ph[i], ph[j]] = [ph[j], ph[i]]; }
     const faces = []; for (let i = 0; i < n; i++) faces.push(ph[i] ? { img: 'https://' + location.host + '/ph' + ph[i].split('/').map(encodeURIComponent).join('/') } : { emo: EMO[i % EMO.length] });
     const cards = faces.concat(faces).map((f, i) => Object.assign({ k: i % n, open: 0, done: 0 }, f));
@@ -618,14 +617,14 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   };
   function memEnd() {
     const m = mem, best = Math.max(...m.pl.map(p => m.sc[p] || 0)), win = m.pl.filter(p => (m.sc[p] || 0) === best);
-    win.filter(Boolean).forEach(w => { put('done', { chore: 'gra', who: w, date: today(), pts: 2 }); cheer(w, 2); });
-    setTimeout(() => sheet(`<h2>🏆 ${win[0] ? esc(win.map(kidName).join(' i ')) + ' – brawo!' : 'Brawo! Wszystkie pary w ' + m.moves + ' ruchach'}</h2>${win[0] ? '<p>+2 ⭐ za wygraną</p>' : ''}<div class="row2"><button class="b" onclick="closeSheet();frGo('home')">Koniec</button><button class="b pri" onclick="closeSheet();memStart()">Jeszcze raz</button></div>`), 900);
+    win.filter(w => w && !isGuest(w)).forEach(w => { put('done', { chore: 'gra', who: w, date: today(), pts: 2 }); cheer(w, 2); });
+    setTimeout(() => sheet(`<h2>🏆 ${win[0] ? esc(win.map(kidName).join(' i ')) + ' – brawo!' : 'Brawo! Wszystkie pary w ' + m.moves + ' ruchach'}</h2>${win.some(w => w && !isGuest(w)) ? '<p>+2 ⭐ za wygraną</p>' : ''}<div class="row2"><button class="b" onclick="closeSheet();frGo('home')">Koniec</button><button class="b pri" onclick="closeSheet();memStart()">Jeszcze raz</button></div>`), 900);
   }
   function vMem() {
     const m = mem, N = m.cards.length, H = innerHeight - 110, ideal = Math.sqrt(N * innerWidth / H);
     let cols = 4, bd = 9; for (let c = 3; c <= N; c++) if (N % c === 0) { const d = Math.abs(Math.log(c / ideal)); if (d < bd) { bd = d; cols = c; } }
     const rows = Math.ceil(N / cols), fs = Math.max(26, Math.min(72, Math.min(H / rows, innerWidth / cols) * .55));
-    let h = bar('Memory', m.pl.filter(Boolean).map((p, i) => `<span class="mpl${i === m.turn ? ' on' : ''}">${avatar(byId('children', p), 44)} ${m.sc[p] || 0}</span>`).join('') + `<button class="hb" onclick="memStart()">Nowa gra</button>`);
+    let h = bar('Memory', m.pl.filter(Boolean).map((p, i) => `<span class="mpl${i === m.turn ? ' on' : ''}">${avatar(gamer(p), 44)} ${m.sc[p] || 0}</span>`).join('') + `<button class="hb" onclick="memStart()">Nowa gra</button>`);
     h += `<div class="vw"><div class="mgrid" style="grid-template-columns:repeat(${cols},1fr);grid-gap:${N > 24 ? 8 : 12}px;--mfs:${fs}px">${m.cards.map((c, i) => `<button class="mc${c.open || c.done ? ' up' : ''}${c.done ? ' ok' : ''}" onclick="memTap(${i})">${c.open || c.done ? (c.img ? `<img src="${c.img}">` : `<span>${c.emo}</span>`) : '<b>?</b>'}</button>`).join('')}</div></div>`;
     return h;
   }
@@ -637,13 +636,13 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 
   window.frGames = () => sheet(`<h2>🎮 Gry</h2><div class="gmg">${GAMES.map(([id, e, t, c]) => `<button class="gmi" onclick="frPlay('${id}')"><span style="background:${c}">${e}</span><b>${window.gLocked && gLocked(id) ? '🔒 ' : ''}${t}</b></button>`).join('')}</div>`);
   // ---- wybór 2 graczy ----
-  window.pick2 = g => sheet(`<h2>Kto gra? (2 osoby)</h2><div class="pk2">${kids().map(k => `<button class="pkb" data-id="${k.id}" onclick="pk2tog(this)">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>
+  window.pick2 = g => sheet(`<h2>Kto gra? (2 osoby)</h2><div class="pk2">${gamerTiles('pk2tog(this)')}</div>
     <div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="g2go('${g}')">Start ▶</button></div>`);
   window.pk2tog = b => { b.classList.toggle('sel'); const s = [...document.querySelectorAll('#sheet .pkb.sel')]; if (s.length > 2) s.filter(x => x !== b)[0].classList.remove('sel'); };
   window.g2go = g => { const p = [...document.querySelectorAll('#sheet .pkb.sel')].map(b => b.dataset.id).slice(0, 2); closeSheet(); while (p.length < 2) p.push(null); if (g === 'ttt') tttNew(p); else if (g === 'dot') dotNew(p); else chkNew(p); };
   const pName = (p, i) => p ? kidName(p) : 'Gracz ' + (i + 1);
-  const pAv = (p, sz) => p ? avatar(byId('children', p), sz) : '';
-  function g2win(p) { if (p) { put('done', { chore: 'gra', who: p, date: today(), pts: 2 }); cheer(p, 2); } }
+  const pAv = (p, sz) => p ? avatar(gamer(p), sz) : '';
+  function g2win(p) { if (p && !isGuest(p)) { put('done', { chore: 'gra', who: p, date: today(), pts: 2 }); cheer(p, 2); } }
   // ---- kółko i krzyżyk ----
   let ttt = null;
   window.tttNew = p => { p = p || ttt.p; ttt = { p, b: Array(9).fill(''), t: 0, end: '', sc: (ttt && ttt.p.join() === p.join()) ? ttt.sc : [0, 0] }; frGo('ttt'); };
@@ -694,18 +693,18 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
     frRender(); };
   function vDot() { const g = dt, sz = Math.min(innerHeight - 170, innerWidth - 80), u = sz / (DN * 5 + 1);
     const hd = [0, 1].map(i => `<span class="mpl${!g.end && g.t === i ? ' on' : ''}" style="${!g.end && g.t === i ? 'background:' + DC[i] : ''}">${pAv(g.p[i], 44)} ${esc(pName(g.p[i], i))} · ${g.sc[i]}</span>`).join('');
-    let h = `<div class="dots" style="width:${sz}px;height:${sz}px;grid-template-columns:repeat(${DN},${u}px ${4 * u}px) ${u}px;grid-template-rows:repeat(${DN},${u}px ${4 * u}px) ${u}px">`;
+    let h = `<div class="dgb" style="width:${sz}px;height:${sz}px;grid-template-columns:repeat(${DN},${u}px ${4 * u}px) ${u}px;grid-template-rows:repeat(${DN},${u}px ${4 * u}px) ${u}px">`;
     for (let R = 0; R <= 2 * DN; R++) for (let C = 0; C <= 2 * DN; C++) { const r = R >> 1, c = C >> 1;
       if (R % 2 === 0 && C % 2 === 0) h += '<i class="dt"></i>';
       else if (R % 2 === 0) { const id = r + '_' + c, o = g.h[id]; h += `<b class="ln h${o !== undefined ? ' on' : ''}" style="${o !== undefined ? 'background:' + DC[o] : ''}" onclick="dotTap('h','${id}')"></b>`; }
       else if (C % 2 === 0) { const id = r + '_' + c, o = g.v[id]; h += `<b class="ln v${o !== undefined ? ' on' : ''}" style="${o !== undefined ? 'background:' + DC[o] : ''}" onclick="dotTap('v','${id}')"></b>`; }
-      else { const o = g.box[r + '_' + c]; h += `<span class="bx" style="${o !== undefined ? 'background:' + DC[o] + '55' : ''}">${o !== undefined && g.p[o] ? avatar(byId('children', g.p[o]), Math.round(u * 2.4)) : ''}</span>`; } }
+      else { const o = g.box[r + '_' + c]; h += `<span class="dgx" style="${o !== undefined ? 'background:' + DC[o] + '55' : ''}">${o !== undefined && g.p[o] ? avatar(gamer(g.p[o]), Math.round(u * 2.4)) : ''}</span>`; } }
     h += '</div>';
     const res = g.end ? (g.sc[0] === g.sc[1] ? 'Remis 🤝' : '🏆 Wygrywa ' + esc(pName(g.p[g.sc[0] > g.sc[1] ? 0 : 1], g.sc[0] > g.sc[1] ? 0 : 1)) + '!') : 'Ruch: ' + esc(pName(g.p[g.t], g.t)) + ' – zamknięty kwadrat = ruch jeszcze raz';
     return bar('Kropki i kreski', hd + `<button class="hb" onclick="dotNew()">Nowa gra</button>`) + `<div class="vw" style="text-align:center">${h}<div style="font-size:${g.end ? 38 : 20}px;font-weight:700;margin-top:8px;color:${g.end ? '#f2f2f4' : '#9a9ba3'}">${res}</div></div>`; }
-  document.head.insertAdjacentHTML('beforeend', `<style>#fr .dots{display:inline-grid;margin-top:6px}#fr .dots .dt{background:#f2f2f4;border-radius:50%;z-index:2}
-#fr .dots .ln{background:#33343b;border-radius:6px;cursor:pointer;position:relative}#fr .dots .ln.h{height:12px;align-self:center}#fr .dots .ln.v{width:12px;justify-self:center}#fr .dots .ln::after{content:'';position:absolute;top:-14px;left:-6px;right:-6px;bottom:-14px}#fr .dots .ln.v::after{top:-6px;bottom:-6px;left:-14px;right:-14px}
-#fr .dots .bx{display:flex;align-items:center;justify-content:center;border-radius:8px;margin:3px}#fr .dots .bx .av{box-shadow:0 0 0 2px #fff6}</style>`);
+  document.head.insertAdjacentHTML('beforeend', `<style>#sheet .pk2+.row2{position:sticky;bottom:0;z-index:3;padding:6px 0}#fr .dgb{display:inline-grid;margin-top:6px}#fr .dgb .dt{background:#f2f2f4;border-radius:50%;z-index:2}
+#fr .dgb .ln{background:#33343b;border-radius:6px;cursor:pointer;position:relative}#fr .dgb .ln.h{height:12px;align-self:center}#fr .dgb .ln.v{width:12px;justify-self:center}#fr .dgb .ln::after{content:'';position:absolute;top:-14px;left:-6px;right:-6px;bottom:-14px}#fr .dgb .ln.v::after{top:-6px;bottom:-6px;left:-14px;right:-14px}
+#fr .dgb .dgx{display:flex;align-items:center;justify-content:center;border-radius:8px;margin:3px}#fr .dgb .dgx .av{box-shadow:0 0 0 2px #fff6}</style>`);
   function vChk() { const g = ck, L = g.sel >= 0 ? legal(g.sel).map(x => x.to) : [];
     const cnt = t => g.b.filter(v => own(v, t)).length;
     const hd = [['w', 0], ['b', 1]].map(([t, i]) => `<span class="mpl${!g.end && g.t === t ? ' on' : ''}">${pAv(g.p[i], 44)} ${t === 'w' ? '⚪' : '⚫'} ${esc(pName(g.p[i], i))} · ${cnt(t)}</span>`).join('');
@@ -734,8 +733,8 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
         <button class="pkb" onclick="closeSheet();luck('d2')"><span style="font-size:46px">🎲🎲</span><b>Dwie kostki</b></button>
         <button class="pkb" onclick="closeSheet();luck('coin')"><span style="font-size:46px">🪙</span><b>Orzeł / reszka</b></button></div>
       <h3>✏️ Własne koło</h3><label>Nazwa<input id="whN" placeholder="np. Kto zmywa?"></label><label>Opcje (po przecinku)<input id="whO" placeholder="np. Pizza, Pierogi, Zupa"></label><div class="whGo"><button class="b" onclick="whSave()">Zapisz i kręć</button></div>`); };
-  window.whGuest = btn => { const z = WH_ZOO[whG++ % WH_ZOO.length], n = whG; const b = document.createElement('button'); b.className = 'pkb sel'; b.dataset.n = z + ' Gość' + (n > 1 ? ' ' + n : '');
-    b.onclick = () => b.classList.toggle('sel'); b.innerHTML = `<span class="whZ">${z}</span><b>Gość${n > 1 ? ' ' + n : ''}</b>`; btn.parentNode.insertBefore(b, btn); };
+  window.whGuest = btn => { const z = WH_ZOO[whG++ % WH_ZOO.length], n = whG; const b = document.createElement('button'); b.className = 'pkb sel'; b.dataset.n = z + ' Gość ' + n;
+    b.onclick = () => b.classList.toggle('sel'); b.innerHTML = `<span class="whZ">${z}</span><b>Gość ${n}</b>`; btn.parentNode.insertBefore(b, btn); };
   window.whPeople = () => { const o = [...document.querySelectorAll('#whP .pkb.sel')].map(b => b.dataset.n); if (o.length < 2) return toast('Zaznacz min. 2 osoby');
     closeSheet(); wh = { n: 'Kto?', o, a: 0, res: '' }; frGo('wheel'); setTimeout(whDraw, 0); };
   window.whDel = (el, n) => { if (!el.dataset.c) { el.dataset.c = 1; el.textContent = 'Usuń?'; el.style.width = 'auto'; el.style.padding = '0 12px'; el.style.borderRadius = '17px'; el.style.background = '#b91c1c'; return; } const w = Object.assign({}, S.rWheels); delete w[n]; S.rWheels = w; saveAll(); whStart(); };
@@ -1116,7 +1115,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
 #fr .kb{max-width:1760px;grid-gap:10px}#fr .kb button{height:11vh;font-size:46px}
 html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-pad button{height:13vh;font-size:58px}
 #fr .opt label{font-size:21px}#fr .opt .sub{font-size:18px}#fr .opt label input[type=checkbox]{width:26px;height:26px;vertical-align:middle;margin-right:8px}
-#fr .dots .ln{background:#4a4b55}#fr .dots .ln.h{height:24px;border-radius:12px}#fr .dots .ln.v{width:24px;border-radius:12px}
+#fr .dgb .ln{background:#4a4b55}#fr .dgb .ln.h{height:24px;border-radius:12px}#fr .dgb .ln.v{width:24px;border-radius:12px}
 .note{width:270px;min-height:150px;font-size:30px}
 #eve,#morn,#stars{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Roboto,sans-serif;color:#f2f2f4;text-align:center;overflow:hidden}
 #eve{z-index:92;background:#05060a}#eve .c{font-size:24vh;font-weight:300;color:#5fbf6c;line-height:1}#eve h3{font-size:4vh;color:#8d8f99;font-weight:500;margin:3vh 0 1vh}#eve .l{font-size:4vh;color:#a9abb3;margin:.6vh 0}

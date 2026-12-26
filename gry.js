@@ -34,15 +34,17 @@ if (window.FRAME) (() => {
 
   // ---------- wyścig po kropkach ----------
   const DIR = { 1: [0, 1], 2: [1, -1], 3: [1, 1], 4: [-1, 0], 5: [-1, 1], 6: [0, 1] }, ARR = { 1: '↓', 2: '↗', 3: '↘', 4: '←', 5: '↙', 6: '↓' }, DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-  window.gxDots = () => choose('🎲 Wyścig po kropkach', [2, 3, 4].map(n => [n + ' graczy', 'kto pierwszy na dół', n]), dots);
-  function dots(n) {
+  window.gxDots = () => sheet(`<h2>Kto gra?</h2><p class="mut">Zaznacz od 2 do 4 osób. Kto pierwszy na dół, ten wygrywa.</p><div class="pk2">${gamerTiles('pickMax(this,4)', 1)}</div><div class="row2"><button class="b pri" style="font-size:22px;padding:14px 30px" onclick="gxDotsGo()">Start ▶</button></div>`);
+  window.gxDotsGo = () => { const L = [...document.querySelectorAll('#sheet .pkb.sel')].map(b => b.dataset.id); if (L.length < 2) return toast('Zaznacz co najmniej 2 osoby'); closeSheet(); dots(L); };
+  function dots(ids) {
+    const n = ids.length;
     const W = 7, H = 9, C = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'], START = { 2: [2, 4], 3: [1, 3, 5], 4: [0, 2, 4, 6] }[n];
-    const ks = mix(kids()).slice(0, n), P = START.map((x, i) => ({ path: [[x, 0]], c: C[i], name: ks[i] ? ks[i].name : 'Gracz ' + (i + 1) }));
+    const P = START.map((x, i) => ({ path: [[x, 0]], c: C[i], name: kidName(ids[i]) }));
     let turn = 0, won = null;
     const S = 62, pt = (x, y, i) => [40 + x * S + (i - (n - 1) / 2) * 5, 30 + y * S];
     screen('🎲 Wyścig po kropkach', `<div class="mid"><svg id="gxS" viewBox="0 0 ${80 + (W - 1) * S} ${60 + (H - 1) * S}" style="height:100%;background:#f8fafc;border-radius:20px"></svg>
       <div class="side"><div style="display:grid;grid-template-columns:repeat(6,70px);font-size:30px;font-weight:800">${[1, 2, 3, 4, 5, 6].map(k => `<div>${k}<br>${ARR[k]}</div>`).join('')}</div>
-      <div id="gxD" style="font-size:150px;line-height:1.1">🎲</div><div class="msg" id="gxM"></div><button class="bt go" id="gxR" style="font-size:36px;padding:22px 50px">Rzuć kostką</button></div></div>`, () => dots(n));
+      <div id="gxD" style="font-size:150px;line-height:1.1">🎲</div><div class="msg" id="gxM"></div><button class="bt go" id="gxR" style="font-size:36px;padding:22px 50px">Rzuć kostką</button></div></div>`, () => dots(ids));
     const draw = () => {
       let h = ''; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) h += `<circle cx="${40 + x * S}" cy="${30 + y * S}" r="6" fill="#111"/>`;
       P.forEach((p, i) => { const L = p.path.map(([x, y]) => pt(x, y, i)), a = L[0], z = L[L.length - 1]; h += `<polyline points="${L.join(' ')}" fill="none" stroke="${p.c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${a[0]}" cy="${a[1]}" r="14" fill="none" stroke="${p.c}" stroke-width="4"/><circle cx="${z[0]}" cy="${z[1]}" r="11" fill="${p.c}"/>`; });

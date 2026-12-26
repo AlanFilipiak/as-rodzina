@@ -2,6 +2,10 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 73, d: '2026-12-26', v: '1.9.115', it: [
+    ['🎮 W grach na ramce możesz wybrać Gościa 1, 2, 3 i kolejnych, więc zagra też ktoś spoza rodziny.', 'r'],
+    ['🧠 W Memory może grać do 6 osób, a w wyścigu po kropkach sami wybieracie, kto gra.', 'r'],
+    ['⬚ Plansza „Kropki i kreski” znów wyświetla się poprawnie.', 'r']] },
   { n: 72, d: '2026-12-25', v: '1.9.114', it: [
     ['⏱️ Kafel Odliczanie: wybierasz „Koniec bajki” i 10 minut, a ramka pokazuje dzieciom duży zegar na cały ekran.', 't'],
     ['🎤 Możesz też powiedzieć: „za 10 minut koniec bajki”.', 't'],

@@ -50,3 +50,4 @@
 - 1.9.112 (2026-12-25): ulotki – niewidoczne znaki z Gemini, rozmiar w nagłówku działu, grupy dodatków, dopłata za pół na pół. Ramka 1.6.58.
 - 1.9.113 (2026-12-25): ulotki – zaznaczanie kratką, wymiana składnika, ostrzeżenie o nieodhaczonych zdaniach, wege/ostre, wpisanie telefonu z ekranu zamówienia, naprawa przeskakiwania listy na ramce. Ramka 1.6.59.
 - 1.9.114 (2026-12-25): odliczanie.js – odliczanie dla dzieci włączane z telefonu, duży zegar na ramce, uprzedzenia, potwierdzenie z ramki. Ramka 1.6.60.
+- 1.9.115 (2026-12-26): goście w grach na ramce (Memory, kółko i krzyżyk, warcaby, kropki, wyścig, nauka, malowanie, koło), bez punktów i zapisu do osób; Memory do 6 graczy; naprawiona plansza Kropki i kreski (konflikt klasy .dots). Ramka 1.6.61.

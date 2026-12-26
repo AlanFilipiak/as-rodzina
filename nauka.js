@@ -43,8 +43,8 @@ if (window.FRAME) (() => {
 
   // ---------- kto gra ----------
   let NK = { who: null };
-  const pickKid = (title, cb) => { window.__nkCb = cb; sheet(`<h2>${title}</h2><div class="pk2">${kids().map(k => `<button class="pkb" onclick="closeSheet();__nkCb('${k.id}')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}<button class="pkb" onclick="closeSheet();__nkCb('')"><span class="whZ">🐶</span><b>Gość</b></button></div>`); };
-  const recKey = (w, m) => 'nk_' + (w || 'gosc') + '_' + m;
+  const pickKid = (title, cb) => { window.__nkCb = cb; sheet(`<h2>${title}</h2><div class="pk2">${gamerTiles('closeSheet();__nkCb(this.dataset.id)')}</div>`); };
+  const recKey = (w, m) => 'nk_' + (!w || isGuest(w) ? 'gosc' : w) + '_' + m;
   const getRec = (w, m) => (S.nkRec || {})[recKey(w, m)] || 0;
   const setRec = (w, m, v) => { S.nkRec = Object.assign({}, S.nkRec, { [recKey(w, m)]: v }); saveAll(); };
 
@@ -186,7 +186,7 @@ if (window.FRAME) (() => {
   const grown = () => kids().filter(isAdult), young = () => { const l = kids().filter(k => !isAdult(k)); return l.length ? l : kids(); };
   window.ptSend = () => {
     if (!S.url || !S.key) return toast('Ramka nie jest połączona z arkuszem');
-    sheet(`<h2>Kto narysował?</h2><div class="pk2">${young().map(k => `<button class="pkb" onclick="ptFor('${k.id}')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}</div>`);
+    sheet(`<h2>Kto narysował?</h2><div class="pk2">${young().map(k => `<button class="pkb" onclick="ptFor('${k.id}')">${avatar(k, 84)}<b>${esc(k.name)}</b></button>`).join('')}${['gosc_1', 'gosc_2', 'gosc_3'].map(g => gamerTile(g, 'ptFor(this.dataset.id)')).join('')}</div>`);
   };
   window.ptFor = w => {
     const P = grown(); if (!P.length) return ptGo(w, []);
