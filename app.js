@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.116';
+const WEB_VER = '1.9.117';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -21,7 +21,7 @@ const ST = {
   get(k, def) { try { const v = N ? N.load(k) : localStorage.getItem('rd_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { const s = JSON.stringify(v); try { N ? N.save(k, s) : localStorage.setItem('rd_' + k, s); } catch (e) { } }
 };
-const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes', 'pantry', 'todos', 'workouts', 'pocket', 'pickups', 'jobs', 'menus', 'orders'];
+const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes', 'pantry', 'todos', 'workouts', 'pocket', 'pickups', 'jobs', 'menus', 'orders', 'msgs'];
 const PAGES = {}, TABS = {};
 let D = ST.get('data', {}); COLS.forEach(c => { if (!Array.isArray(D[c])) D[c] = []; });
 let S = Object.assign({ me: '', url: '', key: '', rev: 0, calId: '', calKw: 'lekarz, wizyta, przychodnia, pediatra, szczepienie, dentysta, bilans', remind: 60, lastSync: 0, syncErr: '' }, ST.get('set', {}));
@@ -772,6 +772,7 @@ function startTab() {
     return;
   }
   if (t === 'meds') { closeSheet(); go('meds'); }
+  if (t === 'wiad') { closeSheet(); go('dash'); openP({ t: 'wiad' }); sync(false); return; }
   const m = t.match(/^(flow|temp|dose):(.+)$/);
   if (m) { closeSheet(); if (m[1] === 'flow') { tab = 'kids'; pages = [{ t: 'flow', id: m[2] }]; render(); } else { go('kids'); if (m[1] === 'temp') tempDlg(m[2]); else doseDlg({ child: m[2] }); } }
   if (t === 'dash') { closeSheet(); go('dash'); }

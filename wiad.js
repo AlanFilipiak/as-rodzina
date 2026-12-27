@@ -1,0 +1,186 @@
+// ---------- Wiadomości od dzieci (z ramki do rodziców) i „Znajdź telefon” ----------
+// msgs: wiadomość {id, kid, to: [osoby], text, at}; odczytanie/odpowiedź to osobny wpis {id: ms_<wiad>_<osoba>, sn: 1, m, who, at, rep}
+// Sygnał, który budzi telefon: zaszyfrowany (AES-GCM) wpis na ntfy.sh – Android słucha go w tle (Sygnal.java),
+// a iPhone dostaje zwykłe powiadomienie Web Push wysłane wprost do Apple. Klucze tworzy ramka i trzymane są w arkuszu rodziny (frame/sygn).
+(() => {
+  const FR = !!window.FRAME, NT = 'https://ntfy.sh/', low = s => String(s || '').trim().toLowerCase();
+  const PAR = () => kids().filter(isAdult), KID = () => kids().filter(k => !isAdult(k)), P1 = id => byId('children', id);
+  const meP = () => FR ? null : (S.sigWho && P1(S.sigWho) && !P1(S.sigWho).del ? P1(S.sigWho) : kids().find(k => low(k.name) === low(S.me)));
+  const isPar = () => { const m = meP(); return !!m && isAdult(m); };
+
+  // ---- kodowanie ----
+  const enc = new TextEncoder(), dec = new TextDecoder(), SC = () => (window.crypto || {}).subtle;
+  const b64 = u => { let s = ''; u = new Uint8Array(u); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+  const un64 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const url64 = u => b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; a.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const aes = k => SC().importKey('raw', un64(k), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const seal = async (k, o) => { const iv = rnd(12); return b64(cat(iv, new Uint8Array(await SC().encrypt({ name: 'AES-GCM', iv }, await aes(k), enc.encode(JSON.stringify(o)))))); };
+  const open = async (k, t) => { const u = un64(t); return JSON.parse(dec.decode(await SC().decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, await aes(k), u.slice(12)))); };
+  // Web Push (RFC 8291 + VAPID RFC 8292)
+  const hkdf = async (salt, ikm, info, n) => new Uint8Array(await SC().deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await SC().importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+  async function wpBuild(sub, v, text) {
+    const ua = un64(sub.keys.p256dh), auth = un64(sub.keys.auth), kp = await SC().generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), as = new Uint8Array(await SC().exportKey('raw', kp.publicKey));
+    const ss = new Uint8Array(await SC().deriveBits({ name: 'ECDH', public: await SC().importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, kp.privateKey, 256));
+    const ikm = await hkdf(auth, ss, cat(enc.encode('WebPush: info\0'), ua, as), 32), salt = rnd(16);
+    const cek = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16), non = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+    const ct = new Uint8Array(await SC().encrypt({ name: 'AES-GCM', iv: non }, await SC().importKey('raw', cek, 'AES-GCM', false, ['encrypt']), cat(enc.encode(text), new Uint8Array([2]))));
+    const body = cat(salt, new Uint8Array([0, 0, 16, 0, as.length]), as, ct);
+    const j = o => url64(enc.encode(JSON.stringify(o))), head = j({ typ: 'JWT', alg: 'ES256' }) + '.' + j({ aud: new URL(sub.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://alanfilipiak.github.io/as-rodzina/' });
+    const sig = await SC().sign({ name: 'ECDSA', hash: 'SHA-256' }, await SC().importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), enc.encode(head));
+    return { url: sub.endpoint, h: { TTL: '3600', Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: 'vapid t=' + head + '.' + url64(sig) + ', k=' + v.pub }, body };
+  }
+  window._wp = wpBuild; window._sg = { seal, open };
+
+  // ---- klucze rodziny: tworzy je tylko ramka, gdy ma już pobrany arkusz ----
+  const key = () => { const r = byId('frame', 'sygn'); return r && !r.del && r.t && r.k ? r : null; };
+  const mkKey = async () => { if (!FR || key() || !SC() || !S.url || !S.lastSync || !S.rev) return; const kp = await SC().generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']), jwk = await SC().exportKey('jwk', kp.privateKey), pub = url64(await SC().exportKey('raw', kp.publicKey)); if (key()) return;
+    put('frame', { id: 'sygn', t: 'asrodz-' + url64(rnd(24)).replace(/[^A-Za-z0-9]/g, 'x'), k: b64(rnd(32)), v: { pub, jwk: { kty: jwk.kty, crv: jwk.crv, d: jwk.d, x: jwk.x, y: jwk.y } } }); sync(false); };
+  window.sygKey = mkKey;
+
+  // ---- wysyłanie sygnału ----
+  const ntPost = body => new Promise(r => { const u = NT + key().t; if (N) { const id = ++cbN; CB[id] = ok => r(!!ok); N.post(u, body, id); } else fetch(u, { method: 'POST', body }).then(x => r(x.ok)).catch(() => r(false)); });
+  const hook = window._sigNet || {};
+  const pushOut = m => new Promise(r => { if (N && N.push) { const id = ++cbN; CB[id] = (ok, t) => r(ok ? +t : 0); N.push(m.url, JSON.stringify(m.h), b64(m.body), id); } else if (hook.push) r(hook.push(m)); else r(-1); });
+  const andr = who => { const r = byId('frame', 'sg_' + who); return r && !r.del ? r : null; }, webs = who => live('frame').filter(r => r.wp && r.who === who && r.s);
+  // zwraca {a: poszło do Androida, w: ile iPhone’ów/przeglądarek przyjęło, no: osoby bez podłączonego telefonu}
+  async function send(o) {
+    const k = key(), out = { a: false, w: 0, no: [], err: '' }; if (!k || !SC()) { out.no = o.to.slice(); out.err = 'brak kluczy'; return out; }
+    o.at = o.at || Date.now(); o.i = o.i || uid();
+    out.no = o.to.filter(w => !andr(w) && !webs(w).length);
+    if ((o.to.some(andr) && !o.web) || o.k === 'ack') try { out.a = await ntPost(await seal(k.k, o)); } catch (e) { out.err = String(e.message || e); }
+    if (o.k !== 'stop' && o.k !== 'ack') for (const r of [].concat(...o.to.map(webs))) try { const c = await pushOut(await wpBuild(r.s, k.v, JSON.stringify({ i: o.i, k: o.k, ti: o.ti, tx: o.tx }))); if (c >= 200 && c < 300) out.w++; else if (c === 404 || c === 410) del('frame', r.id); else if (c >= 0) out.err = 'Apple/Google: ' + c; } catch (e) { out.err = String(e.message || e); }
+    if (out.err && window.logErr) logErr('sygnał: ' + out.err);
+    return out;
+  }
+  window.sygSend = send;
+  // bez internetu wiadomość próbuje jeszcze przez 10 minut (sama treść i tak leży w arkuszu)
+  const tryMsg = async (o, n = 0) => { const need = o.to.some(w => andr(w) || webs(w).length); const r = await send(o); if (need && !r.a && !r.w && n < 20) setTimeout(() => tryMsg(o, n + 1), 3e4); return r; };
+
+  // ---- wiadomości ----
+  const M = () => live('msgs').filter(m => !m.sn && m.kid && Array.isArray(m.to)).sort((a, b) => b.at - a.at), seen = (m, w) => { const r = byId('msgs', 'ms_' + m + '_' + w); return r && !r.del ? r : null; };
+  const when = t => { const d = new Date(t), h = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }), iso = new Date(t - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); return iso === today() ? h : fmtD(iso).slice(0, 6) + ' ' + h; };
+  const names = L => L.map(kidName).join(' i ');
+  const stat = m => m.to.map(w => { const s = seen(m.id, w); return `<span class="wst${s ? ' ok' : ''}">${esc(kidName(w))}: ${s ? (s.rep ? 'odpowiedź' : 'przeczytane ✓') : 'jeszcze nie czyta'}</span>`; }).join('');
+
+  // ---- znajdź telefon ----
+  let call = null;
+  const callUi = () => { const e = $('#fpS'); if (!e || !call) return; const n = kidName(call.who), iph = !andr(call.who);
+    e.innerHTML = `${avatar(P1(call.who), FR ? 130 : 90)}<h2>${call.st === 'found' ? 'Telefon znaleziony!' : call.st === 'ring' ? 'Telefon dzwoni!' : call.st === 'end' ? 'Koniec dzwonienia' : 'Dzwonię…'}</h2><p>${call.st === 'found' ? n + ' ma już telefon.' : call.st === 'ring' ? 'Idźcie za dźwiękiem. Dzwoni najwyżej 2 minuty.' : call.err ? esc(call.err) : call.st === 'end' ? 'Nikt nie odebrał. Można spróbować jeszcze raz.' : iph ? 'Na iPhone lecą powiadomienia z dźwiękiem, jedno po drugim.' : 'Sygnał wysłany, czekam na odpowiedź telefonu.'}</p><div class="btns">${['found', 'end'].includes(call.st) ? `<button class="b" onclick="fpRing('${call.who}')">Dzwoń jeszcze raz</button><span style="flex:1"></span><button class="b pri" onclick="closeSheet()">Zamknij</button>` : '<button class="b danger" style="width:100%" onclick="fpStop()">Przestań dzwonić</button>'}</div>`; };
+  const acks = async since => { const u = NT + key().t + '/json?poll=1&since=' + Math.floor(since / 1000 - 5), t = hook.get ? await hook.get(u) : await wzGet(u), out = []; for (const l of String(t || '').split('\n')) try { const e = JSON.parse(l); if (e.event === 'message') out.push(await open(key().k, e.message)); } catch (x) { } return out; };
+  window.fpRing = async who => {
+    if (!key()) return toast('Najpierw ramka musi przygotować połączenie – spróbuj za minutę', 5000);
+    if (!andr(who) && !webs(who).length) return toast('Telefon: ' + kidName(who) + ' nie jest jeszcze podłączony. W telefonie: Wiadomości i telefon → Włącz', 7000);
+    if (call) clearInterval(call.t);
+    const c = call = { who, i: uid(), at: Date.now(), st: 'wait', err: '' }, o = () => ({ i: c.i, k: 'ring', to: [who], ti: '📱 Tu jestem!', tx: (FR ? 'Ktoś szuka' : (S.me || 'Ktoś') + ' szuka') + ' Twojego telefonu. Stuknij, żeby wyłączyć.', at: c.at });
+    sheet('<div id="fpS" class="fps"></div>'); callUi();
+    const r = await send(o()); if (call !== c) return; if (!r.a && !r.w) c.err = 'Sygnał nie poszedł. Sprawdź internet i spróbuj jeszcze raz.' + (r.err ? ' (' + r.err + ')' : '');
+    else if (!andr(who)) c.st = 'ring'; callUi();
+    let n = 0; c.t = setInterval(async () => {
+      n++; if (call !== c || Date.now() - c.at > 125e3) { clearInterval(c.t); if (call === c && c.st !== 'found') { c.st = 'end'; callUi(); } return; }
+      if (webs(who).length && n % 2 === 0 && n <= 24 && c.st !== 'found') send(Object.assign(o(), { to: [who], web: 1 })).catch(() => { });   // iPhone: kolejne powiadomienie co 6 s
+      if (n % 2) (await acks(c.at)).forEach(a => { if (a.k !== 'ack' || a.i !== c.i || call !== c) return; if (a.st === 'found') { c.st = 'found'; clearInterval(c.t); } else if (c.st !== 'found') c.st = 'ring'; c.err = ''; callUi(); });
+    }, 3000);
+  };
+  window.fpStop = () => { const c = call; closeSheet(); if (!c) return; clearInterval(c.t); call = null; if (andr(c.who)) send({ i: c.i, k: 'stop', to: [c.who] }); };
+  const phTile = (p, s) => { const on = andr(p.id) || webs(p.id).length; return `<button class="wface${on ? '' : ' off'}" onclick="fpRing('${p.id}')">${avatar(p, s)}<b>${esc(p.name)}</b><small>${on ? 'zadzwoń' : 'niepodłączony'}</small></button>`; };
+
+  if (FR) {
+    // ---------- RAMKA ----------
+    const NEW = () => ({ s: 1, t: '', kid: '', to: [], up: true, em: 0 }); let w = NEW();
+    const ROW = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', 'ąćęłńóśźż'], EM = '😀😂😍😢😡😴🤒🤗👍👎❤️🎉🐶🐱⚽🎮📚🍕🍎🍪🥛🚲🏠🚗🚽🛏️⭐🌧️☀️🎂', QUICK = ['Kocham Cię!', 'Kiedy wrócisz?', 'Mogę iść na dwór?', 'Jestem głodny', 'Zadzwoń do nas', 'Lekcje zrobione'];
+    const ems = Array.from ? [...EM.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(x => x[0]) : [];
+    const tx = () => { const e = $('#wTx'); if (e) { e.innerHTML = w.t ? esc(w.t) + '<i></i>' : '<i></i><span>Napisz wiadomość…</span>'; e.scrollTop = 9999; } const b = $('#wGo'); if (b) b.disabled = !w.t.trim(); $$('.wky [data-c]').forEach(b => { if (/[a-ząćęłńóśźż]/i.test(b.dataset.c)) b.textContent = w.up ? b.dataset.c.toUpperCase() : b.dataset.c; }); const u = $('#wUp'); if (u) u.classList.toggle('on', w.up); };
+    const auto = () => { w.up = !w.t || /[.!?]\s*$/.test(w.t); };
+    const add = c => { if ([...w.t].length >= 240) return toast('To już długa wiadomość – wyślij ją i napisz następną'); w.t += c; auto(); tx(); };
+    window.wKey = e => { const c = e.dataset.c; add(w.up ? c.toUpperCase() : c); };
+    window.wDel = () => { w.t = [...w.t].slice(0, -1).join('').replace(/\uFE0F$/, ''); auto(); tx(); };
+    window.wUpT = () => { w.up = !w.up; tx(); }; window.wEm = () => { w.em = w.em ? 0 : 1; frRender(); }; window.wAdd = c => add(c);
+    window.wQ = i => { w.t = w.t.trim(); add((w.t ? ' ' : '') + QUICK[i]); }; window.wClr = () => { w.t = ''; auto(); tx(); };
+    window.wStep = s => { if (s === 2 && !w.t.trim()) return; w.s = s; frRender(); };
+    window.wKid = id => { w.kid = id; w.to = PAR().length === 1 ? [PAR()[0].id] : w.to; w.s = 3; frRender(); };
+    window.wTo = id => { w.to = w.to.includes(id) ? w.to.filter(x => x !== id) : w.to.concat(id); frRender(); };
+    window.wSend = () => { if (!w.to.length || !w.t.trim() || !w.kid) return; const m = { kid: w.kid, to: w.to.slice(), text: w.t.trim(), at: Date.now(), by: 'ramka' }; put('msgs', m); sync(false);
+      w = Object.assign(NEW(), { s: 4, sent: m }); frRender();
+      tryMsg({ i: m.id, k: 'msg', to: m.to, ti: '💬 ' + kidName(m.kid), tx: m.text, at: m.at }).then(r => { if (w.sent === m) { w.r = r; if (frView === 'wiad') frRender(); } }); setTimeout(() => { if (w.sent === m && frView === 'wiad') { w = NEW(); frGo('home'); } }, 12000); };
+    window.wNew = () => { w = NEW(); frGo('wiad'); };
+    window.wLast = () => sheet(`<h2>Ostatnie wiadomości</h2><div class="wls">${M().slice(0, 12).map(row).join('') || '<p class="mut">Jeszcze nikt nic nie napisał.</p>'}</div><button class="b" style="width:100%" onclick="closeSheet()">Zamknij</button>`);
+    const row = m => `<div class="wrow">${avatar(P1(m.kid) || { name: '?' }, 48)}<div><b>${esc(kidName(m.kid))} → ${esc(names(m.to))}</b><small>${when(m.at)}</small><p>${esc(m.text)}</p>${m.to.map(x => seen(m.id, x)).filter(s => s && s.rep).map(s => `<p class="wrep">${esc(kidName(s.who))}: ${esc(s.rep)}</p>`).join('')}<div>${stat(m)}</div></div></div>`;
+    const face = (p, on, act) => `<button class="wface${on ? ' on' : ''}" onclick="${act}">${avatar(p, 150)}<b>${esc(p.name)}</b></button>`;
+    const VIEW = {
+      1: () => `<div class="wtop"><div id="wTx" class="wtx"></div><button id="wGo" class="wgo" onclick="wStep(2)">Wyślij</button></div>
+        <div class="wq">${QUICK.map((q, i) => `<button onclick="wQ(${i})">${q}</button>`).join('')}</div>
+        ${w.em ? `<div class="wky wem">${ems.map(e => `<button onclick="wAdd('${e}')">${e}</button>`).join('')}</div>` : `<div class="wky">${ROW.map((r, i) => `<div>${i === 3 ? '<button id="wUp" class="ws" onclick="wUpT()" aria-label="Duże litery">⇧</button>' : ''}${[...r].map(c => `<button data-c="${c}" onclick="wKey(this)">${c}</button>`).join('')}${i === 3 ? '<button class="ws" onclick="wDel()" aria-label="Skasuj literę">⌫</button>' : ''}</div>`).join('')}</div>`}
+        <div class="wky wbot"><div><button class="ws" onclick="wEm()">${w.em ? 'ABC' : '😀'}</button>${[',', '.', '?', '!'].map(c => `<button onclick="wAdd('${c}')">${c}</button>`).join('')}<button class="wsp" onclick="wAdd(' ')">spacja</button>${w.em ? '<button class="ws" onclick="wDel()">⌫</button>' : ''}<button class="ws" onclick="wClr()">Wyczyść</button></div></div>`,
+      2: () => `<div class="wmid"><p class="wpv">${esc(w.t)}</p><h1>Kto wysyła?</h1><div class="wfs">${KID().map(k => face(k, 0, `wKid('${k.id}')`)).join('')}</div></div>`,
+      3: () => `<div class="wmid"><p class="wpv">${esc(kidName(w.kid))}: ${esc(w.t)}</p><h1>Do kogo?</h1><div class="wfs">${PAR().map(k => face(k, w.to.includes(k.id), `wTo('${k.id}')`)).join('')}</div><button class="wgo big" ${w.to.length ? '' : 'disabled'} onclick="wSend()">${w.to.length ? 'Wyślij: ' + esc(names(w.to)) : 'Stuknij jedną osobę albo więcej'}</button></div>`,
+      4: () => { const m = w.sent, r = w.r; return `<div class="wmid">${avatar(P1(m.kid), 150)}<h1>Wysłane!</h1><p class="wpv">${esc(m.text)}</p><p class="winf">${!r ? 'Zawiadamiam telefon…' : m.to.map(x => esc(kidName(x)) + ': ' + (r.no.includes(x) ? 'zobaczy po otwarciu aplikacji' : r.a && andr(x) || r.w && webs(x).length ? 'powiadomienie wysłane ✓' : 'brak internetu, próbuję dalej')).join('<br>')}</p><div class="btns"><button class="wgo" onclick="wNew()">Napisz następną</button></div></div>`; }
+    };
+    const r0 = window.frRender; window.frRender = function () { const x = r0.apply(this, arguments); if (frView !== 'wiad' && frView !== 'szuk') return x;
+      if (frView === 'szuk') { $('#fr').innerHTML = `<div class="vbar"><button class="hb" onclick="frGo('home')">⌂</button><h1 style="flex:1">Znajdź telefon</h1></div><div class="vw wv"><div class="wmid"><h1>Czyj telefon się zgubił?</h1><div class="wfs">${PAR().map(p => phTile(p, 170)).join('')}</div><p class="winf">Telefon z Androidem zadzwoni głośno, nawet gdy jest wyciszony. iPhone zagra dźwiękiem powiadomień, więc wyciszony tylko zawibruje.</p></div></div>`; return x; }
+      $('#fr').innerHTML = `<div class="vbar"><button class="hb" onclick="${w.s > 1 && w.s < 4 ? `wStep(${w.s - 1})` : "frGo('home')"}">${w.s > 1 && w.s < 4 ? '←' : '⌂'}</button><h1 style="flex:1">Wiadomość do rodziców</h1><button class="hb" onclick="wLast()">Ostatnie</button></div><div class="vw wv">${VIEW[w.s]()}</div>`; if (w.s === 1) tx(); return x; };
+    const g0 = window.frGo; window.frGo = function (v) { if (v === 'wiad' && w.s === 4) w = NEW(); return g0.apply(this, arguments); };
+    // odpowiedź rodzica wyskakuje na ramce
+    const rep = () => { if ($('#ov.on') || $('#ring') || $('#odl:not(.sm)')) return; const L = S.wRep || (S.wRep = []), s = live('msgs').filter(r => r.sn && r.rep && !L.includes(r.id + r.rep) && Date.now() - r.at < 864e5)[0]; if (!s) return; const m = byId('msgs', s.m); L.push(s.id + s.rep); S.wRep = L.slice(-60); saveAll(); if (!m || m.del) return; if (typeof ssOff === 'function') ssOff();
+      sheet(`<div class="fps">${avatar(P1(s.who) || { name: '?' }, 130)}<h2>${esc(kidName(s.who))} odpisuje: ${esc(kidName(m.kid))}</h2><p class="wbig">${esc(s.rep)}</p><p class="mut">Na wiadomość: ${esc(m.text)}</p><button class="b pri" style="width:100%" onclick="closeSheet()">Super!</button></div>`); };
+    setInterval(rep, 4000);
+    setInterval(() => mkKey().catch(e => window.logErr && logErr('klucze: ' + e)), 15000); setTimeout(() => mkKey().catch(() => { }), 6000);
+    // SOS też budzi telefony rodziców
+    const s0 = window.frSosGo; if (s0) window.frSosGo = function () { const x = s0.apply(this, arguments); tryMsg({ k: 'sos', to: PAR().map(p => p.id), ti: '🆘 SOS z ramki', tx: 'Ktoś w domu nacisnął SOS. Zadzwoń!' }).catch(() => { }); return x; };
+  } else {
+    // ---------- TELEFON ----------
+    const unread = () => { const me = meP(); return me ? M().filter(m => m.to.includes(me.id) && !seen(m.id, me.id)) : []; };
+    const mark = (id, rep) => { const me = meP(), m = byId('msgs', id); if (!me || !m) return; const o = seen(id, me.id) || { id: 'ms_' + id + '_' + me.id, sn: 1, m: id, who: me.id }; if (o.rep && !rep) return; o.at = Date.now(); if (rep) o.rep = rep; put('msgs', o); sync(false); };
+    let busy = false;
+    const redo = () => { closeSheet(); busy = false; render(); };
+    window.wOk = id => { mark(id); redo(); setTimeout(pop, 400); };
+    window.wRep = id => { const m = byId('msgs', id); busy = true; sheet(`<h2>${esc(kidName(m.kid))}</h2><p>${esc(m.text)}</p><div class="chips" data-multi="0">${['Dobrze!', 'Zaraz wracam', 'Nie teraz', 'Kocham Cię!', 'Zadzwonię za chwilę'].map(t => `<button class="chip" onclick="$('#wR').value=this.textContent">${t}</button>`).join('')}</div><label>Twoja odpowiedź (pokaże się na ramce)<textarea id="wR" rows="3" maxlength="240"></textarea></label><div class="btns"><button class="b" onclick="wCan()">Anuluj</button><span style="flex:1"></span><button class="b pri" onclick="wRepGo('${id}')">Wyślij</button></div>`); };
+    window.wCan = redo; window.wRepGo = id => { const t = $('#wR').value.trim(); if (!t) return toast('Wpisz odpowiedź'); mark(id, t); redo(); toast('Odpowiedź pokaże się na ramce'); };
+    const pop = () => { if (busy || $('#ov.on') || $('#wiz') || document.visibilityState !== 'visible' || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return; const m = unread().slice(-1)[0]; if (!m) return; busy = true;
+      sheet(`<div class="fps">${avatar(P1(m.kid) || { name: '?' }, 96)}<h2>Wiadomość: ${esc(kidName(m.kid))}</h2><p class="wbig">${esc(m.text)}</p><p class="mut">${when(m.at)}${m.to.length > 1 ? ' · do: ' + esc(names(m.to)) : ''}</p><div class="btns"><button class="b" onclick="wRep('${m.id}')">Odpowiedz</button><span style="flex:1"></span><button class="b pri" onclick="wOk('${m.id}')">Przeczytane</button></div></div>`); };
+    setInterval(() => { if (busy && !$('#ov.on')) busy = false; pop(); }, 2500);
+
+    // ---- podłączenie tego telefonu ----
+    const web = !N && 'serviceWorker' in navigator, canPush = web && 'PushManager' in window && 'Notification' in window, ios = /iPhone|iPad/.test(navigator.userAgent), stand = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    const cfg = () => { if (!N || !N.sigCfg) return; const k = key(), me = meP(); N.sigCfg(JSON.stringify(S.sigOn && k && me ? { on: 1, t: k.t, k: k.k, who: me.id } : { on: 0 })); if (S.sigOn && k && me) { const r = andr(me.id); if (!r || r.dev !== S.sigDev) { S.sigDev = S.sigDev || uid(); saveAll(); put('frame', { id: 'sg_' + me.id, sg: 1, who: me.id, dev: S.sigDev, del: 0 }); } } };
+    const st = () => { try { return JSON.parse(N.sigState()); } catch (e) { return {}; } };
+    window.sygWho = id => { S.sigWho = id; saveAll(); cfg(); render(); };
+    window.sygOn = async () => {
+      const me = meP(); if (!me) return toast('Najpierw wybierz, czyj to telefon: Wiadomości i telefon', 6000); if (!key() && !N) return toast('Ramka musi najpierw dostać tę wersję i raz się połączyć. Potem włącz jeszcze raz.', 7000);
+      if (N) { if (!N.sigCfg) return toast('Zainstaluj najnowszy plik APK'); if (N.hasNotif && !N.hasNotif()) N.notifPerm(); S.sigOn = 1; saveAll(); cfg(); sync(false); if (!st().bat) setTimeout(() => N.askBattery(), N.hasNotif && !N.hasNotif() ? 4000 : 600); setTimeout(render, 1500); return; }
+      if (!canPush) return toast(ios && !stand ? 'Otwórz aplikację z ikonki na ekranie początkowym, nie w Safari' : 'Ten telefon nie obsługuje powiadomień (iPhone potrzebuje iOS 16.4 lub nowszego)', 7000);
+      try { if (await Notification.requestPermission() !== 'granted') return toast('Powiadomienia są zablokowane. Włącz je w Ustawieniach telefonu → Powiadomienia → Rodzina', 7000); await subPut(true); toast('Gotowe, ten telefon jest podłączony'); } catch (e) { toast('Nie udało się włączyć: ' + (e.message || e), 7000); if (window.logErr) logErr('push: ' + e); } render();
+    };
+    const subPut = async mk => { const k = key(), me = meP(); if (!k || !me || !canPush) return; const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription();
+      if (s && mk && s.options && s.options.applicationServerKey && url64(s.options.applicationServerKey) !== k.v.pub) { await s.unsubscribe(); s = null; }
+      if (!s) { if (!mk) return; s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: un64(k.v.pub) }); }
+      S.sigDev = S.sigDev || uid(); const j = s.toJSON(), id = 'wp_' + S.sigDev, o = byId('frame', id); if (!o || o.del || o.who !== me.id || !o.s || o.s.endpoint !== j.endpoint) { put('frame', { id, wp: 1, who: me.id, s: { endpoint: j.endpoint, keys: j.keys } }); sync(false); } S.sigOn = 1; saveAll(); };
+    window.sygOff = async () => { S.sigOn = 0; saveAll(); const me = meP(); if (N) { cfg(); if (me && andr(me.id)) del('frame', 'sg_' + me.id); } else { if (S.sigDev && byId('frame', 'wp_' + S.sigDev)) del('frame', 'wp_' + S.sigDev); try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { } } sync(false); render(); };
+    window.sygTest = () => { const me = meP(); if (N && N.sigTest) { N.sigTest(); return toast('Za chwilę telefon zadzwoni. Wyłączysz go na powiadomieniu.'); } toast('Na iPhonie sprawdzisz to z ramki albo z drugiego telefonu', 5000); };
+    const setup = () => { const me = meP(), on = S.sigOn, s = N && N.sigState ? st() : null;
+      return `<div class="card" id="wSet"><h2>Ten telefon</h2><label>Czyj to telefon<select onchange="sygWho(this.value)"><option value="">wybierz</option>${kids().filter(isAdult).map(p => `<option value="${p.id}"${me && me.id === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        ${on ? `<p class="wok">Włączone${s ? (s.ok ? ', połączenie działa ✓' : ', łączę się…') : ' ✓'}</p>${s && !s.bat ? '<p class="mut">Android może usypiać aplikację. Zezwól na pracę w tle, inaczej telefon może nie zadzwonić.</p><button class="b" onclick="N.askBattery()">Zezwól na pracę w tle</button>' : ''}<div class="btns">${N ? '<button class="b" onclick="sygTest()">Sprawdź dzwonek</button>' : ''}<span style="flex:1"></span><button class="b" onclick="sygOff()">Wyłącz</button></div>` : `<p class="mut">${N ? 'Po włączeniu wiadomości z ramki przyjdą jako powiadomienie, a telefon da się znaleźć dzwonkiem nawet przy wyciszeniu.' : ios && !stand ? 'Najpierw dodaj aplikację do ekranu początkowego (Udostępnij → Do ekranu początkowego) i otwórz ją z ikonki.' : 'Po włączeniu wiadomości z ramki przyjdą jako powiadomienie, także przy zamkniętej aplikacji. Wyciszony iPhone tylko zawibruje.'}</p><button class="b pri" style="width:100%" onclick="sygOn()">Włącz na tym telefonie</button>`}</div>`; };
+    PAGES.wiad = { title: () => 'Wiadomości i telefon', r: () => { const me = meP(), oth = PAR().filter(p => !me || p.id !== me.id), L = M().slice(0, 30);
+      return `${S.sigOn ? '' : setup()}<div class="card" id="wMs"><h2>Od dzieci</h2>${L.map(m => { const u = me && m.to.includes(me.id), s = me && seen(m.id, me.id); return `<div class="wrow">${avatar(P1(m.kid) || { name: '?' }, 44)}<div><b>${esc(kidName(m.kid))}</b><small>${when(m.at)} · do: ${esc(names(m.to))}</small><p>${esc(m.text)}</p>${m.to.map(x => seen(m.id, x)).filter(x => x && x.rep).map(x => `<p class="wrep">${esc(kidName(x.who))}: ${esc(x.rep)}</p>`).join('')}<div class="btns">${u && !s ? `<button class="b sm pri" onclick="wOk('${m.id}')">Przeczytane</button>` : ''}${u && !(s && s.rep) ? `<button class="b sm" onclick="wRep('${m.id}')">Odpowiedz</button>` : ''}<span style="flex:1"></span>${isPar() ? `<button class="b sm" onclick="wRm('${m.id}')">Usuń</button>` : ''}</div></div></div>`; }).join('') || '<p class="mut">Jeszcze nic. Dzieci piszą na ramce: kafel „Wiadomość”.</p>'}</div>
+        ${oth.length ? `<div class="card" id="wFp"><h2>Znajdź telefon</h2><div class="wfs">${oth.map(p => phTile(p, 72)).join('')}</div></div>` : ''}${S.sigOn ? setup() : ''}`; } };
+    window.wRm = id => { if (!confirm('Usunąć tę wiadomość?')) return; live('msgs').filter(s => s.sn && s.m === id).forEach(s => del('msgs', s.id)); del('msgs', id); render(); };
+    if (typeof TILES !== 'undefined') TILES.push({ k: 'wiad', ic: '💬', c: '#7db8ff', t: 'Wiadomości i telefon', on: "openP({t:'wiad'})" });
+    if (window.dashSub) { const s0 = window.dashSub; window.dashSub = () => { const o = s0() || {}, n = unread().length; o.wiad = [n ? 'nowe: ' + n : S.sigOn ? 'od dzieci z ramki' : 'włącz powiadomienia', n ? 1 : 0]; return o; }; }
+    setTimeout(() => { cfg(); if (S.sigOn) subPut(false).catch(() => { }); }, 2500);
+    { const sy = sync; let last = ''; sync = async function (m) { const x = await sy(m), k = key(); if (k && last !== k.t) { last = k.t; cfg(); } return x; }; }
+    // iPhone: wejście do aplikacji kończy szukanie i czyści powiadomienia
+    if (web) { const seenSig = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg || !reg.getNotifications) return; const L = await reg.getNotifications(), g = L.find(n => n.data && n.data.k === 'ring'); L.forEach(n => n.close()); if (g) found(g.data.i); } catch (e) { } };
+      const found = i => { const me = meP(); if (key() && me) { send({ i, k: 'ack', st: 'found', to: [], who: me.id }); toast('Telefon znaleziony, ramka przestaje dzwonić'); } };
+      if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.sig === 'ring') found(d.i); else if (d.sig) { pages = []; openP({ t: 'wiad' }); sync(false); } });
+      const q = new URLSearchParams(location.search), g = q.get('sig'); if (g) { history.replaceState(null, '', location.pathname); setTimeout(() => g === 'ring' ? found(q.get('i')) : openP({ t: 'wiad' }), 1500); }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') seenSig(); }); setTimeout(seenSig, 1800); }
+    if (typeof TUTS !== 'undefined') TUTS.p_wiad = [['#wSet', 'Wybierz, czyj to telefon, i włącz powiadomienia. Trzeba to zrobić raz na każdym telefonie.'], ['#wMs', 'Tu są wiadomości napisane przez dzieci na ramce. Odpowiedź pokaże się im na ekranie.'], ['#wFp', 'Stuknij osobę, żeby jej telefon zadzwonił.']];
+  }
+  document.head.insertAdjacentHTML('beforeend', `<style>.wrow{display:flex;padding:12px 0;border-top:1px solid var(--ln)}.wrow:first-of-type{border-top:0}.wrow .av{flex:none}.wrow>div:last-child{flex:1;min-width:0;margin-left:12px}.wrow small{display:block;color:var(--mut)}.wrow p{margin:4px 0;font-size:17px;overflow-wrap:anywhere}.wrow .wrep,.wrep{border-left:3px solid var(--pri);padding-left:10px}.wrow .btns{margin-top:6px}.wst{display:inline-block;font-size:13px;color:var(--mut);margin-right:12px}.wst.ok,.wok{color:#6fdcb4}:root[data-theme=light] .wst.ok,:root[data-theme=light] .wok{color:#17805c}
+.fps{text-align:center}.fps .av{margin:0 auto}.fps h2{justify-content:center;margin:12px 0 4px}.fps .btns{margin-top:16px}.wbig{font-size:24px;line-height:1.3;overflow-wrap:anywhere}.wfs{display:flex;flex-wrap:wrap;justify-content:center}.wface{border:2px solid transparent;border-radius:24px;background:none;color:var(--tx);font:inherit;padding:12px 16px;margin:6px;text-align:center}.wface .av{margin:0 auto 8px}.wface b,.wface small{display:block}.wface small{color:var(--mut)}.wface.off .av{opacity:.4}
+.wls{max-height:62vh;overflow:auto;margin-bottom:12px}#fr .wv{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}.wtop{display:flex;align-items:stretch;flex:none;height:17vh}.wtx{flex:1;min-width:0;overflow:auto;border-radius:22px;padding:12px 20px;font-size:4.200vh;line-height:1.25;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);overflow-wrap:anywhere;white-space:pre-wrap}.wtx span{opacity:.5}.wtx i{display:inline-block;width:3px;height:1em;vertical-align:-.12em;background:#6fdcb4;margin:0 2px;animation:wBl 1s step-end infinite}@keyframes wBl{50%{opacity:0}}
+#fr .wgo{border:0;border-radius:22px;background:linear-gradient(135deg,#7be6bf,#3fb48f);color:#06231a;font:inherit;font-weight:700;font-size:3.800vh;padding:12px 34px;margin-left:12px}#fr .wgo:disabled{opacity:.35}#fr .wgo.big{margin:22px 0 0;font-size:4.200vh;padding:18px 46px}.wq{display:flex;flex:none;margin:10px -4px 4px;overflow:hidden}#fr .wq button{flex:1 1 auto;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(125,184,255,.14);color:#f4f6fb;font:inherit;font-size:2.300vh;padding:1vh 10px;margin:0 4px;white-space:nowrap}
+.wky{display:flex;flex-direction:column;flex:1;min-height:0}.wky>div{display:flex;flex:1;min-height:0;margin-top:8px}#fr .wky button{flex:1 1 0;min-width:0;border:0;border-radius:14px;background:rgba(255,255,255,.12);color:#f4f6fb;font:inherit;font-size:3.900vh;margin:0 4px;padding:0}#fr .wky button:active{background:#6fdcb4;color:#06231a}#fr .wky .ws{flex:1.600 1 0;background:rgba(255,255,255,.22);font-size:3vh}#fr .wky .ws.on{background:#6fdcb4;color:#06231a}.wky.wbot{flex:none;height:9.500vh}#fr .wky .wsp{flex:5 1 0;font-size:2.600vh}.wky.wem{display:grid;grid-template-columns:repeat(10,1fr);grid-gap:8px;margin-top:8px}#fr .wky.wem button{margin:0;font-size:5.500vh}
+.wmid{margin:auto;text-align:center;max-width:1300px;color:#f4f6fb}.wmid h1{font-size:6vh;margin:1.500vh 0}.wmid .av{margin:0 auto}.wpv{font-size:3.400vh;margin:0 auto;max-width:1000px;overflow-wrap:anywhere;opacity:.85;max-height:16vh;overflow:hidden}.winf{font-size:2.700vh;color:#c9d2e6;margin:2vh auto 0;max-width:1000px;line-height:1.5}#fr .wface{color:#f4f6fb;font-size:3.400vh;padding:20px 28px;border-width:4px}#fr .wface.on{border-color:#6fdcb4;background:rgba(111,220,180,.16)}#fr .wface small{font-size:2.200vh;color:#c9d2e6}.wmid .btns{justify-content:center;margin-top:3vh}</style>`);
+})();

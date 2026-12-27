@@ -97,6 +97,7 @@ const WZ = {
     }
     return `<h1>🔔 Uprawnienia</h1><p>Stuknij po kolei każde „Zezwól”. Gdy telefon zapyta – wybierz <b>Zezwól</b>. Po ustawieniu w ustawieniach telefonu wróć przyciskiem ◁ (wstecz).</p>
       ${permRow('🔔', 'Powiadomienia', 'przypomnienia o lekach, budzik, alarm SOS z ramki', N.hasNotif && N.hasNotif(), 'N.notifPerm()')}
+      ${N.sigState ? permRow('💬', 'Wiadomości z ramki i szukanie telefonu', 'dzieci piszą na ramce, a zgubiony telefon dzwoni nawet wyciszony – zezwól na pracę w tle', S.sigOn && JSON.parse(N.sigState()).bat, 'sygOn()') : ''}
       ${permRow('📅', 'Kalendarz', 'wizyty lekarskie zapisują się w Twoim Kalendarzu Google', N.calHasPerm && N.calHasPerm(), 'N.calReqPerm()')}
       ${permRow('⬆️', 'Instalowanie aktualizacji', 'nowe wersje instalują się jednym stuknięciem – włącz „Zezwalaj z tego źródła”', N.canInstall && N.canInstall(), 'N.askInstall()')}`;
   },

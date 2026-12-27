@@ -52,3 +52,4 @@
 - 1.9.114 (2026-12-25): odliczanie.js – odliczanie dla dzieci włączane z telefonu, duży zegar na ramce, uprzedzenia, potwierdzenie z ramki. Ramka 1.6.60.
 - 1.9.115 (2026-12-26): goście w grach na ramce (Memory, kółko i krzyżyk, warcaby, kropki, wyścig, nauka, malowanie, koło), bez punktów i zapisu do osób; Memory do 6 graczy; naprawiona plansza Kropki i kreski (konflikt klasy .dots). Ramka 1.6.61.
 - 1.9.116 (2026-12-27): przepisy.js – gotowanie po jednej czynności, składniki i ilości przy kroku (9 przepisów rozpisanych ręcznie w FINE, pozostałe dobiera auto()), odhaczanie, wspólny minutnik, podgląd następnego kroku; „na każde 1 jabłko” nie skaluje się z porcjami. Ramka 1.6.62.
+- 1.9.117 (2026-12-27): wiad.js – wiadomości dzieci z ramki do rodziców (kolekcja msgs), odpowiedzi, „Znajdź telefon”; sygnał w tle: Android przez usługę Sygnal.java (zaszyfrowany kanał ntfy.sh), iPhone przez Web Push (sw.js); SOS z ramki też budzi telefony. Ramka 1.6.63.

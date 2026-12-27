@@ -2,6 +2,11 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 75, d: '2026-12-27', v: '1.9.117', it: [
+    ['💬 Dzieci piszą na ramce wiadomość do mamy, taty albo obojga, a telefon rodzica od razu pokazuje powiadomienie.', ''],
+    ['↩️ Na wiadomość można odpisać, a odpowiedź wyskakuje dzieciom na ramce.', ''],
+    ['📱 „Znajdź telefon”: z ramki albo z drugiego telefonu włączysz głośny dzwonek w zgubionym telefonie.', ''],
+    ['🔔 Na każdym telefonie włącz to raz: kafel „Wiadomości i telefon” → „Włącz na tym telefonie”.', 't']] },
   { n: 74, d: '2026-12-27', v: '1.9.116', it: [
     ['👩‍🍳 Gotowanie prowadzi teraz po jednej czynności naraz i przy każdym kroku pokazuje, ile czego naszykować.', ''],
     ['✅ Naszykowane składniki odhaczasz stuknięciem, a pod krokiem widać, co będzie potem.', ''],

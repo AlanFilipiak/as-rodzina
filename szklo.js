@@ -30,7 +30,7 @@
   const svg = (k, c) => { const s = I[k] ? `<svg class="lic" viewBox="0 0 24 24">${I[k]}</svg>` : window.asIcon(k); return c ? s.replace('<svg ', `<svg style="color:${c}" `) : s; };
   const KEYS = Object.keys(M).sort((a, b) => b.length - a.length);
   const WHERE = 'h1,h2,h3,button,summary,.lab,.si,.ic,label,label>b,.hb,.hub i,.ppg i,.bt,.tic,.belsep';
-  const SKIP = '.gmg,.qgrid,.icos,.ttt,.chk,#ring,.hc,.hstep,.he,.chip2,.chore,.wish,#pv,#ss,.note,#notes,div.kb,.catg,#rcg,.tutov,.cheer,option,textarea,svg,.chips[data-multi]';
+  const SKIP = '.wky,.wtx,.wpv,.wbig,.gmg,.qgrid,.icos,.ttt,.chk,#ring,.hc,.hstep,.he,.chip2,.chore,.wish,#pv,#ss,.note,#notes,div.kb,.catg,#rcg,.tutov,.cheer,option,textarea,svg,.chips[data-multi]';
   function one(el) {
     if (el.closest(SKIP)) return;
     let n = el.firstChild; while (n && ((n.nodeType === 3 && !n.data.trim()) || n.nodeType === 8)) n = n.nextSibling;

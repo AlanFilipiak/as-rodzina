@@ -7,6 +7,7 @@
   const first = () => { try { return JSON.parse(localStorage.getItem(KEY)) || DEF; } catch (e) { return DEF; } };
   // tablica ogłoszeń: jednorazowo dołóż do własnego układu, jeśli jest miejsce
   try { const L = JSON.parse(localStorage.getItem(KEY)); if (L && !localStorage.getItem('rd_tabl')) { if (!L.includes('tabl') && L.length < 6) localStorage.setItem(KEY, JSON.stringify(L.concat('tabl'))); localStorage.setItem('rd_tabl', '1'); } } catch (e) { }
+  try { const L = JSON.parse(localStorage.getItem(KEY)); if (L && !localStorage.getItem('rd_wiad')) { if (!L.includes('wiad') && L.length < 6) localStorage.setItem(KEY, JSON.stringify(L.concat('wiad'))); localStorage.setItem('rd_wiad', '1'); } } catch (e) { }
   const save = L => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
   const tile = (id, on, e, col, lab, val, sub) => { const b = document.createElement('button'); b.className = 'k sm'; b.dataset.f = id; b.setAttribute('onclick', on);
     b.innerHTML = `<span class="ic" style="background:${col}33;box-shadow:inset 0 0 0 2px ${col}66">${e}</span><div class="lab">${lab}</div><div class="v thin">${val}</div><div class="lab">${sub}</div>`; return b; };
@@ -22,6 +23,8 @@
     { const s = window.jobSum ? jobSum() : { open: 0 }; T.tabl = tile('tabl', "frGo('tabl')", '📌', '#f5b064', 'TABLICA', s.zl ? zl(s.zl) : s.open || 'Ogłoszenia', s.open ? s.open + ' ' + plural(s.open, 'zlecenie', 'zlecenia', 'zleceń') + ' do wzięcia' : 'zlecenia za kasę'); }
     { const u = window.ulSum ? ulSum() : { n: 0, open: [] }; T.ulot = tile('ulot', "frGo('ulot')", '🍕', '#ff8a5c', 'ULOTKI', u.open.length ? 'Zamówienie' : 'Zamów', u.open.length ? esc(u.open[0].name) : u.n ? u.n + ' ' + plural(u.n, 'ulotka', 'ulotki', 'ulotek') : 'menu na telefon'); }
     T.sos = tile('sos', 'frSos()', '🆘', '#ff6b4a', 'SOS', 'Pomoc!', 'wezwij rodziców');
+    T.wiad = tile('wiad', "wNew()", '💬', '#7db8ff', 'WIADOMOŚĆ', 'Napisz', 'do mamy i taty');
+    T.szuk = tile('szuk', "frGo('szuk')", '📱', '#ff8fa3', 'ZNAJDŹ TELEFON', 'Zadzwoń', 'gdzie on jest?');
     T.czas = tile('czas', "frGo('time')", '⏱️', '#7dff8a', 'CZAS', 'Minutnik', 'odliczanie');
     T.pomoc = tile('pomoc', "frGo('help')", '⛑️', '#ff6b4a', 'POMOC', 'Numery', 'i pierwsza pomoc');
     T.tryb = tile('tryb', 'ssShow(true)', '🖼️', '#9d8cff', 'TRYB RAMKI', 'Zdjęcia', 'włącz teraz');
