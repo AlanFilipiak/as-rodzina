@@ -2,6 +2,10 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 74, d: '2026-12-27', v: '1.9.116', it: [
+    ['👩‍🍳 Gotowanie prowadzi teraz po jednej czynności naraz i przy każdym kroku pokazuje, ile czego naszykować.', ''],
+    ['✅ Naszykowane składniki odhaczasz stuknięciem, a pod krokiem widać, co będzie potem.', ''],
+    ['⏱ Minutnik odlicza u góry także wtedy, gdy przejdziesz do następnego kroku.', '']] },
   { n: 73, d: '2026-12-26', v: '1.9.115', it: [
     ['🎮 W grach na ramce możesz wybrać Gościa 1, 2, 3 i kolejnych, więc zagra też ktoś spoza rodziny.', 'r'],
     ['🧠 W Memory może grać do 6 osób, a w wyścigu po kropkach sami wybieracie, kto gra.', 'r'],

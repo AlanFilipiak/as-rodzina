@@ -20,7 +20,7 @@
   const fmt = n => { if (n >= 100) return String(Math.round(n / 5) * 5); if (n >= 20) return String(Math.round(n)); const r = Math.round(n * 4) / 4; if (!r) return String(Math.round(n * 100) / 100).replace('.', ','); const w = Math.floor(r), f = { .25: '¼', .5: '½', .75: '¾' }[r - w] || ''; return (w || !f ? w : '') + (w && f ? ' ' : '') + f; };
   // skaluje liczbę na początku linii albo przed jednostką („mąka 500 g”)
   function scale(line, k) {
-    if (k === 1) return line;
+    if (k === 1 || /na każd/i.test(line)) return line;   // „5 g cukru na każde jabłko” – to proporcja, nie ilość
     const lead = new RegExp('^(\\s*)(' + NUM + ')(\\s*[-–]\\s*(' + NUM + '))?');
     if (lead.test(line)) return line.replace(lead, (m, sp, a, r, b) => sp + fmt(val(a) * k) + (b ? '–' + fmt(val(b) * k) : ''));
     return line.replace(new RegExp('(' + NUM + ')(\\s*' + UNIT + ')', 'i'), (m, a, u) => fmt(val(a) * k) + u);
@@ -39,7 +39,7 @@
   function draw() {
     if (!ov) return; const top = ov.scrollTop, same = ov.dataset.v === V.v;
     ov.innerHTML = `<div class="rcw">${({ what: vWhat, plan: vPlan, have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp, used: vUsed })[V.v]()}</div>`;
-    ov.dataset.v = V.v; ov.scrollTop = same ? top : 0; loadImgs();
+    ov.dataset.v = V.v; ov.scrollTop = same ? top : 0; loadImgs(); if (V.v === 'cook') tick();
   }
   const go2 = v => { if (v.v === 'cook') awake(true); else if (V.v === 'cook') awake(false); V = v; draw(); };
   window.rcOpen = () => { if (!ov) { ov = document.createElement('div'); ov.id = 'rc'; document.body.appendChild(ov); } ov.style.display = 'block'; document.documentElement.classList.add('rcOn'); V = { v: 'list' }; draw(); };
@@ -288,20 +288,107 @@
     };
   }
 
-  // ---- gotowanie ----
-  window.rcCook = () => go2({ v: 'cook', id: V.id, p: V.p, i: 0 });
+  // ---- gotowanie: jedna czynność na ekran, a przy niej dokładnie to, co trzeba teraz naszykować ----
+  // Rozpisane przepisy. Pozycja: [nr kroku w przepisie (zdjęcia), tekst, [składniki]]; składnik = nr wiersza,
+  // [nr, ułamek] albo [nr, 'opis ilości']. {125 ml} w tekście przelicza się razem z porcjami.
+  // Działa tylko, gdy przepis jest taki jak na początku (skrót FH); po edycji kroki i składniki dobiera auto().
+  const FINE = {
+    rc_szarlotka: [[0, 'Oddziel żółtka od białek. Żółtka pójdą do ciasta, a białka odstaw na bezę.', [4, 9]], [0, 'Wsyp do miski i wymieszaj.', [0, 1, 2]], [0, 'Dodaj do miski masło i żółtka.', [3, 4]], [0, 'Zagnieć wszystko na jednolite ciasto.', []],
+      [1, 'Pokrój jabłka w kostkę i wrzuć do drugiej miski.', [5]], [1, 'Zetrzyj jabłko na dużych oczkach i dodaj do pokrojonych.', [6]], [1, 'Dosyp do jabłek i wymieszaj. Nadzienie gotowe.', [7, 8]],
+      [4, 'Włącz piekarnik: 180°C, góra–dół. Niech się nagrzewa.', []], [2, 'Białka ze szczyptą soli ubij na sztywno.', [9, 11]], [2, 'Cały czas ubijaj i dosypuj cukier po trochu.', [10]],
+      [3, 'Wyłóż dno formy papierem do pieczenia. Włóż ciasto i ugnieć je na płasko.', []], [3, 'Wysyp na ciasto nadzienie z jabłek i wyrównaj.', []], [3, 'Na wierzch wyłóż ubite białka.', []], [4, 'Wstaw do piekarnika i piecz ok. 40 minut w 180°C, góra–dół.', []]],
+    rc_pierogi: [[0, 'Wsyp do miski mąkę i sól.', [0, 4]], [0, 'Wlej olej i połącz go z mąką.', [2]], [1, 'Roztrzep jajko i „schowaj” je w mące, żeby nie ścięło się od razu.', [1]], [2, 'Odczekaj chwilę, a potem wlej gorącą wodę (nie wrzątek).', [3]], [3, 'Wymieszaj wszystko łyżką, bo woda jest gorąca.', []], [3, 'Gdy trochę przestygnie, wyrabiaj ciasto rękami.', []]],
+    rc_bigos: [[0, 'Mięso w całości przypraw solą i pieprzem.', [2, 3, 4, [8, 'sól i pieprz']]], [1, 'Pokrój kapustę i wrzuć do dużego garnka.', [5]], [1, 'Zalej kapustę wodą i zagotuj.', []], [2, 'Pokrój cebulę na drobne łódeczki lub kostkę. Odłóż na później.', [0]], [2, 'W drugim garnku rozgrzej olej.', [1]], [3, 'Na gorący olej włóż mięso. Gdy się podsmaży, obróć na drugą stronę.', []],
+      [4, 'Kapustę zagotuj łącznie 3 razy, za każdym razem odlewając wodę. Wodę z pierwszego odlania zostaw.', []], [5, 'Do przypieczonego mięsa dorzuć pokrojoną cebulę.', []], [6, 'Gdy cebula się zeszkli, zalej mięso gorącą wodą.', []], [6, 'Przełóż wszystko do piekarnika: 200°C na 2 h.', []], [7, 'Wyjmij mięso, ostudź i pokrój na małe kawałeczki.', []],
+      [8, 'Podgrzej mięso. Wlej pomidory i dodaj koncentrat.', [7, 6]], [9, 'Dorzuć kapustę do mięsa i dokładnie wymieszaj.', []], [10, 'Dopraw do smaku. Wszystko musi się zagotować.', [[8, 'sól, pieprz, papryka słodka']]]],
+    rc_leniwe: [[0, 'Ubij jajko.', [2]], [0, 'Przetrzyj twaróg przez sito albo rozgnieć widelcem.', [0]], [1, 'Do twarogu dodaj mąkę, ubite jajko i cukier wanilinowy.', [1, 3]], [1, 'Zagnieć ciasto.', []], [2, 'Formuj wałki i krój ukośnie na kluski szerokości 2–3 cm.', []], [3, 'Zagotuj wodę i osól ją.', []], [3, 'Wrzuć kluski na wrzątek i delikatnie mieszaj. Gdy wypłyną, gotuj jeszcze 1–2 minuty.', []], [4, 'Polej masłem i posyp cukrem.', [4]]],
+    rc_brownie: [[3, 'Włącz piekarnik: 180°C. Niech się nagrzewa.', []], [0, 'Wbij jajka do miski, dodaj ekstrakt i cukier. Dokładnie wymieszaj.', [5, 6, 4]], [1, 'Połam obie czekolady i roztop je w kąpieli wodnej.', [0, 1]], [1, 'Do roztopionej czekolady dodaj masło.', [3]], [2, 'Do czekolady dolej masę jajeczną.', []], [2, 'Dosyp mąkę i wymieszaj, żeby nie było grudek.', [2]], [3, 'Przełóż do foremki i piecz w 180°C przez 25–30 minut.', []], [3, 'Udekoruj śmietaną i malinami.', [7]]],
+    rc_murzynek: [[3, 'Oddziel białka od żółtek.', [3]], [0, 'Roztop w garnku margarynę.', [0]], [0, 'Dodaj mleko i cukier. Mieszaj, aż się rozpuści.', [5, 2]], [1, 'Dodaj kakao, cały czas mieszając. Nie trzeba zagotować.', [4]], [2, 'Odlej ok. {125 ml} masy do polania na wierzch. Resztę ostudź.', []], [5, 'Włącz piekarnik: 180°C z termoobiegiem. Niech się nagrzewa.', []], [3, 'Ubij białka.', []], [4, 'Do ostudzonej masy dodaj żółtka i cukier wanilinowy.', [6]], [4, 'Mąkę wymieszaj z proszkiem do pieczenia i dodaj do masy.', [1, 7]], [4, 'Na koniec dodaj ubite białka.', []], [5, 'Piecz w 180°C z termoobiegiem do 50 minut.', []], [6, 'Polej odlaną wcześniej polewą i zostaw do zastygnięcia.', []], [6, 'Przechowuj w lodówce w folii, wtedy dłużej będzie miękkie.', []]],
+    rc_ciasteczka: [[0, 'Rozdrobnij ser i masło.', [1, 2]], [0, 'Dodaj mąkę i połącz na ciasto.', [0]], [0, 'Wstaw ciasto do lodówki na 1 h.', []], [1, 'Obierz jabłka i pokrój.', [3]], [1, 'Wrzuć jabłka na patelnię i dodaj resztę. Praż, aż zrobi się mus.', [4, 5, 6, 7]], [3, 'Włącz piekarnik: 180°C. Niech się nagrzewa.', []], [2, 'Wykrawaj ciastka i na każde nałóż mus.', []], [3, 'Piecz w 180°C przez 15–20 minut.', []], [3, 'Posyp cukrem pudrem.', [8]]],
+    rc_rogale: [[0, 'Pokrusz drożdże. Dodaj mąkę do zaczynu i po odrobinie cukru i mleka.', [5, 1, [3, 'odrobina cukru'], [4, 'odrobina mleka']]], [0, 'Zostaw zaczyn w ciepłym miejscu do wyrośnięcia.', []], [1, 'Do miski wsyp mąkę i cukier, dodaj rozdrobnione masło. Siekaj wszystko nożem.', [0, 3, 6]], [2, 'Utrzep jajka, dodaj i dalej siekaj.', [2]], [3, 'Dodaj wyrośnięty zaczyn i ugnieć ciasto ręką.', []], [4, 'Zrób z ciasta kulkę i włóż do lodówki na co najmniej 1 h.', []], [6, 'Włącz piekarnik: 180°C. Niech się nagrzewa.', []], [5, 'Rozwałkuj ciasto cienko.', []], [5, 'Nakładaj powidła i formuj rogale.', [7]], [6, 'Piecz w 180°C do zarumienienia.', []], [6, 'Polej lukrem na zimnej wodzie.', []]],
+    rc_gofry: [[0, 'Roztop masło i zostaw do przestudzenia.', [5]], [0, 'Oddziel białka od żółtek.', [3]], [0, 'Do miski z mąką, cukrem i solą dodaj żółtka, przestudzone masło i pierwszą część mleka.', [0, 1, 2, [4, 1 / 3]]], [0, 'Roztrzep na gładką masę, powoli dolewając resztę mleka.', [[4, 2 / 3]]], [1, 'Odstaw ciasto na 5–10 minut.', []], [1, 'W tym czasie rozgrzej gofrownicę i ubij białka.', []], [2, 'Delikatnie wymieszaj białka z ciastem.', []], [3, 'Nałóż ciasto na gofrownicę i piecz 7 minut.', []]]
+  };
+  const FH = { rc_pierogi: -2090303245, rc_bigos: -2050653708, rc_leniwe: 428438416, rc_brownie: -377895361, rc_murzynek: -1974404303, rc_ciasteczka: -700148448, rc_rogale: -1898488387, rc_gofry: -1737712190, rc_szarlotka: 488634882 };
+  const hash = r => { let h = 7; const s = lines(r).join('|') + '#' + (r.steps || []).map(x => String(x.t).trim()).join('|'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
+  window.rcHash = r => hash(r);
+
+  // --- dobieranie składników do kroków w pozostałych przepisach ---
+  const plain = s => String(s).toLowerCase().replace(/[ąćęłńóśźż]/g, c => 'acelnoszz'['ąćęłńóśźż'.indexOf(c)]);
+  const wordsP = s => plain(s).split(/[^a-z]+/).filter(Boolean);
+  const IRR = [/^(maka|maki|make|mace|mak)$/, /^masl[aoeu]?m?$/, /^cuk(ier|r[ua]?|rem|rze)$/, /^s[oó]l(i|a)?$/, /^jaj(k[aoiu]?|kiem|kami|ek|a|o)$/, /^bial(k[aoiu]|kiem|kami|ek)$/, /^zolt(k[aoiu]|kiem|kami|ek)$/, /^jabl(k|ek)/, /^(ser|sera|serem|serze|twarog.*)$/, /^mlek/, /^wod[aeyo]/, /^olej/, /^oliw/, /^czosn/, /^marchew|^marchwi/, /^ziemniak/, /^pieprz/, /^kasz[aeyo]/, /^ryz/, /^mies/, /^drozdz/, /^sod[aey]$/, /^prosz/];
+  const ADJ = /(ego|ej|ych|ich|ymi|imi|emu|owy|owa|owe|ny|na|ne|ki|ka|kie|ony|ona|one)$/;
+  const SKIP = /^(smak|dla$|duz|mal|sredni|drobn|miekk|swiez|gorac|zimn|ciepl|pol|lyz|szkl|szczypt|zabk|zabek|opak|puszk|pecz|sztuk|kawal|lisc|plast|kost)/;
+  const MEAT = /karkow|lopatk|bocz|schab|wolow|wieprz|zeber|indyk|kurcza|poledwic|szynk|golonk/, SERVE = /podania|dekorac|posyp|na wierzch/;
+  const stemOf = w => IRR.find(x => x.test(w)) || new RegExp('^' + w.slice(0, Math.max(4, w.length - 2)) + '[a-z]{0,4}$');
+  // rzeczownik składnika: pierwszy wyraz, który nie jest miarą ani przymiotnikiem
+  const keysOf = l => { const n = metric(bare(l)).name; return n.split(/,|\slub\s|\salbo\s|\si\s/).map(p => { const W = wordsP(p).filter(w => w.length > 2 && !SKIP.test(w)); return W.find(w => IRR.some(x => x.test(w))) || W.find(w => !ADJ.test(w)) || W[0]; }).filter(Boolean).map(stemOf).concat(MEAT.test(plain(n)) ? [/^mies/] : [], /(^|\s)jaj/.test(plain(n)) ? [IRR[5], IRR[6]] : []); };
+  // (bez „lookbehind” w wyrażeniu – starszy Safari na iPhonie nie wczytałby całego pliku)
+  const pieces = s => { const out = []; String(s).trim().split(/\.\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])/).forEach((x, i, a) => { x = x.trim() + (i < a.length - 1 ? '.' : ''); const p = out[out.length - 1]; if (p && /(^|\s|\()(ok|np|tj|itp|min|godz|ew|szt)\.$/i.test(p)) out[out.length - 1] = p + ' ' + x; else if (x) out.push(x); }); return out; };
+  function auto(r) {
+    const I = []; let head = '';
+    allLines(r).forEach(l => { if (isHead(l)) head = l; else I.push({ n: I.length, head, keys: keysOf(l), van: /wanili|puder|pudru/i.test(l), serve: SERVE.test(plain(l)) }); });
+    const own = [5, 6].filter(i => I.some(x => String(x.keys[0]) === String(IRR[i])));   // osobno wypisane białka/żółtka: wtedy „jajka” ich nie zastępują
+    const heads = [...new Set(I.map(x => x.head))].filter(Boolean), used = {}, out = [];
+    (r.steps || []).forEach((s, si) => pieces(s.t).forEach(t => {
+      const W = wordsP(t), low = plain(t), all0 = /skladnik/.test(low);
+      const inHead = h => wordsP(h).some(w => w.length > 3 && W.some(x => stemOf(w).test(x)));
+      const twin = (x, H) => H.some(y => y !== x && y.head !== x.head && String(y.keys[0]) === String(x.keys[0]));
+      let hit = [];
+      if (all0) { const H = heads.filter(inHead); hit = H.length ? I.filter(x => H.includes(x.head)) : heads.length ? [] : I.slice(); }
+      if (!hit.length) {
+        const sug = i => /^(wanil|pud)/.test(W[i + 1] || ''), at = x => W.findIndex((w, i) => x.keys.some((q, qi) => q.test(w) && !(qi && own.some(o => IRR[o] === q)) && (q !== IRR[2] || (x.van ? sug(i) : !sug(i)))));
+        hit = I.filter(x => !(x.serve && !/pole|posyp|podaj|podawaj|udekor|dekor|wierzch/.test(low)) && at(x) >= 0);
+        if (W.some((w, i) => IRR[2].test(w) && !sug(i)) && !hit.some(x => !x.van && x.keys.includes(IRR[2]))) hit = hit.concat(I.filter(x => x.van && !x.serve && !hit.includes(x)));
+        hit.forEach(x => { x.bit = /^odrobin/.test(W[at(x) - 1] || ''); });
+        // ten sam składnik w dwóch częściach przepisu: wygrywa część, z której są pozostałe składniki kroku
+        const H = heads.filter(inHead), all = hit, sure = H.length ? H : all.filter(x => !twin(x, all)).map(x => x.head);
+        hit = all.filter(x => !twin(x, all) || !sure.length || sure.includes(x.head));
+      }
+      const rest = /reszt|pozostal/.test(low);
+      const ref = hit.filter(x => !used[x.n] || (rest && used[x.n] === 2)).map(x => { const again = used[x.n], bit = x.bit && !all0; used[x.n] = bit && !again ? 2 : 1; return again ? [x.n, 'reszta'] : bit ? [x.n, 'część'] : x.n; });
+      out.push([si, t, ref]);
+    }));
+    return { S: out, left: I.filter(x => !used[x.n]).map(x => x.n) };
+  }
+  window.rcAuto = auto;
+  const plan = r => FINE[r.id] && FH[r.id] === hash(r) ? { S: FINE[r.id], left: [], fine: 1 } : auto(r);
+  const amount = (r, ref) => {
+    const n = ref instanceof Array ? ref[0] : ref, m = ref instanceof Array ? ref[1] : 1, l = lines(r)[n]; if (l == null) return null;
+    if (typeof m === 'string' && m !== 'reszta' && m !== 'część') return { qty: '', name: m, from: '' };
+    const x = metric(scale(l, k(r) * (typeof m === 'number' ? m : 1)));
+    if (k(r) !== 1) x.name = x.name.replace(/\s*\([^)]*\d[^)]*\)/g, '');   // „(ok. 300 g)” dotyczy tylko oryginalnej ilości
+    return typeof m === 'string' ? { qty: m, name: x.name, from: x.qty ? 'z ' + x.qty : '' } : x;
+  };
+  const prep = (r, refs, title, key) => { const L = refs.map(x => amount(r, x)).filter(Boolean); return L.length ? `<div class="card rcpr"><h2>${title}</h2>${L.map((x, i) => `<button class="rcpi${(V.ck || {})[key + i] ? ' on' : ''}" onclick="rcTick(this,'${key + i}')"><i></i>${x.qty ? `<b>${esc(x.qty)}</b>` : ''}<span>${esc(x.name)}${x.from ? ` <small class="mut">(${/^z /.test(x.from) ? '' : 'ok. – '}${esc(x.from)})</small>` : ''}</span></button>`).join('')}</div>` : ''; };
+  window.rcTick = (e, key) => { V.ck = V.ck || {}; V.ck[key] = !V.ck[key]; e.classList.toggle('on', V.ck[key]); };
+  window.rcCook = () => go2({ v: 'cook', id: V.id, p: V.p, i: 0, ck: {} });
   window.rcStep = d => { V.i += d; draw(); ov.scrollTop = 0; };
   function vCook() {
-    const r = cur(), S2 = r.steps, s = S2[V.i], m = s.t.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?min/i);
-    return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + (r.next && !V.i ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + `<div class="rcbig">${esc(s.t)}</div>${pics(s.id).map(f => img(f, 'rcm')).join('')}
-      ${m ? `<button class="b rcst" id="rcT" onclick="rcTimer(${m[1]})">⏱ Start ${m[1]} min</button>` : ''}
-      <div class="rcn"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${V.i < S2.length - 1 ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcUsed(1)">✅ Gotowe!</button>'}</div>
-      <details class="card"><summary>Składniki (${r.yl ? fmt(V.p) + ' × ' + esc(r.yl) : fmt(V.p) + ' porcji'})</summary>${ingList(r)}</details>`;
+    const r = cur(), P1 = plan(r), S2 = P1.S; if (!S2.length) return bar('Gotowanie', true) + '<p class="mut">Ten przepis nie ma jeszcze kroków.</p>';
+    V.i = Math.max(0, Math.min(V.i, S2.length - 1));
+    const [si, t0, refs] = S2[V.i], src = r.steps[si] || {}, next = S2[V.i + 1];
+    const put1 = s => s.replace(/\{([^}]+)\}/g, (m, q) => metric(scale(q + ' x', k(r))).qty), t = put1(t0);
+    const m = t.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?(min|h(?![a-z])|godz)/i), min = m ? +m[1] * (/^min/i.test(m[2]) ? 1 : 60) : 0;
+    const own = k(r) !== 1 && !P1.fine && /\d\s*(g|dag|kg|ml|l|łyż\S*|szkl\S*)(?![a-ząćęłńóśźż])/i.test(t);
+    return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + `<div class="rcpg"><i style="width:${Math.round((V.i + 1) / S2.length * 100)}%"></i></div><div id="rcTl"></div>`
+      + (r.next && !V.i ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + prep(r, refs, 'Naszykuj', V.i + '_') + `<div class="rcbig">${esc(t)}</div>${own ? '<p class="mut">Ilości wpisane w treści kroku są z oryginalnego przepisu, bez przeliczenia.</p>' : ''}${pics(src.id).map(f => img(f, 'rcm')).join('')}
+      ${min ? `<button class="b rcst" onclick="rcTimer(${min})">⏱ Włącz minutnik: ${/^min/i.test(m[2]) ? min + ' min' : m[1] + ' h'}</button>` : ''}
+      ${next ? `<p class="mut rcnx">Potem: ${esc(put1(next[1]))}</p>` : ''}
+      ${!V.i && P1.left.length ? prep(r, P1.left, 'Przyda się też', 'x_') : ''}
+      <details class="card"><summary>Wszystkie składniki</summary>${ingList(r)}</details>
+      <div class="rcn rcns"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${next ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcUsed(1)">✅ Gotowe!</button>'}</div>`;
   }
   const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .4, .8, 1.2].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .25); }); } catch (e) { } };
+  // minutnik jest wspólny dla całego gotowania: odlicza u góry także po przejściu do następnego kroku
+  let TE = 0;
+  const tick = () => {
+    if (!TE) return; const s = Math.max(0, Math.round((TE - Date.now()) / 1000)), e = $('#rcTl'), h = Math.floor(s / 3600);
+    if (e) e.innerHTML = `<div class="rctl">⏱ <b>${h ? h + ':' + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${pad(s % 60)}</b><button class="b" onclick="rcTimer(0)">Zatrzymaj</button></div>`;
+    if (!s) { clearInterval(timer); TE = 0; if (e) e.innerHTML = ''; beep(); toast('⏱ Czas minął!', 8000); }
+  };
   window.rcTimer = min => {
-    clearInterval(timer); const end = Date.now() + min * 6e4;
-    const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)), e = $('#rcT'); if (e) e.textContent = '⏱ ' + Math.floor(s / 60) + ':' + pad(s % 60); if (!s) { clearInterval(timer); beep(); toast('⏱ Czas minął!', 8000); } };
+    clearInterval(timer); TE = min ? Date.now() + min * 6e4 : 0;
+    if (!min) { const e = $('#rcTl'); if (e) e.innerHTML = ''; return; }
     tick(); timer = setInterval(tick, 1000); toast('Minutnik działa, gdy aplikacja jest otwarta');
   };
 
@@ -430,6 +517,10 @@
 .rcm{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:16px;margin:8px 0}.rcf{display:block;max-width:320px;width:100%;border-radius:12px;margin:6px 0}
 .rcp{display:flex;align-items:center;flex-wrap:wrap;margin:8px 0}.rcp .b{flex:0 0 auto;width:auto;min-width:46px;margin:2px 4px}.rcp strong{font-size:22px;min-width:40px;text-align:center}
 .rcw .rci{display:flex;align-items:flex-start;margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:17px}.rci input{margin:3px 10px 0 0;width:20px;height:20px;flex:none}.rcs{padding:8px 0;border-bottom:1px solid var(--ln);line-height:1.45}
-.rcst{display:block;width:100%;margin:10px 0;font-size:18px;padding:14px}.rcbig{font-size:clamp(22px,3.4vw,34px);line-height:1.45;margin:12px 0}.rcn{display:flex;margin:14px 0}.rcn .b{flex:1;margin:0 4px;font-size:20px;padding:18px}
+.rcst{display:block;width:100%;margin:10px 0;font-size:18px;padding:14px}.rcbig{font-size:clamp(22px,3.4vw,34px);line-height:1.45;margin:12px 0}.rcn{display:flex;margin:14px 0}.rcn .b{flex:1;margin:0 4px;font-size:20px;padding:18px}.rcn .b[disabled]{opacity:.35}
+.rcns{position:sticky;bottom:10px;z-index:2}.rcns .b:not(.pri){background:linear-gradient(var(--card),var(--card)),var(--bg)}
+.rcpg{height:6px;border-radius:6px;background:var(--ln);overflow:hidden;margin:0 0 12px}.rcpg i{display:block;height:100%;border-radius:6px;background:var(--pri)}
+.rcpr h2{margin:0 0 4px}.rcw .rcpi{display:flex;align-items:center;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:inherit;font-size:20px;text-align:left}.rcw .rcpi:last-child{border-bottom:0}.rcpi b{flex:0 0 auto;margin-right:10px;font-size:24px;color:var(--pri);font-variant-numeric:tabular-nums}.rcpi span{flex:1}.rcpi i{flex:0 0 26px;height:26px;margin-right:12px;box-sizing:border-box;border:2px solid var(--mut,#8b93a7);border-radius:50%;font-style:normal;text-align:center;line-height:22px;font-size:16px}.rcpi.on{opacity:.5}.rcpi.on i{background:var(--pri);border-color:var(--pri);color:#06251a}.rcpi.on i:before{content:'✓'}
+.rctl{display:flex;align-items:center;margin:0 0 10px;font-size:20px}.rctl b{flex:1;margin-left:8px;font-size:28px;font-variant-numeric:tabular-nums}.rctl .b{flex:0 0 auto;width:auto}.rcnx{margin:4px 0 14px}
 .rcr{display:flex;align-items:center;justify-content:space-between}.rcr label{flex:1;margin-right:8px}.rcr .b{width:auto;flex:0 0 auto}.rcth{display:inline-block;position:relative;margin:6px 8px 6px 0}.rcth img{width:90px;height:90px;object-fit:cover;border-radius:10px}.rcth button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:26px;height:26px;background:var(--bad);color:#fff}</style>`);
 })();
