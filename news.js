@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 81, d: '2026-12-27', v: '1.9.123', it: [['🔕 „Przestań dzwonić” ucisza teraz także iPhone’a, a przyjęcie SOS wyłącza alarm na wszystkich iPhone’ach.', '']] },
   { n: 80, d: '2026-12-27', v: '1.9.122', it: [['📡 Gdy telefon nie może sam wysłać dzwonka „Znajdź telefon”, robi to za niego ramka.', '']] },
   { n: 79, d: '2026-12-27', v: '1.9.121', it: [
     ['🍳 Przepisy mają osobne działy „Śniadania” i „Kolacje” oraz 14 dań od Ciebie.', ''],

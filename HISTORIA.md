@@ -59,3 +59,4 @@
 - 1.9.121 (2026-12-27): przepisy – działy „Śniadania” i „Kolacje” (dawne „Śniadania i kolacje” → Kolacje), pole „Także w dziale” (cat2), 14 dań Alana i 12 według aniagotuje.pl (pole src; est = ilości orientacyjne); jadłospis – nowe okno (pasek tygodnia, dowolny tekst, najczęściej, poza domem, kopiowanie tygodnia). Ramka 1.6.66.
   Też w 1.9.121: „Znajdź telefon” na urządzenie (sg_/wp_/bk_<urządzenie>, nazwa nm), poprawiona instrukcja iPhone (Siri nie zna polskiego, w zamian stuknięcie w tył).
 - 1.9.122 (2026-12-27): „Znajdź telefon” z iPhone’a – gdy ntfy.sh odrzuci lub zablokuje połączenie, prośba idzie przez arkusz do ramki (frame/ca_*), która dzwoni i odsyła stan; ponawianie wysyłki i powód błędu w czarnej skrzynce. Ramka 1.6.67.
+- 1.9.123 (2026-12-27): Bark – stałe id dzwonka, zdalne uciszanie (podmiana na sound=silence, potem delete=1), też po znalezieniu telefonu i po przyjęciu SOS. Ramka 1.6.68.
