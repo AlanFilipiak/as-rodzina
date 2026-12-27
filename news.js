@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 76, d: '2026-12-27', v: '1.9.118', it: [['🔊 „Znajdź telefon” ma własną głośną syrenę, która gra bez przerwy, dopóki jej nie wyłączysz (najwyżej 2 minuty).', 't']] },
   { n: 75, d: '2026-12-27', v: '1.9.117', it: [
     ['💬 Dzieci piszą na ramce wiadomość do mamy, taty albo obojga, a telefon rodzica od razu pokazuje powiadomienie.', ''],
     ['↩️ Na wiadomość można odpisać, a odpowiedź wyskakuje dzieciom na ramce.', ''],
