@@ -40,7 +40,10 @@
   window.sygKey = mkKey; window.bkMine = () => bark(S.sigDev);
 
   // ---- wysyłanie sygnału ----
-  const ntPost = body => new Promise(r => { const u = NT + key().t; if (N) { const id = ++cbN; CB[id] = ok => r(!!ok); N.post(u, body, id); } else fetch(u, { method: 'POST', body }).then(x => r(x.ok)).catch(() => r(false)); });
+  // ntfy.sh bywa chwilowo zajęte (limit na adres IP, wspólny u operatora komórkowego), więc próbujemy kilka razy i zapamiętujemy powód
+  let ntWhy = ''; const nap = ms => new Promise(r => setTimeout(r, ms));
+  const ntOnce = body => new Promise(r => { const u = NT + key().t; if (N) { const id = ++cbN; CB[id] = (ok, t) => { if (!ok) ntWhy = String(t || '').slice(0, 80); r(!!ok); }; N.post(u, body, id); } else fetch(u, { method: 'POST', body }).then(x => { if (!x.ok) ntWhy = 'kod ' + x.status; r(x.ok); }).catch(e => { ntWhy = 'połączenie zablokowane (' + (e.message || e) + ')'; r(false); }); });
+  const ntPost = async (body, tries = 3) => { for (let i = 0; i < tries; i++) { if (i) await nap(2500 * i); if (await ntOnce(body)) return true; } if (window.logErr) logErr('ntfy: ' + ntWhy); return false; };
   const hook = window._sigNet || {};
   const pushOut = m => new Promise(r => { if (N && N.push) { const id = ++cbN; CB[id] = (ok, t) => r(ok ? +t : 0); N.push(m.url, JSON.stringify(m.h), b64(m.body), id); } else if (hook.push) r(hook.push(m)); else r(-1); });
   // urządzenia: jedna osoba może mieć kilka (telefon, telefon służbowy, tablet); wpis sg_<urządzenie> = Android, wp_<urządzenie> = iPhone/przeglądarka
@@ -56,7 +59,7 @@
     const k = key(), out = { a: false, w: 0, no: [], err: '' }; if (!k || !SC()) { out.no = o.to.slice(); out.err = 'brak kluczy'; return out; }
     o.at = o.at || Date.now(); o.i = o.i || uid();
     out.no = o.to.filter(w => !andr(w) && !webs(w).length);
-    if ((o.to.some(andr) && !o.web) || o.k === 'ack') try { out.a = await ntPost(await seal(k.k, o)); } catch (e) { out.err = String(e.message || e); }
+    if ((o.to.some(andr) && !o.web) || o.k === 'ack') try { out.a = await ntPost(await seal(k.k, o), o.k === 'ring' && !FR ? 1 : 3); if (!out.a) out.err = ntWhy; } catch (e) { out.err = String(e.message || e); }
     if (o.k !== 'stop' && o.k !== 'ack') for (const r of [].concat(...o.to.map(w => webs(w, o.dev)))) try { const c = await pushOut(await wpBuild(r.s, k.v, JSON.stringify({ i: o.i, k: o.k, ti: o.ti, tx: o.tx }))); if (c >= 200 && c < 300) out.w++; else if (c === 404 || c === 410) del('frame', r.id); else if (c >= 0) out.err = 'Apple/Google: ' + c; } catch (e) { out.err = String(e.message || e); }
     if (out.err && window.logErr) logErr('sygnał: ' + out.err);
     return out;
@@ -74,7 +77,7 @@
   // ---- znajdź telefon ----
   let call = null;
   const callUi = () => { const e = $('#fpS'); if (!e || !call) return; const d = call.d, n = kidName(d.who), iph = !d.a;
-    e.innerHTML = `${avatar(P1(d.who), FR ? 130 : 90)}<p class="mut">${esc(dvN(d))}</p><h2>${call.st === 'found' ? 'Znalezione!' : call.st === 'ring' ? 'Dzwoni!' : call.st === 'end' ? 'Koniec dzwonienia' : 'Dzwonię…'}</h2><p>${call.st === 'found' ? esc(n) + ' ma już to urządzenie.' : call.st === 'ring' ? 'Idźcie za dźwiękiem. Dzwoni najwyżej 2 minuty.' + (bark(d.id) ? ' Po wyłączeniu iPhone może grać jeszcze do 30 sekund.' : '') : call.err ? esc(call.err) : call.st === 'end' ? 'Nikt nie odebrał. Można spróbować jeszcze raz.' : iph ? 'Wysyłam sygnał na iPhone.' : 'Sygnał wysłany, czekam na odpowiedź telefonu.'}</p><div class="btns">${['found', 'end'].includes(call.st) ? `<button class="b" onclick="fpRing('${d.id}')">Dzwoń jeszcze raz</button><span style="flex:1"></span><button class="b pri" onclick="closeSheet()">Zamknij</button>` : '<button class="b danger" style="width:100%" onclick="fpStop()">Przestań dzwonić</button>'}</div>`; };
+    e.innerHTML = `${avatar(P1(d.who), FR ? 130 : 90)}<p class="mut">${esc(dvN(d))}</p><h2>${call.st === 'found' ? 'Znalezione!' : call.st === 'ring' ? 'Dzwoni!' : call.st === 'end' ? 'Koniec dzwonienia' : 'Dzwonię…'}</h2><p>${call.st === 'found' ? esc(n) + ' ma już to urządzenie.' : call.st === 'ring' ? 'Idźcie za dźwiękiem. Dzwoni najwyżej 2 minuty.' + (bark(d.id) ? ' Po wyłączeniu iPhone może grać jeszcze do 30 sekund.' : '') : call.err ? esc(call.err) : call.rl ? 'Dzwonię przez ramkę. Może to potrwać do pół minuty.' : call.st === 'end' ? 'Nikt nie odebrał. Można spróbować jeszcze raz.' : iph ? 'Wysyłam sygnał na iPhone.' : 'Sygnał wysłany, czekam na odpowiedź telefonu.'}</p><div class="btns">${['found', 'end'].includes(call.st) ? `<button class="b" onclick="fpRing('${d.id}')">Dzwoń jeszcze raz</button><span style="flex:1"></span><button class="b pri" onclick="closeSheet()">Zamknij</button>` : '<button class="b danger" style="width:100%" onclick="fpStop()">Przestań dzwonić</button>'}</div>`; };
   const acks = async since => { const u = NT + key().t + '/json?poll=1&since=' + Math.floor(since / 1000 - 5), t = hook.get ? await hook.get(u) : await wzGet(u), out = []; for (const l of String(t || '').split('\n')) try { const e = JSON.parse(l); if (e.event === 'message') out.push(await open(key().k, e.message)); } catch (x) { } return out; };
   window.fpRing = async id => {
     if (!key()) return toast('Najpierw ramka musi przygotować połączenie – spróbuj za minutę', 5000);
@@ -83,15 +86,19 @@
     const c = call = { d, i: uid(), at: Date.now(), st: 'wait', err: '' }, o = () => ({ i: c.i, k: 'ring', to: [who], dev: d.id, ti: '📱 Tu jestem!', tx: (FR ? 'Ktoś szuka' : (S.me || 'Ktoś') + ' szuka') + ' tego urządzenia (' + d.nm + '). Stuknij, żeby wyłączyć.', at: c.at });
     sheet('<div id="fpS" class="fps"></div>'); callUi();
     const [r, bk] = await Promise.all([send(o()), barkGo(d.id)]); if (call !== c) return; if (bark(d.id) && !bk) c.err = 'Bark nie przyjął dzwonka. Sprawdź klucz w telefonie: Wiadomości i telefon.'; if (!r.a && !r.w && !bk) c.err = 'Sygnał nie poszedł. Sprawdź internet i spróbuj jeszcze raz.' + (r.err ? ' (' + r.err + ')' : '');
-    else if (!d.a) c.st = 'ring'; callUi();
+    else if (!d.a) c.st = 'ring';
+    // telefon nie dobił się do serwera: prosimy ramkę przez arkusz, ona ma własne połączenie
+    if (d.a && !r.a && !FR) { c.err = ''; c.rl = 'ca_' + c.i; put('frame', { id: c.rl, ca: 1, d: d.id, by2: S.me || '', at: c.at }); sync(false); }
+    callUi();
     let n = 0; c.t = setInterval(async () => {
       n++; if (call !== c || Date.now() - c.at > 125e3) { clearInterval(c.t); if (call === c && c.st !== 'found') { c.st = 'end'; callUi(); } return; }
       if (!d.a && !bark(d.id) && n <= 40 && c.st !== 'found') send(Object.assign(o(), { web: 1 })).catch(() => { });   // iPhone bez Barka: kolejne powiadomienie co 3 s
       if (bark(d.id) && n % 10 === 0 && n <= 30 && c.st !== 'found') barkGo(d.id);   // Bark gra 30 s, potem następna runda
+      if (c.rl) { await sync(false); const q = byId('frame', c.rl); if (q && q.st && call === c) { if (q.st === 'found') { c.st = 'found'; clearInterval(c.t); } else if (q.st === 'ring') c.st = 'ring'; else if (q.st === 'err') c.err = 'Ramka też nie może się połączyć (' + (q.why || 'brak internetu') + '). Spróbuj za kilka minut.'; callUi(); } else if (!q || !q.st) { if (Date.now() - c.at > 45e3 && !c.err && c.st === 'wait') { c.err = 'Ramka nie odpowiada. Sprawdź, czy jest włączona i ma wersję 1.6.67 lub nowszą.'; callUi(); } } return; }
       if (n % 2) (await acks(c.at)).forEach(a => { if (a.k !== 'ack' || a.i !== c.i || call !== c) return; if (a.st === 'found') { c.st = 'found'; clearInterval(c.t); } else if (c.st !== 'found') c.st = 'ring'; c.err = ''; callUi(); });
     }, 3000);
   };
-  window.fpStop = () => { const c = call; closeSheet(); if (!c) return; clearInterval(c.t); call = null; if (c.d.a) send({ i: c.i, k: 'stop', to: [c.d.who], dev: c.d.id }); };
+  window.fpStop = () => { const c = call; closeSheet(); if (!c) return; clearInterval(c.t); call = null; if (c.rl) { const q = byId('frame', c.rl); if (q) { q.stop = 1; put('frame', q); sync(false); } return; } if (c.d.a) send({ i: c.i, k: 'stop', to: [c.d.who], dev: c.d.id }); };
   const icD = nm => /tablet|ipad/i.test(nm) ? 'tablet' : /służb|praca|firm/i.test(nm) ? 'służbowy' : '';
   const phTiles = (sz, skip) => { const L = DEV().filter(d => d.id !== skip), no = PAR().filter(p => !DEV().some(d => d.who === p.id));
     return L.map(d => `<button class="wface" onclick="fpRing('${d.id}')">${avatar(P1(d.who), sz)}<b>${esc(kidName(d.who))}</b><small class="wdn${icD(d.nm) ? ' alt' : ''}">${esc(d.nm)}</small></button>`).join('') + no.map(p => `<button class="wface off" onclick="fpRing('')">${avatar(p, sz)}<b>${esc(p.name)}</b><small>niepodłączony</small></button>`).join('') || '<p class="mut">Żadne inne urządzenie nie jest podłączone.</p>'; };
@@ -136,6 +143,14 @@
       sheet(`<div class="fps">${avatar(P1(s.who) || { name: '?' }, 130)}<h2>${esc(kidName(s.who))} odpisuje: ${esc(kidName(m.kid))}</h2><p class="wbig">${esc(s.rep)}</p><p class="mut">Na wiadomość: ${esc(m.text)}</p><button class="b pri" style="width:100%" onclick="closeSheet()">Super!</button></div>`); };
     setInterval(rep, 4000);
     setInterval(() => mkKey().catch(e => window.logErr && logErr('klucze: ' + e)), 15000); setTimeout(() => mkKey().catch(() => { }), 6000);
+    // prośby o dzwonienie z telefonów, które same nie dobiły się do serwera
+    const job = {}; const relay = async () => { if (!key()) return; for (const q of live('frame').filter(x => x.ca)) {
+      if (q.at < Date.now() - 36e5) { del('frame', q.id); continue; } const J = job[q.id], d = dv(q.d), id = q.id.slice(3); const up = o => { const x = byId('frame', q.id); if (!x || x.del) return; Object.assign(x, o); put('frame', x); sync(false); };
+      if (!J) { job[q.id] = { t: Date.now() }; if (q.st || q.stop || !d || q.at < Date.now() - 18e4) { job[q.id].end = 1; continue; } const r = await send({ i: id, k: 'ring', to: [d.who], dev: d.id, ti: '📱 Tu jestem!', tx: (q.by2 || 'Ktoś') + ' szuka tego urządzenia (' + d.nm + '). Stuknij, żeby wyłączyć.', at: q.at }); if (!r.a) { up({ st: 'err', why: ntWhy }); job[q.id].end = 1; } continue; }
+      if (J.end) continue; if (q.stop) { J.end = 1; if (d) send({ i: id, k: 'stop', to: [d.who], dev: d.id }); continue; } if (Date.now() - J.t > 125e3) { J.end = 1; continue; }
+      if (Date.now() - (J.p || 0) > 5500) { J.p = Date.now(); const st = (await acks(q.at)).filter(a => a.k === 'ack' && a.i === id).map(a => a.st), b = st.includes('found') ? 'found' : st.includes('ring') ? 'ring' : ''; if (b && b !== q.st) up({ st: b }); if (b === 'found') J.end = 1; } } };
+    let rlB = 0; setInterval(async () => { if (rlB) return; rlB = 1; try { await relay(); } catch (e) { if (window.logErr) logErr('przekaźnik: ' + e); } rlB = 0; }, 1500);
+    setInterval(() => { if (live('frame').some(x => x.ca && !(job[x.id] || {}).end) && !syncing) sync(false); }, 4000);   // w trakcie szukania ramka częściej zagląda do arkusza
     // SOS też budzi telefony rodziców
     const s0 = window.frSosGo; if (s0) window.frSosGo = function () { const x = s0.apply(this, arguments); tryMsg({ k: 'sos', to: PAR().map(p => p.id), ti: '🆘 SOS z ramki', tx: 'Ktoś w domu nacisnął SOS. Zadzwoń!' }).catch(() => { }); return x; };
   } else {
