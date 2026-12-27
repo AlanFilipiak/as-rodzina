@@ -2,6 +2,9 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 77, d: '2026-12-27', v: '1.9.119', it: [
+    ['🕒 Każda wiadomość od dzieci ma dzień, datę i dokładną godzinę napisania, także w powiadomieniu.', ''],
+    ['🔔 iPhone może dzwonić głośno nawet wyciszony, po podłączeniu darmowej aplikacji Bark w „Wiadomości i telefon”.', 't']] },
   { n: 76, d: '2026-12-27', v: '1.9.118', it: [['🔊 „Znajdź telefon” ma własną głośną syrenę, która gra bez przerwy, dopóki jej nie wyłączysz (najwyżej 2 minuty).', 't']] },
   { n: 75, d: '2026-12-27', v: '1.9.117', it: [
     ['💬 Dzieci piszą na ramce wiadomość do mamy, taty albo obojga, a telefon rodzica od razu pokazuje powiadomienie.', ''],

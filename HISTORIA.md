@@ -54,3 +54,4 @@
 - 1.9.116 (2026-12-27): przepisy.js – gotowanie po jednej czynności, składniki i ilości przy kroku (9 przepisów rozpisanych ręcznie w FINE, pozostałe dobiera auto()), odhaczanie, wspólny minutnik, podgląd następnego kroku; „na każde 1 jabłko” nie skaluje się z porcjami. Ramka 1.6.62.
 - 1.9.117 (2026-12-27): wiad.js – wiadomości dzieci z ramki do rodziców (kolekcja msgs), odpowiedzi, „Znajdź telefon”; sygnał w tle: Android przez usługę Sygnal.java (zaszyfrowany kanał ntfy.sh), iPhone przez Web Push (sw.js); SOS z ramki też budzi telefony. Ramka 1.6.63.
 - 1.9.118 (2026-12-27): Android – dzwonek „Znajdź telefon” gra własną zapętloną syrenę (Dzwiek.java) zamiast dźwięku alarmu z telefonu, co sekundę sprawdzane są odtwarzanie i głośność.
+- 1.9.119 (2026-12-27): wiadomości z pełną datą i godziną (też w powiadomieniu); „Znajdź telefon” na iPhonie przez Bark (alert krytyczny, call=1, rundy co 30 s), syrena przy otwartej aplikacji. Ramka 1.6.64.
