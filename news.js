@@ -2,6 +2,13 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 79, d: '2026-12-27', v: '1.9.121', it: [
+    ['🍳 Przepisy mają osobne działy „Śniadania” i „Kolacje” oraz 14 dań od Ciebie.', ''],
+    ['📖 Doszło 12 przepisów na śniadania, obiady i kolacje, spisanych ze strony Ania Gotuje, z linkiem do oryginału.', ''],
+    ['🗓️ Jadłospis wpisujesz jednym stuknięciem: danie zapisuje się od razu, a okno przechodzi do następnego pustego dnia.', ''],
+    ['🍕 Do jadłospisu wpiszesz też dowolny tekst, np. „Zamawiamy pizzę” albo „Jemy na mieście”.', ''],
+    ['📱 „Znajdź telefon” dzwoni na konkretne urządzenie: każdy telefon i tablet ma swoją nazwę, np. „Alan – telefon służbowy”.', ''],
+    ['📋 Możesz skopiować cały poprzedni tydzień albo wpisać to samo danie we wszystkie puste dni.', '']] },
   { n: 78, d: '2026-12-27', v: '1.9.120', it: [
     ['📱 iPhone dostaje widżety: zakupy, dzieci, zdrowie, wiadomości i kalendarzyk. Instrukcja jest w „Wiadomości i telefon” → „iPhone krok po kroku”.', 't'],
     ['🗣️ Siri dopisuje zakupy, czyta listę i wysyła tekst na ramkę.', 't'],

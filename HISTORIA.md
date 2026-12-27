@@ -56,3 +56,5 @@
 - 1.9.118 (2026-12-27): Android – dzwonek „Znajdź telefon” gra własną zapętloną syrenę (Dzwiek.java) zamiast dźwięku alarmu z telefonu, co sekundę sprawdzane są odtwarzanie i głośność.
 - 1.9.119 (2026-12-27): wiadomości z pełną datą i godziną (też w powiadomieniu); „Znajdź telefon” na iPhonie przez Bark (alert krytyczny, call=1, rundy co 30 s), syrena przy otwartej aplikacji. Ramka 1.6.64.
 - 1.9.120 (2026-12-27): iphone.js + iphone-widget.js – widżety iPhone przez Scriptable, Siri/Skróty (kup, lista, wracam, ramka, kroki), SOS i leki przez Bark (pilnuje ramka), wiadomości rodzica na ramkę, przewodnik „iPhone krok po kroku”. Ramka 1.6.65.
+- 1.9.121 (2026-12-27): przepisy – działy „Śniadania” i „Kolacje” (dawne „Śniadania i kolacje” → Kolacje), pole „Także w dziale” (cat2), 14 dań Alana i 12 według aniagotuje.pl (pole src; est = ilości orientacyjne); jadłospis – nowe okno (pasek tygodnia, dowolny tekst, najczęściej, poza domem, kopiowanie tygodnia). Ramka 1.6.66.
+  Też w 1.9.121: „Znajdź telefon” na urządzenie (sg_/wp_/bk_<urządzenie>, nazwa nm), poprawiona instrukcja iPhone (Siri nie zna polskiego, w zamian stuknięcie w tył).

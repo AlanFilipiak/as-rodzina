@@ -1,8 +1,9 @@
 // ---------- Przepiśnik: przepisy ze zdjęciami, skalowanie, zakupy, tryb gotowania ----------
 (() => {
-  const CATS = ['Zupy', 'Dania obiadowe', 'Makarony', 'Śniadania i kolacje', 'Przystawki', 'Sałatki', 'Desery i ciasta', 'Półprodukty i bazy', 'Przetwory', 'Napoje', 'Inne'];
-  const OLD = { Obiad: 'Dania obiadowe', Zupa: 'Zupy', 'Śniadanie': 'Śniadania i kolacje', Kolacja: 'Śniadania i kolacje', 'Ciasto i deser': 'Desery i ciasta', 'Sałatka': 'Sałatki' };
+  const CATS = ['Śniadania', 'Zupy', 'Dania obiadowe', 'Makarony', 'Kolacje', 'Przystawki', 'Sałatki', 'Desery i ciasta', 'Półprodukty i bazy', 'Przetwory', 'Napoje', 'Inne'];
+  const OLD = { Obiad: 'Dania obiadowe', Zupa: 'Zupy', 'Śniadanie': 'Śniadania', Kolacja: 'Kolacje', 'Śniadania i kolacje': 'Kolacje', 'Ciasto i deser': 'Desery i ciasta', 'Sałatka': 'Sałatki' };
   const catOf = r => OLD[r.cat] || r.cat || 'Inne';
+  const inCat = (r, c) => catOf(r) === c || r.cat2 === c;   // cat2: danie w dwóch działach, np. kanapki na śniadanie i kolację
   const cats = () => CATS.concat([...new Set(all().map(catOf).concat(E ? [E.cat] : []))].filter(c => c && !CATS.includes(c)));
   let F = '';
   let ov = null, V = { v: 'list' }, Q = '', E = null, added = [], timer = 0, lock = null;
@@ -54,8 +55,8 @@
   const a0 = App.back; App.back = () => { if (ov && ov.style.display === 'block') { rcBack(); return true; } return a0(); };
 
   // ---- lista ----
-  const EMO = [[/bigos/, '🥘'], [/rosół/, '🍜'], [/pomidorow/, '🍅'], [/lasagne/, '🧀'], [/bolognese|spaghetti|carbonara|penne|makaron/, '🍝'], [/kurczak|udka/, '🍗'], [/żeberk/, '🍖'], [/schabow|mielon|kotlet/, '🍛'], [/gulasz|potrawk|rolad/, '🍲'], [/pierogi|kopytka/, '🥟'], [/brownie|murzynek/, '🍫'], [/ciastecz/, '🍪'], [/rogal/, '🥐'], [/gofr/, '🧇'], [/szarlot/, '🍎']];
-  const CICO = { 'Zupy': '🥣', 'Dania obiadowe': '🍽️', 'Makarony': '🍝', 'Śniadania i kolacje': '🌙', 'Przystawki': '🥨', 'Sałatki': '🥗', 'Desery i ciasta': '🍰', 'Półprodukty i bazy': '🫙', 'Przetwory': '🥒', 'Napoje': '🥤' };
+  const EMO = [[/jajecz/, '🍳'], [/tost/, '🥪'], [/kanapk/, '🥪'], [/parówk|hot.?dog/, '🌭'], [/kiełbas/, '🌭'], [/placuszk|naleśnik/, '🥞'], [/owsiank|płatki/, '🥣'], [/tortill/, '🌯'], [/hamburger|burger/, '🍔'], [/pizz/, '🍕'], [/bigos/, '🥘'], [/rosół/, '🍜'], [/pomidorow/, '🍅'], [/lasagne/, '🧀'], [/bolognese|spaghetti|carbonara|penne|makaron/, '🍝'], [/kurczak|udka/, '🍗'], [/żeberk/, '🍖'], [/schabow|mielon|kotlet/, '🍛'], [/gulasz|potrawk|rolad/, '🍲'], [/pierogi|kopytka/, '🥟'], [/brownie|murzynek/, '🍫'], [/ciastecz/, '🍪'], [/rogal/, '🥐'], [/gofr/, '🧇'], [/szarlot/, '🍎']];
+  const CICO = { 'Zupy': '🥣', 'Dania obiadowe': '🍽️', 'Makarony': '🍝', 'Śniadania': '🍳', 'Kolacje': '🌙', 'Przystawki': '🥨', 'Sałatki': '🥗', 'Desery i ciasta': '🍰', 'Półprodukty i bazy': '🫙', 'Przetwory': '🥒', 'Napoje': '🥤' };
   const emo = r => (EMO.find(e => e[0].test(String(r.name).toLowerCase())) || [0, CICO[catOf(r)] || '🍴'])[1];
   const empty = r => !String(r.ing || '').trim() && !(r.steps || []).length;
   const card = r => `<button class="rcc" onclick="rcShow('${r.id}')">${img(pic(r.id), '') || '<span>' + emo(r) + '</span>'}<div><b>${esc(r.name)}${r.fav ? ' ⭐' : ''}</b><small>${[empty(r) ? 'przepis do uzupełnienia' : '', r.time ? '⏱ ' + esc(r.time) : '', liked(r)].filter(Boolean).join(' · ')}</small></div><i>›</i></button>`;
@@ -116,7 +117,7 @@
     const L = all().filter(r => (F !== '*' || r.fav) && (r.name + ' ' + grpOf(r) + ' ' + catOf(r) + ' ' + r.ing).toLowerCase().includes(Q.toLowerCase()));
     if (!L.length) return `<p class="mut">${Q || F ? 'Nic tu nie ma.' : 'Nie ma jeszcze przepisów. Dodaj pierwszy.'}</p>`;
     return cats().map((c, i) => {
-      const R = L.filter(r => catOf(r) === c), open = !!(Q || F) || OPEN.includes(c);
+      const R = L.filter(r => inCat(r, c)), open = !!(Q || F) || OPEN.includes(c);
       return R.length ? `<button class="rcsec${open ? ' on' : ''}" onclick="rcSec(${i})"><span>${CICO[c] || '🍴'}</span><b>${esc(c)}</b><em>${R.length}</em><i>${open ? '▾' : '▸'}</i></button>${open ? `<div class="rcg">${Q || F ? R.map(card).join('') : group(R)}</div>` : ''}` : '';
     }).join('');
   };
@@ -159,9 +160,10 @@
   }
   window.rcMetric = metric;
   const ingList = r => allLines(r).map(l => { if (isHead(l)) return `<div class="rci"><b>${esc(l)}</b></div>`; const x = metric(scale(l, k(r))); return `<div class="rci">• <span>${esc((x.qty ? x.qty + ' ' : '') + x.name)}${x.from ? ` <small class="mut">(ok. – ${esc(x.from)})</small>` : ''}</span></div>`; }).join('');
+  const srcOf = r => { const m = String(r.src || '').match(/^https:\/\/(?:www\.)?([a-z0-9.-]+)\//i); return m ? `<p class="mut">Według: <a href="${esc(r.src)}" target="_blank" rel="noopener"${N && N.openUrl ? ` onclick="N.openUrl(this.href);return false"` : ''}>${/aniagotuje/.test(m[1]) ? 'Ania Gotuje' : /gordonramsay/.test(m[1]) ? 'Gordon Ramsay' : esc(m[1])}</a></p>` : r.est ? '<p class="mut">Proste danie, ilości orientacyjne. Popraw po swojemu.</p>' : ''; };
   function vOne() {
     const r = cur(); if (!r || r.del) { V = { v: 'list' }; return vList(); }
-    return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + varBar(r) + img(pic(r.id), 'rcm') + `<label>Dział<select onchange="rcMove(this)">${cats().map(c => `<option${c === catOf(r) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">＋ Nowy dział…</option></select></label>${r.time ? `<p class="mut">⏱ ${esc(r.time)}</p>` : ''}${empty(r) ? `<div class="card">Nie ma jeszcze przepisu. <button class="b pri" style="width:100%;margin-top:8px" onclick="rcEdit('${r.id}')">✏️ Uzupełnij</button></div>` : ''}
+    return bar(esc(r.name), true, `<button class="b" onclick="rcStar()">${r.fav ? '⭐' : '☆'}</button><button class="b" onclick="rcEdit('${r.id}')">✏️</button>`) + (r.next ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + varBar(r) + img(pic(r.id), 'rcm') + `<label>Dział<select onchange="rcMove(this)">${cats().map(c => `<option${c === catOf(r) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">＋ Nowy dział…</option></select></label>${r.time ? `<p class="mut">⏱ ${esc(r.time)}</p>` : ''}${srcOf(r)}${empty(r) ? `<div class="card">Nie ma jeszcze przepisu. <button class="b pri" style="width:100%;margin-top:8px" onclick="rcEdit('${r.id}')">✏️ Uzupełnij</button></div>` : ''}
       <div class="rcp"><b>${r.yl ? 'Ile razy (' + esc(r.yl) + ')' : 'Porcje'}</b><button class="b" onclick="rcPor(-1)">−</button><strong>${fmt(V.p)}</strong><button class="b" onclick="rcPor(1)">＋</button><button class="b" onclick="rcMul(.5)">×½</button><button class="b" onclick="rcMul(2)">×2</button></div>
       ${k(r) !== 1 ? `<p class="mut">Ilości przeliczone ${r.yl ? 'z przepisu na ' + esc(r.yl) : 'z ' + (r.portions || 4) + ' porcji'}. Czasu pieczenia i formy to nie zmienia.</p>` : ''}
       <div class="card"><h2>Składniki</h2>${ingList(r)}<button class="b pri" style="width:100%;margin-top:10px" onclick="rcHave()">🛒 Na listę zakupów</button><button class="b" style="width:100%;margin-top:8px" onclick="rcShare()">📤 Udostępnij przepis</button>${window.FRAME ? '' : '<button class="b" style="width:100%;margin-top:8px" onclick="rcPlan()">📅 Zaplanuj (jadłospis)</button>'}${window.spizUse && lines(r).length ? '<button class="b" style="width:100%;margin-top:8px" onclick="rcUsed()">🥫 Ugotowane – odejmij ze Spiżarni</button>' : ''}</div>
@@ -242,7 +244,7 @@
   // ---- pojedynczy posiłek do jadłospisu ----
   window.rcPlan = () => go2({ v: 'plan', id: V.id, p: V.p });
   function vPlan() {
-    const r = cur(), meal = catOf(r) === 'Śniadania i kolacje' ? 'Kolacja' : 'Obiad';
+    const r = cur(), meal = catOf(r) === 'Śniadania' ? 'Śniadanie' : catOf(r) === 'Kolacje' ? 'Kolacja' : 'Obiad';
     return bar('Zaplanuj: ' + esc(r.name), true) + `<label>Dzień<input type="date" id="rpd" value="${today()}"></label><label>Posiłek<select id="rpm">${MEALS.map(m => `<option${m === meal ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
       <p class="mut">${r.yl ? 'Ilość: ' + fmt(V.p) + ' × ' + esc(r.yl) : 'Porcje: ' + fmt(V.p)}</p><button class="b pri rcst" onclick="rcPlanGo()">📅 Dodaj do jadłospisu</button>`;
   }
@@ -265,27 +267,46 @@
       rcOpen(); go2({ v: 'have', jobs: J });
     };
   }
+  // ---- wpisywanie jadłospisu: jedno okno na cały tydzień, stuknięcie = wpisane, potem samo przechodzi do następnego dnia ----
   {
-    window.menuAdd = (date, rec) => {
-      const m = rec || { date, meal: 'Obiad', dish: '' }, L = all(), known = rec && recipeOf(rec);
-      const own = dishes().map(d => d.name).filter(n => !L.some(r => r.name.toLowerCase() === n.toLowerCase()));
-      const cur = known ? 'r:' + known.id : m.dish && own.includes(m.dish) ? 'd:' + m.dish : m.dish ? '+' : '';
-      const op = (v, n) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(n)}</option>`;
-      sheet(`<h2>🍲 ${fmtD(m.date)}</h2><label>Posiłek<select id="mm">${MEALS.map(x => `<option${x === m.meal ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
-      <label>Danie<select id="mr"><option value="">— wybierz —</option>${cats().map(c => { const R = L.filter(r => catOf(r) === c); return R.length ? `<optgroup label="${esc(c)}">${R.slice().sort((a, b) => full(a).localeCompare(full(b), 'pl')).map(r => op('r:' + r.id, full(r))).join('')}</optgroup>` : ''; }).join('')}${own.length ? `<optgroup label="Dania i składniki">${own.map(n => op('d:' + n, n)).join('')}</optgroup>` : ''}${op('+', '✏️ Inne – wpiszę')}</select></label>
-      <input id="md" placeholder="nazwa dania" value="${esc(m.dish)}" style="display:${cur === '+' ? 'block' : 'none'}">
-      <div class="btns" style="margin-top:12px">${rec ? '<button class="b danger" id="mx">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="mok">Zapisz</button></div>${known ? '<button class="b" id="mrv" style="width:100%;margin-top:8px">📖 Przepis</button>' : ''}`);
-      $('#mr').onchange = e => { $('#md').style.display = e.target.value === '+' ? 'block' : 'none'; if (e.target.value === '+') $('#md').value = ''; };
-      $('#mok').onclick = () => {
-        const v = $('#mr').value, r = v.startsWith('r:') && byId('recipes', v.slice(2)), name = r ? r.name : v.startsWith('d:') ? v.slice(2) : v === '+' ? $('#md').value.trim() : '';
-        if (!name) return toast('Wybierz danie z listy');
-        m.dish = name; m.meal = $('#mm').value;
-        if (r) { if (m.rid !== r.id || !m.por) m.por = r.portions || 4; m.rid = r.id; } else { delete m.rid; delete m.por; }
-        put('menu', m); closeSheet(); render();
-      };
-      if (rec) $('#mx').onclick = () => { del('menu', rec.id); closeSheet(); render(); };
-      if (known) $('#mrv').onclick = () => { closeSheet(); rcOpen(); go2({ v: 'one', id: known.id, p: rec.por || known.portions || 4 }); };
-    };
+    const DN = DOW, DNF = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+    const OUT = ['Zamawiamy pizzę', 'Jemy na mieście', 'U dziadków', 'Resztki z wczoraj', 'Każdy sam sobie'], outRx = /zam[aó]wi|na mieście|restaurac|dziadk|babci|resztk|sam sobie|mcdonald|kebab z|na wynos/i;
+    const CM = { 'Śniadanie': ['Śniadania'], Obiad: ['Dania obiadowe', 'Zupy', 'Makarony'], Kolacja: ['Kolacje'] };
+    let A = null;
+    const week = () => { const d = new Date(A.date + 'T12:00'), k = (d.getDay() + 6) % 7; return [...Array(7)].map((_, i) => { const x = new Date(d); x.setDate(d.getDate() - k + i); return isoD(x); }); };
+    const at = (d, m) => live('menu').filter(x => x.date === d && x.meal === m), lo = s => String(s || '').trim().toLowerCase();
+    const often = () => { const n = {}; live('menu').filter(m => m.meal === A.meal).forEach(m => { const k = lo(m.dish); (n[k] = n[k] || { d: m.dish, n: 0 }).n++; }); return Object.values(n).sort((a, b) => b.n - a.n).slice(0, 6).map(x => x.d); };
+    const chip = (name, cls) => `<button class="chip${at(A.date, A.meal).some(m => lo(m.dish) === lo(name)) ? ' on' : ''}${cls || ''}" data-dish="${esc(name)}">${esc(name)}</button>`;
+    const sugg = () => { const q = lo(A.q), L = all(), own = dishes().map(d => d.name).filter(n => !L.some(r => lo(r.name) === lo(n)));
+      if (q) { const H = [...new Set(L.map(r => r.name).concat(own, live('menu').map(m => m.dish)))].filter(n => lo(n).includes(q)).slice(0, 12); return `<div class="chips">${H.some(n => lo(n) === q) ? '' : `<button class="chip mnw" data-dish="${esc(A.q.trim())}">＋ Wpisz „${esc(A.q.trim())}”</button>`}${H.map(n => chip(n)).join('')}</div>`; }
+      const of = often(), sec = (t, h) => h ? `<div class="mnl">${t}</div><div class="chips">${h}</div>` : '', by = c => L.filter(r => inCat(r, c)).map(r => r.name).sort((a, b) => a.localeCompare(b, 'pl')), first = CM[A.meal] || [], rest = cats().filter(c => !first.includes(c) && !/Półprodukty|Przetwory|Napoje/.test(c));
+      const ul = live('menus').map(m => m.name).filter(Boolean).slice(0, 4).map(n => 'Zamawiamy: ' + n);
+      return sec('Najczęściej', of.map(n => chip(n)).join('')) + first.map(c => sec(c, by(c).filter(n => !of.some(o => lo(o) === lo(n))).map(n => chip(n)).join(''))).join('') + sec('Poza domem i bez gotowania', OUT.concat(ul).map(n => chip(n, ' mno')).join('')) + `<details class="mnd"${A.more ? ' open' : ''}><summary>Wszystkie inne dania</summary>${rest.map(c => sec(c, by(c).map(n => chip(n)).join(''))).join('')}${sec('Dania i składniki', own.map(n => chip(n)).join(''))}</details>`; };
+    const list = () => { const e = $('#mnS'); if (!e) return; e.innerHTML = sugg(); const d = e.querySelector('.mnd'); if (d) d.ontoggle = () => { A.more = d.open; }; };
+    function draw2() {
+      const W = week(), cur = at(A.date, A.meal), i = W.indexOf(A.date);
+      sheet(`<div class="mnh"><h2>${esc(A.meal)}, ${DNF[i]} ${+A.date.slice(8)}.${A.date.slice(5, 7)}</h2><button class="b" id="mnX">Gotowe</button></div>
+        <div class="mnt">${MEALS.map(m => `<button class="${m === A.meal ? 'on' : ''}" data-meal="${m}">${m}</button>`).join('')}</div>
+        <div class="mnw7">${W.map((d, k) => { const n = at(d, A.meal); return `<button class="${d === A.date ? 'on' : ''}${n.length ? ' has' : ''}" data-day="${d}"><b>${DN[k]}</b><small>${n.length ? esc(n.map(x => x.dish).join(', ')) : +d.slice(8)}</small></button>`; }).join('')}</div>
+        ${cur.length ? `<div class="mnc">${cur.map(m => { const r = recipeOf(m); return `<div><b>${esc(m.dish)}</b>${r ? `<button class="b sm" data-rec="${m.id}">Przepis</button>` : ''}<button class="b sm" data-del="${m.id}" aria-label="Usuń ${esc(m.dish)}">✕</button></div>`; }).join('')}<div class="btns"><button class="b sm" id="mnAll">To samo we wszystkie puste dni</button></div></div>` : ''}
+        <div class="mni"><input id="mnQ" value="${esc(A.q)}" maxlength="80" placeholder="Wpisz cokolwiek" autocomplete="off" enterkeyhint="done"><button class="b" id="mnM" aria-label="Podyktuj">🎤</button><button class="b pri" id="mnA">Dodaj</button></div><div id="mnS"></div>`);
+      list(); const q = $('#mnQ');
+      q.oninput = () => { A.q = q.value; list(); }; q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q.blur(); pick(q.value); } };
+      $('#mnA').onclick = () => pick(q.value); $('#mnM').onclick = () => listen('Co jemy?', t => pick(cap(String(t).trim().replace(/[.!]+$/, ''))));
+      $('#mnX').onclick = () => { closeSheet(); render(); };
+      $('#mnAll') && ($('#mnAll').onclick = () => { let n = 0; week().filter(d => d >= today() && !at(d, A.meal).length).forEach(d => cur.forEach(m => { save(m.dish, d); n++; })); toast(n ? 'Wpisane w puste dni' : 'Nie ma już pustych dni od dziś'); draw2(); });
+      $('#sheet').onclick = e => { const b = e.target.closest('button'); if (!b || !A || !$('#mnQ')) return; const x = b.dataset; if (x.dish) pick(x.dish); else if (x.meal) { A.meal = x.meal; A.q = ''; draw2(); } else if (x.day) { A.date = x.day; A.q = ''; draw2(); } else if (x.del) { del('menu', x.del); draw2(); } else if (x.rec) { const m = byId('menu', x.rec), r = recipeOf(m); closeSheet(); rcOpen(); go2({ v: 'one', id: r.id, p: m.por || r.portions || 4 }); } };
+    }
+    const save = (dish, d) => { const r = all().find(x => lo(x.name) === lo(dish)), m = { date: d || A.date, meal: A.meal, dish: r ? r.name : dish }; if (r) { m.rid = r.id; m.por = r.portions || 4; } else if (outRx.test(dish)) m.out = 1; put('menu', m); };
+    function pick(t) {
+      t = String(t || '').trim(); if (!t) return toast('Wpisz albo wybierz danie'); const had = at(A.date, A.meal), same = had.find(m => lo(m.dish) === lo(t));
+      A.q = ''; if (same) { del('menu', same.id); return draw2(); }   // drugie stuknięcie usuwa
+      save(t); const W = week(), i = W.indexOf(A.date), nx = had.length ? null : W.slice(i + 1).find(d => !at(d, A.meal).length);
+      toast(t + ' – ' + DNF[i]); if (nx) A.date = nx; const y = $('#sheet').scrollTop; draw2(); $('#sheet').scrollTop = y;
+    }
+    window.menuAdd = (date, rec, meal) => { A = { date: rec ? rec.date : date || today(), meal: (rec && rec.meal) || meal || 'Obiad', q: '', more: false }; draw2(); };
+    // cały poprzedni tydzień do pustych miejsc tego, który jest na ekranie
+    window.menuCopy = () => { const W = weekDays(menuWk), Q0 = weekDays(menuWk - 1); let n = 0; const free = {}; W.forEach(d => MEALS.forEach(m => { free[d + m] = !at(d, m).length; })); live('menu').filter(m => Q0.includes(m.date)).forEach(m => { const d = W[Q0.indexOf(m.date)]; if (d < today() || !free[d + m.meal]) return; const o = { date: d, meal: m.meal, dish: m.dish }; ['rid', 'por', 'out'].forEach(k => { if (m[k]) o[k] = m[k]; }); put('menu', o); n++; }); toast(n ? 'Skopiowane posiłki: ' + n : 'Nie ma czego skopiować na dni od dziś'); render(); };
   }
 
   // ---- gotowanie: jedna czynność na ekran, a przy niej dokładnie to, co trzeba teraz naszykować ----
@@ -321,7 +342,7 @@
   const MEAT = /karkow|lopatk|bocz|schab|wolow|wieprz|zeber|indyk|kurcza|poledwic|szynk|golonk/, SERVE = /podania|dekorac|posyp|na wierzch/;
   const stemOf = w => IRR.find(x => x.test(w)) || new RegExp('^' + w.slice(0, Math.max(4, w.length - 2)) + '[a-z]{0,4}$');
   // rzeczownik składnika: pierwszy wyraz, który nie jest miarą ani przymiotnikiem
-  const keysOf = l => { const n = metric(bare(l)).name; return n.split(/,|\slub\s|\salbo\s|\si\s/).map(p => { const W = wordsP(p).filter(w => w.length > 2 && !SKIP.test(w)); return W.find(w => IRR.some(x => x.test(w))) || W.find(w => !ADJ.test(w)) || W[0]; }).filter(Boolean).map(stemOf).concat(MEAT.test(plain(n)) ? [/^mies/] : [], /(^|\s)jaj/.test(plain(n)) ? [IRR[5], IRR[6]] : []); };
+  const keysOf = l => { const n = metric(bare(l)).name; return n.split(/,|\slub\s|\salbo\s|\si\s/).map(p => { const W = wordsP(p).filter(w => w.length > 2 && !SKIP.test(w)); return W.find(w => IRR.some(x => x.test(w))) || W.find(w => !ADJ.test(w)) || W.find(w => !/(ego|ej|ych|ich|owy|owa|owe|ny|na|ne)$/.test(w)) || W[0]; }).filter(Boolean).map(stemOf).concat(MEAT.test(plain(n)) ? [/^mies/] : [], /kurcza/.test(plain(n)) ? [/^kurcza/] : [], /placki tort/.test(plain(n)) ? [/^plac(ek|k)/] : [], /(^|\s)jaj/.test(plain(n)) ? [IRR[5], IRR[6]] : []); };
   // (bez „lookbehind” w wyrażeniu – starszy Safari na iPhonie nie wczytałby całego pliku)
   const pieces = s => { const out = []; String(s).trim().split(/\.\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])/).forEach((x, i, a) => { x = x.trim() + (i < a.length - 1 ? '.' : ''); const p = out[out.length - 1]; if (p && /(^|\s|\()(ok|np|tj|itp|min|godz|ew|szt)\.$/i.test(p)) out[out.length - 1] = p + ' ' + x; else if (x) out.push(x); }); return out; };
   function auto(r) {
@@ -330,7 +351,7 @@
     const own = [5, 6].filter(i => I.some(x => String(x.keys[0]) === String(IRR[i])));   // osobno wypisane białka/żółtka: wtedy „jajka” ich nie zastępują
     const heads = [...new Set(I.map(x => x.head))].filter(Boolean), used = {}, out = [];
     (r.steps || []).forEach((s, si) => pieces(s.t).forEach(t => {
-      const W = wordsP(t), low = plain(t), all0 = /skladnik/.test(low);
+      const W = wordsP(t), low = plain(t), all0 = /skladnik|wszystko do miski/.test(low);
       const inHead = h => wordsP(h).some(w => w.length > 3 && W.some(x => stemOf(w).test(x)));
       const twin = (x, H) => H.some(y => y !== x && y.head !== x.head && String(y.keys[0]) === String(x.keys[0]));
       let hit = [];
@@ -420,6 +441,7 @@
   const thumbsE = ref => pics(ref).map(f => `<span class="rcth">${img(f, '')}<button onclick="rcDrop('${f.id}',this)">✕</button></span>`).join('');
   const vEdit = () => bar('Przepis', true) + `<label>Nazwa<input id="rn" value="${esc(E.name)}" oninput="rcSet('name',this.value)"></label>
     <label>Dział<select onchange="rcSetCat(this)">${cats().map(c => `<option${c === E.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">＋ Nowy dział…</option></select></label>
+    <label>Także w dziale<select onchange="rcCat2(this.value)"><option value="">nigdzie więcej</option>${cats().filter(c => c !== E.cat).map(c => `<option${c === E.cat2 ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
     <div class="rcr"><label>Wariant dania (opcjonalnie)<input value="${esc(grpOf(E))}" placeholder="np. Spaghetti" oninput="rcSet('grp',this.value.trim())"></label><label>Nazwa wariantu<input value="${esc(grpOf(E) ? vrOf(E) : '')}" placeholder="np. Carbonara" oninput="rcSet('vr',this.value.trim())"></label></div>
     <div class="rcr"><label>${E.yl ? 'Ile razy' : 'Porcje'}<input type="number" min="1" value="${E.portions}" oninput="rcSet('portions',+this.value)"></label><label>Czas<input value="${esc(E.time || '')}" placeholder="np. 45 min" oninput="rcSet('time',this.value)"></label></div>
     <label>Przelicznik zamiast porcji (opcjonalnie)<input value="${esc(E.yl || '')}" placeholder="np. 500 g mąki" oninput="rcSet('yl',this.value.trim())"></label>
@@ -428,6 +450,7 @@
     <b>Kroki</b>${E.steps.map((s, i) => `<div class="card"><div class="rcr"><b>Krok ${i + 1}</b><button class="b" onclick="rcDel(${i})">🗑️</button></div><textarea rows="3" placeholder="np. Piecz 40 min w 180°C" oninput="rcStepT(${i},this.value)">${esc(s.t)}</textarea><div id="ph_${s.id}">${thumbsE(s.id)}</div><button class="b" onclick="rcPhoto('${s.id}')">📷 Zdjęcie kroku</button></div>`).join('')}
     <button class="b" onclick="rcAdd()">＋ Następny krok</button><button class="b pri rcst" onclick="rcSave()">💾 Zapisz przepis</button>${byId('recipes', E.id) ? '<button class="b" onclick="rcRemove()">🗑️ Usuń przepis</button>' : ''}`;
   window.rcSet = (f, v) => { E[f] = v; }; window.rcStepT = (i, v) => { E.steps[i].t = v; };
+  window.rcCat2 = v => { E.cat2 = v; };
   window.rcSetCat = s => { if (s.value === '+') { const n = (prompt('Nazwa nowego działu:') || '').trim(); if (n) E.cat = n; draw(); } else E.cat = s.value; };
   window.rcAdd = () => { E.steps.push({ id: uid(), t: '' }); draw(); };
   window.rcDel = i => { if ((E.steps[i].t || pics(E.steps[i].id).length) && !confirm('Usunąć krok?')) return; E.steps.splice(i, 1); draw(); };
@@ -436,6 +459,7 @@
   window.rcSave = () => {
     E.name = (E.name || '').trim(); if (!E.name) return toast('Wpisz nazwę przepisu');
     E.portions = E.portions > 0 ? E.portions : 4;
+    delete E.est;   // po własnej zmianie to już Wasz przepis
     E.steps = E.steps.filter(s => (s.t || '').trim() || pics(s.id).length);
     const old = byId('recipes', E.id); if (old) (old.steps || []).filter(s => !E.steps.some(n => n.id === s.id)).forEach(s => pics(s.id).forEach(f => dropFile(f.id)));
     put('recipes', JSON.parse(JSON.stringify(E))); added = []; toast('Zapisano'); go2({ v: 'one', id: E.id, p: E.portions });
@@ -494,8 +518,40 @@
     if (byId('recipes', id)) return;
     D.recipes.push({ id, u: 1, by: '', name, cat, portions: 4, time: '', ing: '', steps: [] }); P['recipes|' + id] = 1; saveAll(); schedSync(4000);
   });
+  // śniadania, obiady i kolacje (27.12): src = ilości i czasy sprawdzone na podanej stronie, kroki własnymi słowami; bez src = proste, orientacyjne ilości; placuszki taty czekają na jego przepis
+  [["rc_jajszynka", "Jajecznica na szynce", "Śniadania", "10 min", ["8 jajek", "150 g szynki", "20 g masła", "szczypiorek", "sól i pieprz (do smaku)"], ["Pokrój szynkę w kostkę i podsmaż ją na maśle.", "Wbij jajka i mieszaj na małym ogniu, aż się zetną.", "Dopraw i posyp szczypiorkiem."], { grp: "Jajecznica", vr: "Na szynce" }],
+   ["rc_jajboczek", "Jajecznica na boczku", "Śniadania", "12 min", ["8 jajek", "150 g boczku wędzonego", "1 cebula", "pieprz (do smaku)"], ["Pokrój boczek w kostkę i wytop go na patelni.", "Dodaj pokrojoną cebulę i smaż, aż się zeszkli.", "Wbij jajka i mieszaj na małym ogniu, aż się zetną.", "Dopraw pieprzem. Boczek jest słony, więc sól dodaj dopiero po spróbowaniu."], { grp: "Jajecznica", vr: "Na boczku" }],
+   ["rc_jajramsay", "Jajecznica Gordona Ramsaya", "Śniadania", "5 min", ["6 zimnych jajek", "15 g masła", "1 łyżeczka crème fraîche (albo gęstej śmietany)", "szczypiorek", "sól i pieprz (do smaku)"], ["Wbij jajka do głębokiego garnka i dodaj masło. Na razie nie sól.", "Postaw na dużym ogniu i cały czas mieszaj szpatułką.", "Po 30 sekundach zdejmij z ognia i mieszaj dalej ok. 10 sekund. Wróć na ogień i powtarzaj tak przez 3 minuty.", "Pod koniec dopraw solą i pieprzem.", "Wmieszaj śmietanę, żeby jajka przestały się ścinać. Podaj ze szczypiorkiem."], { grp: "Jajecznica", vr: "Gordona Ramsaya", src: "https://www.gordonramsayrestaurants.com/recipes/scrambled-eggs/amp" }],
+   ["rc_tosty", "Tosty z serem", "Śniadania", "10 min", ["8 kromek chleba tostowego", "8 plastrów sera żółtego", "40 g masła", "ketchup (do podania)"], ["Posmaruj kromki masłem z zewnętrznej strony.", "Włóż ser między kromki i zapiekaj w tosterze, aż się zrumienią."]],
+   ["rc_parowki", "Parówki", "Śniadania", "8 min", ["8 parówek", "pieczywo", "ketchup i musztarda (do podania)"], ["Zagotuj wodę i zdejmij garnek z ognia.", "Włóż parówki na ok. 5 minut do gorącej wody, żeby nie popękały.", "Małym dzieciom pokrój parówkę wzdłuż na ćwiartki, a potem na małe kawałki."]],
+   ["rc_placuszki", "Placuszki serowe taty", "Śniadania", "", [], []],
+   ["rc_owsianka", "Owsianka", "Śniadania", "20 min", ["85 g płatków owsianych", "360 ml mleka", "1 łyżeczka miodu lub cukru", "owoce, orzechy albo cynamon (do podania)"], ["Wsyp płatki do garnka, wlej mleko i postaw na średnim ogniu.", "Gdy zacznie się gotować, zmniejsz ogień i gotuj, mieszając, aż zgęstnieje. Płatki górskie potrzebują ok. 5 minut więcej niż zwykłe.", "Osłódź i podaj z dodatkami."], {"portions": 2, "src": "https://aniagotuje.pl/przepis/owsianka-na-mleku"}],
+   ["rc_platki", "Płatki śniadaniowe", "Śniadania", "2 min", ["200 g płatków śniadaniowych", "1 l mleka"], ["Wsyp płatki do misek i zalej mlekiem."]],
+   ["rc_kanapki", "Kanapki", "Śniadania", "10 min", ["1 chleb", "masło", "200 g szynki", "200 g sera żółtego", "2 pomidory", "1 ogórek"], ["Posmaruj chleb masłem.", "Ułóż wędlinę, ser i warzywa."], { cat2: "Kolacje" }],
+   ["rc_kielbaski", "Kiełbaski", "Kolacje", "15 min", ["8 kiełbasek", "1 łyżka oleju", "pieczywo", "musztarda i ketchup (do podania)"], ["Natnij kiełbaski z obu stron.", "Smaż na średnim ogniu ok. 10 minut, obracając, aż będą rumiane i gorące w środku."]],
+   ["rc_hotdogi", "Hot dogi", "Kolacje", "15 min", ["8 bułek do hot dogów", "8 parówek", "ogórki konserwowe", "prażona cebulka", "ketchup, musztarda, majonez (do podania)"], ["Podgrzej parówki w gorącej wodzie.", "Podpiecz bułki kilka minut w piekarniku.", "Włóż parówki do bułek, dodaj ogórki, cebulkę i sosy."]],
+   ["rc_tortille", "Tortille", "Kolacje", "25 min", ["8 placków tortilli", "500 g piersi z kurczaka", "1 papryka", "1 puszka kukurydzy", "sałata", "150 g sera żółtego", "200 g jogurtu naturalnego", "1 ząbek czosnku", "przyprawa do kurczaka"], ["Pokrój kurczaka w paski, dopraw i usmaż na złoto, aż w środku nie będzie różowy.", "Wymieszaj jogurt z przeciśniętym czosnkiem.", "Podgrzej placki, nałóż sos, kurczaka i dodatki. Zawiń."]],
+   ["rc_hamburgery", "Hamburgery", "Kolacje", "40 min", ["1 kg mielonej wołowiny (np. antrykot, pręga, łata)", "1 średnia cebula (ok. 150 g)", "1 jajko", "2 płaskie łyżeczki soli", "1 płaska łyżeczka pieprzu", "6 bułek do hamburgerów", "1 duży pomidor", "1 mała cebula (do bułek)", "1 kulka mozzarelli lub kawałek żółtego sera", "2 korniszony lub ogórki kiszone", "sałata lub rukola"], ["Połącz mięso z drobno posiekaną cebulą, jajkiem, solą i pieprzem.", "Uformuj 6 płaskich kotletów, trochę szerszych niż bułki.", "Smaż na mocno rozgrzanej patelni, aż w środku nie będą różowe.", "Podpiecz bułki i złóż hamburgery z serem i warzywami."], {"portions": 6, "src": "https://aniagotuje.pl/przepis/burgery-wolowe"}],
+   ["rc_pesto", "Spaghetti z pesto", "Kolacje", "15 min", ["400 g spaghetti", "190 g pesto (1 słoik)", "50 g parmezanu", "sól do wody"], ["Ugotuj makaron w osolonej wodzie. Zostaw pół szklanki wody z gotowania.", "Odcedź makaron i wymieszaj z pesto oraz odrobiną tej wody.", "Posyp parmezanem."]],
+   ["rc_omlet", "Omlet puszysty", "Śniadania", "30 min", ["4 jajka", "80 g mąki pszennej (4 pełne łyżki)", "1 łyżeczka cukru", "masło klarowane lub olej (do smażenia)"], ["Postaw patelnię na małym ogniu, niech się powoli nagrzewa. Przesiej mąkę.", "Oddziel białka od żółtek.", "Ubij białka na sztywno, pod koniec dodaj cukier i miksuj jeszcze ok. 30 sekund.", "Dodaj żółtka i miksuj tylko 5 sekund.", "Dodaj mąkę i delikatnie wymieszaj szpatułką.", "Posmaruj patelnię tłuszczem, wylej połowę masy i smaż ok. 4 minuty na małym ogniu.", "Odwróć i smaż najwyżej 2 minuty. Tak samo zrób drugi omlet."], {"portions": 2, "src": "https://aniagotuje.pl/przepis/perfekcyjny-omlet"}],
+   ["rc_pastajaj", "Pasta jajeczna", "Śniadania", "20 min", ["4 jajka", "70 g żółtego sera", "1 większy ogórek kiszony", "3 płaskie łyżki majonezu", "1 łyżka śmietany 18%", "1 łyżeczka musztardy", "0,5 łyżeczki soli", "szczypta pieprzu", "szczypiorek"], ["Ugotuj jajka na twardo, 10 minut. Zalej zimną wodą i obierz.", "Posiekaj jajka albo rozgnieć widelcem.", "Zetrzyj ser na grubych oczkach i dodaj do jajek.", "Dodaj majonez, musztardę, śmietanę, sól i pieprz.", "Dodaj ogórek pokrojony w drobną kostkę i wymieszaj.", "Posyp szczypiorkiem."], {"cat2": "Kolacje", "src": "https://aniagotuje.pl/przepis/pasta-jajeczna"}],
+   ["rc_nalesniki", "Naleśniki", "Śniadania", "30 min", ["230 g mąki pszennej", "3 jajka", "250 ml mleka", "250 ml wody (może być gazowana)", "4 łyżki oleju", "szczypta soli"], ["Wrzuć wszystko do miski i zmiksuj na gładkie ciasto.", "Jeśli masz czas, odstaw ciasto na 30 minut.", "Rozgrzej patelnię na średnim ogniu.", "Wlej małą chochlę ciasta i od razu rozprowadź je po dnie.", "Smaż 40–50 sekund, odwróć i smaż drugą stronę mniej więcej o połowę krócej. Wychodzi do 16 sztuk."], {"cat2": "Kolacje", "src": "https://aniagotuje.pl/przepis/jak-zrobic-ciasto-na-nalesniki"}],
+   ["rc_pankejki", "Pankejki", "Śniadania", "45 min", ["160 g mąki tortowej", "180 ml mleka", "50 g jogurtu naturalnego", "2 jajka", "15 g drobnego cukru", "1 płaska łyżeczka sody", "15 g masła", "szczypta soli", "syrop lub dżem (do podania)"], ["Roztop masło i odstaw, żeby przestygło.", "Ubij jajka z cukrem i solą, aż cukier się rozpuści. Może to potrwać do 10 minut.", "Przesiej mąkę z sodą i dodaj do jajek.", "Dodaj jogurt, mleko i masło. Wymieszaj delikatnie na gładkie ciasto.", "Rozgrzej patelnię na średnim ogniu i nakładaj małe placki o średnicy ok. 8 cm.", "Smaż ok. 1 minutę, odwróć i smaż drugą stronę trochę krócej. Wychodzi 14 sztuk."], {"src": "https://aniagotuje.pl/przepis/pankejki"}],
+   ["rc_krupnik", "Krupnik", "Zupy", "2 h 10 min", ["800 g kurczaka (np. 2 duże nogi)", "80 g kaszy jęczmiennej (6 łyżek)", "500 g ziemniaków", "1 marchew (ok. 160 g)", "1 pietruszka (ok. 100 g)", "1 mała cebula", "2 l wody", "1 liść laurowy", "2 ziarna ziela angielskiego", "1 płaska łyżeczka soli", "szczypta pieprzu i kurkumy", "natka i koperek"], ["Zalej mięso wodą, dodaj cebulę, liść laurowy i ziele. Zagotuj.", "Zmniejsz ogień i gotuj pod przykryciem 60 minut, żeby zupa tylko lekko mrugała.", "Pokrój ziemniaki w większą kostkę, a marchew i pietruszkę w drobniejszą.", "Wyjmij mięso, cebulę i przyprawy. Obierz mięso z kości i skóry i wrzuć z powrotem.", "Dodaj warzywa, kaszę, sól i pieprz. Gotuj pod przykryciem 30 minut.", "Dodaj kurkumę i koperek, gotuj jeszcze 5 minut. Podaj z natką."], {"portions": 6, "src": "https://aniagotuje.pl/przepis/krupnik"}],
+   ["rc_curry", "Kurczak curry", "Dania obiadowe", "55 min", ["650 g piersi z kurczaka", "1 duża czerwona papryka (ok. 280 g)", "1 duża cebula (ok. 250 g)", "1 marchewka (ok. 140 g)", "3 ząbki czosnku", "4 cm świeżego imbiru", "250 ml mleczka kokosowego", "125 ml bulionu drobiowego", "4 łyżki oliwy lub oleju", "2 łyżki łagodnej pasty curry", "1 łyżka przyprawy curry", "ryż (do podania)"], ["Pokrój kurczaka w kostkę do 2 cm i wymieszaj z przyprawą curry.", "Rozgrzej olej i smaż posiekaną cebulę 5 minut na średnim ogniu.", "Dodaj pokrojoną marchewkę i paprykę. Smaż 10 minut bez przykrycia.", "Dodaj kurczaka, imbir i czosnek. Smaż 5 minut.", "Wlej bulion i mleczko kokosowe, dodaj pastę curry. Podgrzewaj 5 minut, aż kurczak w środku nie będzie różowy.", "Podaj z ryżem."], {"portions": 6, "src": "https://aniagotuje.pl/przepis/kurczak-curry"}],
+   ["rc_zapziem", "Zapiekanka ziemniaczana", "Dania obiadowe", "1 h 25 min", ["2 kg ziemniaków", "500 g cebuli (ok. 5 sztuk)", "400 g surowego wędzonego boczku", "100 g żółtego sera", "50 g sera cheddar", "150 g śmietanki 30%", "2 duże jajka", "3 łyżki oleju", "1 łyżeczka gałki muszkatołowej", "1 łyżeczka soli", "1 łyżeczka słodkiej papryki", "szczypta pieprzu"], ["Gotuj ziemniaki najwyżej 15 minut od zagotowania, potem odcedź i ostudź.", "Pokrój boczek w drobną kostkę i podsmaż go z olejem na średnim ogniu.", "Dodaj posiekaną cebulę i smaż, aż się zeszkli i lekko zarumieni.", "Włącz piekarnik: 180°C, góra–dół.", "Natłuść formę 20 × 30 cm. Ułóż połowę ziemniaków w plastrach, połowę boczku z cebulą i żółty ser.", "Ułóż resztę ziemniaków i posyp startym cheddarem.", "Wymieszaj jajka ze śmietanką i przyprawami, wylej na wierzch i rozłóż resztę boczku.", "Piecz 40 minut w 180°C, bez przykrycia."], {"portions": 8, "src": "https://aniagotuje.pl/przepis/zapiekanka-ziemniaczana"}],
+   ["rc_pasterska", "Zapiekanka pasterska", "Dania obiadowe", "1 h 25 min", ["Na farsz:", "600 g mielonej wołowiny", "100 g mrożonego groszku", "100 g marchewki", "100 g kukurydzy konserwowej", "150 g selera naciowego", "200 g cebuli", "2 ząbki czosnku", "2 łyżki koncentratu pomidorowego", "2 łyżki oleju", "1 łyżka mąki pszennej", "0,5 łyżeczki soli", "0,5 łyżeczki tymianku", "0,5 łyżeczki rozmarynu", "szczypta pieprzu", "Na puree:", "1,2 kg ziemniaków", "100 g masła", "50 ml mleka", "20 g parmezanu"], ["Smaż posiekaną cebulę na oleju 5–7 minut na średnim ogniu.", "Dodaj mięso, sól i zioła. Smaż ok. 5 minut, rozdrabniając mięso.", "Dodaj pokrojony seler, marchewkę i czosnek. Smaż 10 minut bez przykrycia.", "Dodaj koncentrat i mąkę, dobrze wymieszaj.", "Dodaj kukurydzę i groszek, smaż jeszcze 5 minut.", "Ugotuj obrane ziemniaki do miękkości. Utłucz je z masłem, ciepłym mlekiem i parmezanem.", "Włącz piekarnik: 180°C, góra–dół.", "Przełóż farsz do formy ok. 18 × 26 cm, na wierzchu rozłóż puree i zrób widelcem wzór.", "Piecz 20–25 minut bez przykrycia. Po 10 minutach sprawdź, czy się nie przypala."], {"portions": 6, "src": "https://aniagotuje.pl/przepis/zapiekanka-pasterska"}],
+   ["rc_zapiekanki", "Zapiekanki z pieczarkami", "Kolacje", "30 min", ["1 długa bagietka", "300 g pieczarek", "300 g mozzarelli w kostce", "1 łyżeczka ziół włoskich", "ketchup i szczypiorek (do podania)"], ["Włącz piekarnik: 200°C.", "Przekrój bagietkę wzdłuż, a potem w poprzek, na 4 części.", "Zetrzyj pieczarki i mozzarellę na dużych oczkach i wymieszaj z ziołami.", "Podpiekaj samą bagietkę ok. 2 minuty.", "Nałóż farsz i zapiekaj ok. 5 minut, aż brzegi się zarumienią. Pilnuj, bo szybko się przypieka.", "Podaj z ketchupem i szczypiorkiem."], {"src": "https://aniagotuje.pl/przepis/zapiekanki"}],
+   ["rc_quesadilla", "Quesadilla z kurczakiem", "Kolacje", "1 h", ["4 placki tortilli (ok. 26 cm)", "250 g piersi z kurczaka", "300 g mozzarelli w kostce", "100 g czerwonej papryki", "30 g czerwonej cebuli", "100 g kukurydzy konserwowej", "80 g pomidorków koktajlowych", "2 łyżki oleju", "1 łyżka masła klarowanego", "1 łyżeczka oregano", "0,5 łyżeczki soli", "0,5 łyżeczki słodkiej papryki", "0,5 łyżeczki ostrej papryki (dla dzieci pomiń)", "szczypta pieprzu i kuminu"], ["Pokrój kurczaka na kawałki 1–2 cm i wymieszaj z przyprawami.", "Smaż kurczaka na oleju ok. 10 minut, aż w środku nie będzie różowy. Zdejmij z patelni.", "Na tej samej patelni smaż paprykę i cebulę do 5 minut, żeby zostały chrupiące.", "Przetrzyj patelnię, posmaruj masłem i postaw na małym ogniu. Połóż placek i posyp go startą mozzarellą.", "Rozłóż połowę kurczaka, warzyw, kukurydzy i pomidorków. Posyp serem i przykryj drugim plackiem.", "Gdy spód się zarumieni, odwróć przy pomocy talerza i zarumień drugą stronę. Pokrój na 4 części.", "Tak samo zrób drugą porcję."], {"src": "https://aniagotuje.pl/przepis/quesadilla"}],
+   ["rc_pizza", "Pizza domowa", "Kolacje", "2 h 10 min", ["Na ciasto:", "500 g mąki pszennej typ 550", "300 ml ciepłej wody (najwyżej 35°C)", "7 g drożdży suszonych (1 saszetka)", "2 łyżki oliwy", "1 płaska łyżeczka soli", "Na wierzch:", "1 łyżka oliwy (do blachy)", "150 g pulpy pomidorowej", "70 g koncentratu pomidorowego", "1 łyżeczka oregano", "300 g mozzarelli w kostce", "100 g salami"], ["Rozpuść drożdże w ciepłej wodzie i odczekaj kilka minut.", "Dodaj mąkę, sól i oliwę. Wyrabiaj ciasto 8–10 minut.", "Przykryj ściereczką i odstaw w ciepłe miejsce na co najmniej 1 h.", "Włącz piekarnik: 220°C, góra–dół.", "Posmaruj blachę oliwą i rozciągnij na niej ciasto (ok. 40 × 30 cm).", "Wymieszaj pulpę, koncentrat i oregano. Rozsmaruj na cieście, zostawiając brzeg.", "Posyp większością startego sera, ułóż salami i dodaj resztę sera.", "Piecz ok. 25 minut w 220°C."], {"src": "https://aniagotuje.pl/przepis/domowa-pizza"}],
+   ["rc_gyros", "Sałatka gyros", "Kolacje", "45 min", ["800 g piersi z kurczaka", "2 łyżki oleju", "30 g przyprawy gyros", "2 łyżki majonezu", "4 łyżki gęstego jogurtu naturalnego", "2 małe ząbki czosnku", "3 łyżki soku z cytryny", "1 łyżka koperku", "1 duża puszka kukurydzy (400 g)", "150 g ogórków konserwowych", "150 g świeżego ogórka", "1 mała czerwona cebula", "150 g pomidorków koktajlowych", "1 duża papryka (ok. 300 g)", "150 g sałaty lodowej lub pekińskiej"], ["Pokrój kurczaka na małe kawałki i obtocz w przyprawie gyros. Nie dosalaj, jeśli przyprawa ma sól.", "Smaż na oleju ok. 10 minut, aż w środku nie będzie różowy. Ostudź do zimnego.", "Wymieszaj majonez, jogurt, czosnek, sok z cytryny i koperek.", "Odcedź kukurydzę i ogórki. Pokrój warzywa.", "Układaj warstwami: kurczak, ogórki, kukurydza, pomidorki z cebulą, sos, papryka, sałata.", "Trzymaj w lodówce i zjedz w 1–2 dni."], {"portions": 8, "src": "https://aniagotuje.pl/przepis/salatka-gyros"}]
+  ].forEach(([id, name, cat, time, ing, steps, x]) => {
+    if (byId('recipes', id) || live('recipes').some(r => String(r.name).toLowerCase() === name.toLowerCase())) return;
+    D.recipes.push(Object.assign({ id, u: 1, by: '', name, cat, portions: 4, time, ing: ing.join('\n'), steps: steps.map((t, i) => ({ id: id + '_' + i, t })) }, x || {})); if (ing.length && !(x && x.src)) byId('recipes', id).est = 1;   // ilości z głowy, nie z przepisu – oznaczone w widoku
+    P['recipes|' + id] = 1; saveAll(); schedSync(4000);
+  });
   // jednorazowo: bigos na kolacje, ciasto na pierogi do półproduktów (tylko telefon, po pierwszej synchronizacji)
-  if (!window.FRAME) setTimeout(() => [['rc_bigos', 'Śniadania i kolacje'], ['rc_pierogi', 'Półprodukty i bazy']].forEach(([id, cat]) => {
+  if (!window.FRAME) setTimeout(() => [['rc_bigos', 'Kolacje'], ['rc_pierogi', 'Półprodukty i bazy']].forEach(([id, cat]) => {
     const r = byId('recipes', id); if (r && !r.del && !r.catM && catOf(r) === 'Dania obiadowe') { r.cat = cat; r.catM = 1; put('recipes', r); }
   }), 9000);
 
