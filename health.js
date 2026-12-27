@@ -572,16 +572,15 @@ function courseIcs(id) {
   const c = byId('courses', id), now = Date.now();
   icsFile('kurs.ics', slots(c).filter(k => !isDone(c, k) && toDate(k).getTime() > now).map(k => { const s = toDate(k); return { uid: id + k.replace(/\W/g, ''), s, e: new Date(s.getTime() + 10 * 60000), t: '💊 ' + kidName(c.child) + ': ' + c.med + ' ' + fmtN(c.amt) + ' ' + c.unit + (c.how ? ' (' + c.how + ')' : ''), d: c.note || '', a: +c.pre || 0 }; }));
 }
-function reAlarms() {
-  if (!N || !N.setAlarms) return;
-  const now = Date.now(), L = [];
+function reAlarms() { if (N && N.setAlarms) try { N.setAlarms(JSON.stringify(alarmList(Date.now()).slice(0, 60))); } catch (e) { } }
+function alarmList(now) {
+  const L = [];
   live('courses').filter(c => !c.stop).forEach(c => slots(c).forEach(k => { const t = toDate(k).getTime(); const tt = t - (+c.pre || 0) * 6e4; if (!isDone(c, k) && t > now && tt < now + 7 * 864e5) L.push({ id: c.id + k, t: Math.max(tt, now + 3e4), ti: '💊 ' + kidName(c.child) + ' – ' + k.slice(11), tx: c.med + ' ' + fmtN(c.amt) + ' ' + c.unit + (c.how ? ' · ' + c.how.toUpperCase() : '') + (c.note ? ' · ' + c.note : '') }); }));
   // przypomnienie o następnej dawce (zaznaczone przy podaniu)
   live('doses').filter(d => d.remAt && toDate(d.remAt).getTime() > now).forEach(d => { if (live('doses').some(x => x.child === d.child && subOf(x) === subOf(d) && x.dt > d.dt)) return; L.push({ id: 'r' + d.id, t: toDate(d.remAt).getTime(), ti: '💊 ' + kidName(d.child) + ' – można podać', tx: d.med + ' · poprzednio ' + fmtN(d.amt) + ' ' + d.unit + ' o ' + d.dt.slice(11, 16) }); });
   live('vaccines').filter(v => v.next && !v.nextDone).forEach(v => { const t = toDate(v.next + 'T09:00').getTime(); if (t > now && t < now + 60 * 864e5) L.push({ id: 'v' + v.id, t, ti: '💉 Szczepienie', tx: kidName(v.child) + ': ' + (v.vac || (v.against || []).join(', ')) }); });
   if (window.extraAlarms) try { L.push(...extraAlarms(now)); } catch (e) { }
-  L.sort((a, b) => a.t - b.t);
-  try { N.setAlarms(JSON.stringify(L.slice(0, 60))); } catch (e) { }
+  return L.sort((a, b) => a.t - b.t);
 }
 
 // ---------- apteczka ----------

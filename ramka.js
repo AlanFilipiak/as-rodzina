@@ -1572,8 +1572,9 @@ if (!window.FRAME) {
   { const s0 = window.dashSub; window.dashSub = () => { const r = Object.assign({}, byId('frame', 'frame'), frPing()), on = r && r.seen && Date.now() - r.seen < 20 * 6e4;
     return Object.assign(s0 ? s0() : {}, { ramka: [r && r.seen ? (on ? '🟢 online' : '⚪ brak kontaktu') : 'połącz ramkę', r && r.seen && !on] }); }; }
   // alarm SOS z ramki
+  window.sosOk = id => { const a = byId('alerts', id); if (a) { a.ok = S.me || 1; put('alerts', a); sync(false); } };
   { const r0 = render; render = function () { r0(); const a = live('alerts').filter(x => x.at > Date.now() - 36e5 && x.at > (S.alSeen || 0)).sort((p, q) => q.at - p.at)[0];
       if (a) { if (S.alN !== a.id) { S.alN = a.id; saveAll(); if (N && N.notifyNow) N.notifyNow('🆘 ' + a.t, 'Ktoś nacisnął SOS na ramce – ' + new Date(a.at).toLocaleTimeString('pl-PL')); if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 800]); }
-        $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="background:#dc2626;color:#fff"><h2 style="margin:0">🆘 ${esc(a.t)}</h2><div>${new Date(a.at).toLocaleTimeString('pl-PL')}</div><button class="b" style="margin-top:8px" onclick="S.alSeen=Date.now();saveAll();render()">Przyjąłem</button></div>`); } }; }
+        $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="background:#dc2626;color:#fff"><h2 style="margin:0">🆘 ${esc(a.t)}</h2><div>${new Date(a.at).toLocaleTimeString('pl-PL')}</div><button class="b" style="margin-top:8px" onclick="S.alSeen=Date.now();saveAll();sosOk('${a.id}');render()">Przyjąłem</button></div>`); } }; }
 }
 if (window.FRAME && N && N.orient) setTimeout(() => N.orient(S.rOri || 'l'), 300);

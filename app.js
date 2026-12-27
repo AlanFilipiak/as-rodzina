@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.119';
+const WEB_VER = '1.9.120';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -762,9 +762,9 @@ function render() {
   if (!p && tab === 'more') ['sMe', 'sUrl', 'sKey', 'sCal', 'sRem', 'sKw', 'sWeb', 'sInst'].forEach(i => { const e = $('#' + i); if (e) e.onchange = saveSet; });
   setDot();
 }
-function startTab() {
-  if (!N) return;
-  const t = N.startTab();
+function startTab() { if (N) goTab(N.startTab()); }
+function goTab(t) {
+  t = String(t || '');
   if (t.startsWith('setup:')) { const [u, k] = t.slice(6).split('\n'); applyCfg(u, k); go('more'); return; }
   if (t === 'wsync') {   // 🔄 z widżetu: odhaczone → kupione, wyślij do arkusza i wróć na pulpit
     applyWidgetOps(); pushWidget(); toast('🔄 Odświeżam listę…');

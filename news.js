@@ -2,6 +2,11 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 78, d: '2026-12-27', v: '1.9.120', it: [
+    ['📱 iPhone dostaje widżety: zakupy, dzieci, zdrowie, wiadomości i kalendarzyk. Instrukcja jest w „Wiadomości i telefon” → „iPhone krok po kroku”.', 't'],
+    ['🗣️ Siri dopisuje zakupy, czyta listę i wysyła tekst na ramkę.', 't'],
+    ['🆘 SOS z ramki i pora na lek dzwonią na iPhonie głośno, nawet wyciszonym (przez Bark).', ''],
+    ['🚗 „Wracam do domu” albo własny tekst z telefonu pokazuje się dzieciom na ramce.', '']] },
   { n: 77, d: '2026-12-27', v: '1.9.119', it: [
     ['🕒 Każda wiadomość od dzieci ma dzień, datę i dokładną godzinę napisania, także w powiadomieniu.', ''],
     ['🔔 iPhone może dzwonić głośno nawet wyciszony, po podłączeniu darmowej aplikacji Bark w „Wiadomości i telefon”.', 't']] },
