@@ -1,3 +1,17 @@
+// ---------- wspólne szukanie: bez ogonków, myślników i spacji; gdy nic nie pasuje, dopuszcza literówkę i odmianę („nospa”, „no spy”, „noszpa” → No-Spa) ----------
+const srFold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/sz/g, 's').replace(/cz/g, 'c').replace(/rz/g, 'z').replace(/ch/g, 'h').replace(/y/g, 'i').replace(/v/g, 'w').replace(/([a-z])\1/g, '$1');
+const srWords = x => srFold(x).split(/[^a-z0-9]+/).filter(Boolean);
+function srLev(a, b) { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+// 0 = nazwa zaczyna się od szukanego, 1 = jest w nazwie, 2 = w opisie, 3 = podobne; -1 = nie pasuje
+function srRank(q, name, more) {
+  const W = srWords(q); if (!W.length) return 0; const cq = W.join(''), N = srWords(name), cn = N.join(''), all = cn + ' ' + srWords(more).join(' ');
+  if (cn.startsWith(cq)) return 0; if ((cq.length > 2 && cn.includes(cq)) || W.every(w => N.some(n => n.startsWith(w)))) return 1; if (W.every(w => all.includes(w))) return 2;
+  if (cq.length < 4) return -1; const max = cq.length > 7 ? 2 : 1, T = N.concat(N.slice(1).map((n, i) => N[i] + n));
+  return T.some(t => t.length >= 4 && t[0] === cq[0] && [0, 1].some(d => srLev(t.slice(0, cq.length + d), cq) <= max)) ? 3 : -1;
+}
+// najlepsze trafienia; podobne pokazuje tylko wtedy, gdy nie ma żadnego dokładnego
+function srFind(L, q, name, more) { const R = L.map(x => [srRank(q, name(x), more ? more(x) : ''), x]).filter(r => r[0] >= 0), ex = R.some(r => r[0] < 3); return { near: !ex && R.length > 0, L: R.filter(r => !ex || r[0] < 3).sort((a, b) => a[0] - b[0] || String(name(a[1])).localeCompare(name(b[1]), 'pl')).map(r => r[1]) }; }
+
 'use strict';
 /* AS Rodzina – apteczka domowa (leki, opatrunki, sprzęt, stany) i skaner etykiet leków (OCR offline) */
 
@@ -177,7 +191,7 @@ pStock = function () {
   const F = [['', 'Wszystko'], ['exp', '❗ Po terminie'], ['rx', '℞ Na receptę'], ['low', '🛒 Uzupełnij']];
   h += `<input id="kq" type="search" placeholder="🔍 Szukaj w apteczce (nazwa, na co…)" value="${esc(kitQ)}" oninput="kitQ=this.value;kitSearch()" style="margin-bottom:8px">
   <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="chips" style="margin:0">${F.map(([v, l]) => `<button class="chip${kitF === v ? ' on' : ''}" onclick="kitF='${v}';render()">${l}</button>`).join('')}</div>
-  ${grps.length ? `<select style="flex:1;min-width:160px" onchange="kitF=this.value;render()"><option value="">💊 Grupa leków…</option>${grps.map(g => `<option value="g:${esc(g)}"${kitF === 'g:' + g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</div>`;
+  ${grps.length ? `<select data-ns="1" style="flex:1;min-width:160px" onchange="kitF=this.value;render()"><option value="">💊 Grupa leków…</option>${grps.map(g => `<option value="g:${esc(g)}"${kitF === 'g:' + g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</div><div id="kr"></div>`;
   const fOk = s => !kitF || (kitF === 'exp' ? stockStat(s)[1] < 0 : kitF === 'rx' ? s.rx === 'Rx' : kitF === 'low' ? kitLow(s) : kitCat(s) === 'Leki' && 'g:' + (s.grp || 'Inne') === kitF);
   if (!st.filter(s => !wf || (s.where || '').toLowerCase() === wf).length) h += `<div class="card empty">${wf ? 'Pusto w: ' + esc(kitWhereF) + '.' : 'Apteczka jest pusta.'}<br>Zrób zdjęcie opakowania leku – „📷 Skanuj lek” odczyta nazwę i datę ważności.</div>`;
   KIT_CATS.forEach(([c, ic]) => {
@@ -187,30 +201,28 @@ pStock = function () {
     let lastG = null;
     h += `<div class="card"><h2>${ic} ${c} <span class="mut" style="font-weight:500">(${l.length})</span></h2><div class="list">${l.map(s => {
       const gh = c === 'Leki' && l.some(x => x.grp) && (s.grp || 'Inne') !== lastG ? `<div class="grp kg" style="margin-top:8px">${esc(lastG = s.grp || 'Inne')}</div>` : '';
-      const cnt = s.n !== '' && s.n != null;
-      const info = s.use || s.adult || s.child || s.avoid;
-      return gh + `<div class="it" data-s="${esc([s.name, s.grp, s.use, s.note, s.where].join(' ').toLowerCase())}"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${s.expOk ? stockStat(s)[0] : ''} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${[kExpTx(s), esc([(!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))].filter(Boolean).join(' · ')}</div></div>
-      ${cnt ? `<button class="b sm" onclick="kitAdj('${s.id}',-1)">−</button><b style="min-width:44px;text-align:center">${esc(fmtN(s.n))} <span class="mut" style="font-size:11px">${esc(s.unit || '')}</span></b><button class="b sm" onclick="kitAdj('${s.id}',1)">＋</button>` : ''}<button class="b sm" title="Na zakupy" onclick="toShop('${s.id}')">🛒</button></div>`;
+      return gh + kitRow(s, c, wf);
     }).join('')}</div></div>`;
   });
   if (kitQ) setTimeout(kitSearch, 0);
   return h;
 };
+function kitRow(s, c, wf) {
+  const cnt = s.n !== '' && s.n != null;
+  const info = s.use || s.adult || s.child || s.avoid;
+  return `<div class="it" data-s="${esc([s.name, s.grp, s.use, s.note, s.where].join(' ').toLowerCase())}"><div class="grow" onclick="${info ? 'kitInfo' : 'stockEdit'}('${s.id}')"><b>${esc(s.name)}</b> ${s.rx === 'Rx' ? '<span class="tag" title="na receptę">℞</span>' : ''} ${s.expOk ? stockStat(s)[0] : ''} ${kitLow(s) ? '<span class="tag red">uzupełnij</span>' : ''}<div class="mut">${[kExpTx(s), esc([(!cnt || !kitShows(c, 'n')) && s.qty, !wf && s.where && '📍 ' + s.where].filter(Boolean).join(' · '))].filter(Boolean).join(' · ')}</div></div>
+  ${cnt ? `<button class="b sm" onclick="kitAdj('${s.id}',-1)">−</button><b style="min-width:44px;text-align:center">${esc(fmtN(s.n))} <span class="mut" style="font-size:11px">${esc(s.unit || '')}</span></b><button class="b sm" onclick="kitAdj('${s.id}',1)">＋</button>` : ''}<button class="b sm" title="Na zakupy" onclick="toShop('${s.id}')">🛒</button></div>`;
+}
 PAGES.stock.r = pStock;
 let kitQ = '', kitF = '';
 // wyszukiwanie bez przerysowania strony (klawiatura zostaje otwarta)
+// szuka zawsze w całej apteczce, niezależnie od wybranej szuflady i grupy
 function kitSearch() {
-  const q = kNorm(kitQ);
-  $$('#main .card .list').forEach(L => {
-    let vis = 0, g = null, gv = 0;
-    [...L.children].forEach(el => {
-      if (el.classList.contains('kg')) { if (g) g.style.display = gv ? '' : 'none'; g = el; gv = 0; return; }
-      const ok = !q || kNorm(el.dataset.s || el.textContent).includes(q) || q.split(' ').every(w => kNorm(el.dataset.s || '').includes(w));
-      el.style.display = ok ? '' : 'none'; if (ok) { vis++; gv++; }
-    });
-    if (g) g.style.display = gv ? '' : 'none';
-    L.closest('.card').style.display = vis ? '' : 'none';
-  });
+  const kr = $('#kr'); if (!kr) return; const q = kitQ.trim(); let e = kr.nextElementSibling;
+  while (e) { e.style.display = q ? 'none' : ''; e = e.nextElementSibling; }
+  if (!q) { kr.innerHTML = ''; return; }
+  const F = srFind(live('stock'), q, s => s.name, s => [s.grp, s.use, s.note, s.where, s.sub].join(' '));
+  kr.innerHTML = `<div class="card"><h2>${F.near ? 'Podobne nazwy' : 'Znalezione'} <span class="mut" style="font-weight:500">(${F.L.length})</span></h2>${F.L.length ? `<div class="list">${F.L.slice(0, 60).map(s => kitRow(s, kitCat(s), '')).join('')}</div>` : `<p class="mut">Nie ma „${esc(q)}” w apteczce.</p>`}<button class="b" style="width:100%;margin-top:10px" onclick="kitQ='';$('#kq').value='';kitSearch()">Wyczyść szukanie</button></div>`;
 }
 
 // ---------- skaner etykiet (Tesseract, działa bez internetu) ----------

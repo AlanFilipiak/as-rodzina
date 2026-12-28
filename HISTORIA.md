@@ -61,3 +61,4 @@
 - 1.9.122 (2026-12-27): „Znajdź telefon” z iPhone’a – gdy ntfy.sh odrzuci lub zablokuje połączenie, prośba idzie przez arkusz do ramki (frame/ca_*), która dzwoni i odsyła stan; ponawianie wysyłki i powód błędu w czarnej skrzynce. Ramka 1.6.67.
 - 1.9.123 (2026-12-27): Bark – stałe id dzwonka, zdalne uciszanie (podmiana na sound=silence, potem delete=1), też po znalezieniu telefonu i po przyjęciu SOS. Ramka 1.6.68.
 - 1.9.124 (2026-12-28): Windows – aktualna wersja exe; wiadomości i SOS przy zminimalizowanym oknie (miganie, dymek), „Znajdź telefon” z komputera. Telefon i ramka bez zmian w działaniu.
+- 1.9.125 (2026-12-28): wspólne szukanie srRank/srFind (kit.js) w apteczce, podawaniu leku, listach wyboru i jadłospisie; apteczka szuka we wszystkich miejscach i grupach; lista wyboru (#pk) z nieprzezroczystym tłem. Ramka 1.6.69.

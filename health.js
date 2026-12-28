@@ -443,7 +443,7 @@ function doseDlg(o) {
   const restG = {}; rest.forEach(m => (restG[m.g || 'Inne'] = restG[m.g || 'Inne'] || []).push(m));
   const row = (v, t, sub) => `<div class="mr${v === $('#d_med').value ? ' on' : ''}" data-v="${esc(v)}">${t}${sub ? ' <span class="mut">' + sub + '</span>' : ''}</div>`;
   const tree = () => {
-    const q = norm($('#d_q').value.trim()), ws = q ? q.split(/\s+/) : [], ok = (n, g) => ws.every(w => norm(n).includes(w) || norm(g).includes(w));
+    const q = $('#d_q').value.trim(), RK = q ? kitL.map(x => srRank(q, x.name, x.grp)).concat(rest.map(m => srRank(q, m.n, m.g))) : [], top = RK.some(x => x >= 0 && x < 3) ? 2 : 3, ok = (n, g) => { if (!q) return true; const x = srRank(q, n, g); return x >= 0 && x <= top; };
     let h = '', kh = 0;
     Object.keys(kitG).forEach(g => { const L = kitG[g].filter(x => ok(x.name, g)); if (!L.length) return; kh += L.length;
       h += `<details class="mt"${q ? ' open' : ''}><summary>🧰 ${esc(g)} <span class="mut">${L.length}</span></summary>${L.map(x => { const bad = typeof stockStat === 'function' && stockStat(x)[1] < 0 && !x.expOk; return row(x.name, esc(x.name) + (bad ? ' ❗' : ''), [x.n !== '' && x.n != null ? fmtN(x.n) + ' ' + (x.unit || '') : '', x.where ? esc(x.where.replace('Szuflada ', 'Sz. ')) : ''].filter(Boolean).join(' · ')); }).join('')}</details>`; });
