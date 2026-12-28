@@ -62,3 +62,4 @@
 - 1.9.123 (2026-12-27): Bark – stałe id dzwonka, zdalne uciszanie (podmiana na sound=silence, potem delete=1), też po znalezieniu telefonu i po przyjęciu SOS. Ramka 1.6.68.
 - 1.9.124 (2026-12-28): Windows – aktualna wersja exe; wiadomości i SOS przy zminimalizowanym oknie (miganie, dymek), „Znajdź telefon” z komputera. Telefon i ramka bez zmian w działaniu.
 - 1.9.125 (2026-12-28): wspólne szukanie srRank/srFind (kit.js) w apteczce, podawaniu leku, listach wyboru i jadłospisie; apteczka szuka we wszystkich miejscach i grupach; lista wyboru (#pk) z nieprzezroczystym tłem. Ramka 1.6.69.
+- 1.9.126 (2026-12-28): apteczka – podpowiedzi (#ks), ostatnio szukane, filtry chowane podczas szukania; Enter/lupka chowa klawiaturę we wszystkich polach szukania. Ramka 1.6.70.

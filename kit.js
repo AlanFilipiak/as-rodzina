@@ -189,8 +189,8 @@ pStock = function () {
   h += `<div class="chips" style="margin-bottom:10px">${[['', 'Wszędzie']].concat(pl.map(p => [p, '🗄 ' + p + ' (' + st.filter(s => (s.where || '').toLowerCase() === p.toLowerCase()).length + ')'])).map(([v, l]) => `<button class="chip${v.toLowerCase() === wf ? ' on' : ''}" onclick="kitWhereF=${esc(JSON.stringify(v))};render()">${esc(l)}</button>`).join('')}</div>`;
   const grps = KIT_GRP.filter(g => st.some(s => kitCat(s) === 'Leki' && (s.grp || 'Inne') === g));
   const F = [['', 'Wszystko'], ['exp', '❗ Po terminie'], ['rx', '℞ Na receptę'], ['low', '🛒 Uzupełnij']];
-  h += `<input id="kq" type="search" placeholder="🔍 Szukaj w apteczce (nazwa, na co…)" value="${esc(kitQ)}" oninput="kitQ=this.value;kitSearch()" style="margin-bottom:8px">
-  <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="chips" style="margin:0">${F.map(([v, l]) => `<button class="chip${kitF === v ? ' on' : ''}" onclick="kitF='${v}';render()">${l}</button>`).join('')}</div>
+  h += `<input id="kq" type="search" placeholder="🔍 Szukaj w apteczce (nazwa, na co…)" value="${esc(kitQ)}" oninput="kitQ=this.value;kitSearch()" onfocus="kitHints()" enterkeyhint="search" autocomplete="off" style="margin-bottom:8px"><div id="ks"></div>
+  <div class="row" id="kf" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="chips" style="margin:0">${F.map(([v, l]) => `<button class="chip${kitF === v ? ' on' : ''}" onclick="kitF='${v}';render()">${l}</button>`).join('')}</div>
   ${grps.length ? `<select data-ns="1" style="flex:1;min-width:160px" onchange="kitF=this.value;render()"><option value="">💊 Grupa leków…</option>${grps.map(g => `<option value="g:${esc(g)}"${kitF === 'g:' + g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</div><div id="kr"></div>`;
   const fOk = s => !kitF || (kitF === 'exp' ? stockStat(s)[1] < 0 : kitF === 'rx' ? s.rx === 'Rx' : kitF === 'low' ? kitLow(s) : kitCat(s) === 'Leki' && 'g:' + (s.grp || 'Inne') === kitF);
   if (!st.filter(s => !wf || (s.where || '').toLowerCase() === wf).length) h += `<div class="card empty">${wf ? 'Pusto w: ' + esc(kitWhereF) + '.' : 'Apteczka jest pusta.'}<br>Zrób zdjęcie opakowania leku – „📷 Skanuj lek” odczyta nazwę i datę ważności.</div>`;
@@ -216,13 +216,33 @@ function kitRow(s, c, wf) {
 PAGES.stock.r = pStock;
 let kitQ = '', kitF = '';
 // wyszukiwanie bez przerysowania strony (klawiatura zostaje otwarta)
+// podpowiedzi pod polem: nazwy leków i dolegliwości pasujące do wpisanych liter, a przy pustym polu ostatnio szukane
+const kitShort = n => String(n).replace(/\s*\(.*$/, '').replace(/\s+\d[\d.,]*\s*(mg|g|ml|mcg|µg|%|j\.?m\.?).*$/i, '').trim();
+function kitHints() {
+  const e = $('#ks'); if (!e) return; const q = kitQ.trim(); let L = [];
+  if (!q) L = document.activeElement === $('#kq') ? ST.get('kitLast', []) : [];
+  else { const st = live('stock'), n = {}; st.forEach(s => String(s.use || '').split(/[,;.\/()]+/).map(w => w.trim().toLowerCase()).filter(w => w.length > 2 && w.length < 26 && w.split(' ').length < 4).forEach(w => { n[w] = (n[w] || 0) + 1; }));
+    const names = [...new Set(srFind(st, q, s => s.name).L.map(s => kitShort(s.name)))].slice(0, 6), uses = Object.keys(n).filter(w => srRank(q, w, '') === 0).sort((a, b) => n[b] - n[a]).slice(0, 4);
+    L = names.concat(uses).filter(x => x.toLowerCase() !== q.toLowerCase()); }
+  e.innerHTML = L.length ? `<div class="chips" style="margin:0 0 10px">${L.map(x => `<button class="chip" data-w="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '';
+  e.onclick = ev => { const b = ev.target.closest('[data-w]'); if (b) kitPick(b.dataset.w); };
+}
+function kitPick(w) { kitQ = w; const i = $('#kq'); i.value = w; i.blur(); if (w) kitSave(w); kitSearch(); }
+const kitSave = w => { w = w.trim(); if (w.length > 2) ST.set('kitLast', [w].concat(ST.get('kitLast', []).filter(x => x.toLowerCase() !== w.toLowerCase())).slice(0, 8)); };
+// lupka/Enter na klawiaturze chowa ją w każdym polu szukania
+document.addEventListener('keydown', e => { const i = e.target; if (e.key === 'Enter' && i.tagName === 'INPUT' && i.type === 'search') { e.preventDefault(); if (i.id === 'kq') kitSave(i.value); i.blur(); } });
+document.addEventListener('search', e => { if (e.target.id === 'kq' && e.target.value) kitSave(e.target.value); if (e.target.value) e.target.blur(); }, true);
+
 // szuka zawsze w całej apteczce, niezależnie od wybranej szuflady i grupy
 function kitSearch() {
   const kr = $('#kr'); if (!kr) return; const q = kitQ.trim(); let e = kr.nextElementSibling;
   while (e) { e.style.display = q ? 'none' : ''; e = e.nextElementSibling; }
+  $('#kf').style.display = q ? 'none' : ''; kitHints();
+  // podczas szukania pole wędruje na samą górę, żeby klawiatura nie zasłaniała podpowiedzi i wyników
+  const up = !!q && !kr.dataset.up; let p = $('#kq').previousElementSibling; while (p) { p.style.display = q ? 'none' : ''; p = p.previousElementSibling; } kr.dataset.up = q ? '1' : ''; if (up) window.scrollTo(0, 0);
   if (!q) { kr.innerHTML = ''; return; }
   const F = srFind(live('stock'), q, s => s.name, s => [s.grp, s.use, s.note, s.where, s.sub].join(' '));
-  kr.innerHTML = `<div class="card"><h2>${F.near ? 'Podobne nazwy' : 'Znalezione'} <span class="mut" style="font-weight:500">(${F.L.length})</span></h2>${F.L.length ? `<div class="list">${F.L.slice(0, 60).map(s => kitRow(s, kitCat(s), '')).join('')}</div>` : `<p class="mut">Nie ma „${esc(q)}” w apteczce.</p>`}<button class="b" style="width:100%;margin-top:10px" onclick="kitQ='';$('#kq').value='';kitSearch()">Wyczyść szukanie</button></div>`;
+  kr.innerHTML = `<div class="card"><h2>${F.near ? 'Podobne nazwy' : 'Znalezione'} <span class="mut" style="font-weight:500">(${F.L.length})</span></h2>${F.L.length ? `<div class="list">${F.L.slice(0, 60).map(s => kitRow(s, kitCat(s), '')).join('')}</div>` : `<p class="mut">Nie ma „${esc(q)}” w apteczce.</p>`}<button class="b" style="width:100%;margin-top:10px" onclick="kitPick('')">Wyczyść szukanie</button></div>`;
 }
 
 // ---------- skaner etykiet (Tesseract, działa bez internetu) ----------
