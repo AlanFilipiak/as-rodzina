@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 85, d: '2026-12-28', v: '1.9.127', it: [['🩺 „Raport dla lekarza”: zaznaczasz, z którymi dziećmi idziesz, dopisujesz lub dyktujesz uwagi i pytania, a na jednej kartce każde dziecko ma swoją ramkę.', '']] },
   { n: 84, d: '2026-12-28', v: '1.9.126', it: [['💡 Szukanie w apteczce podpowiada nazwy leków i dolegliwości pod polem, a lupka na klawiaturze chowa klawiaturę.', '']] },
   { n: 83, d: '2026-12-28', v: '1.9.125', it: [
     ['🔎 Szukanie leków rozumie „nospa”, „no spy” i literówki, i zawsze przegląda całą apteczkę, a nie tylko wybraną szufladę.', ''],
