@@ -467,14 +467,40 @@
   window.rcRemove = () => { if (!confirm('Usunąć przepis razem ze zdjęciami?')) return; [E.id].concat(E.steps.map(s => s.id)).forEach(ref => pics(ref).forEach(f => dropFile(f.id))); del('recipes', E.id); added = []; go2({ v: 'list' }); };
 
   // ---- wklejanie gotowego tekstu (np. z Gemini) ----
-  const PROMPT = 'Przepisz podany niżej przepis (tekst, link lub zdjęcie) po polsku dokładnie w tym układzie, bez dodatkowych komentarzy:\nNAZWA: …\nPORCJE: liczba\nCZAS: …\nSKŁADNIKI:\n- ilość jednostka składnik\nKROKI:\n1. …\n\nPrzepis:\n';
+  const promptG = () => `Przerób przepis, który wkleję niżej (tekst, link albo zdjęcie), na format mojej aplikacji. Odpowiedz tylko gotowym tekstem, bez wstępu, komentarzy i emoji.
+
+UKŁAD:
+NAZWA: krótka nazwa dania
+DZIAŁ: jeden z: ${cats().join(', ')}
+PORCJE: jedna liczba, dla ilu osób
+CZAS: łącznie, np. 30 min albo 1 h 20 min
+ŹRÓDŁO: pełny adres strony, a jeśli go nie ma, pomiń tę linię
+SKŁADNIKI:
+- ilość jednostka składnik
+KROKI:
+1. ...
+
+ZASADY:
+- Niczego nie wymyślaj. Ilości, czasy i temperatury przepisz dokładnie z przepisu. Jeśli czegoś w nim nie ma, dopisz w tym miejscu (brak w przepisie).
+- Jeśli nie widzisz treści przepisu, bo na przykład link się nie otwiera, nie zgaduj. Napisz tylko: NIE WIDZĘ PRZEPISU.
+- Każdy składnik w osobnej linii, ilość na początku: 250 g twarogu, 2 jajka, 0,5 łyżeczki soli. Jednostki: g, kg, ml, l, łyżka, łyżeczka, szklanka, szczypta, sztuka. Uwagi daj w nawiasie na końcu: 4 łyżki oleju (do smażenia).
+- Gdy danie ma części, przed składnikami każdej z nich wstaw linię z dwukropkiem, np. Na ciasto: albo Na sos:
+- Kroki napisz własnymi słowami, krótko i prosto, po jednej czynności. Zacznij od czasownika: Wymieszaj, Smaż, Piecz. Zachowaj czasy, temperatury i moc palnika.
+- Pomiń reklamy, komentarze, oceny, kalorie i opowieści autora.
+- Jeśli przepis nie podaje liczby osób, wpisz PORCJE: 4, a liczbę sztuk podaj w ostatnim kroku.
+- Kilka przepisów rozdziel linią: =====
+
+PRZEPIS:
+`;
   function parse(t) {
     const r = { name: '', cat: F || 'Dania obiadowe', portions: 4, time: '', ing: '', steps: [] }; let part = '', ing = [];
-    String(t).replace(/\*\*|^#+\s*/gm, '').split('\n').map(s => s.trim()).filter(Boolean).forEach(l => {
+    String(t).replace(/\*\*|^#+\s*|^```.*$/gm, '').split('\n').map(s => s.trim()).filter(Boolean).forEach(l => {
       let m;
       if (m = l.match(/^nazwa\s*:\s*(.*)/i)) r.name = m[1];
       else if (m = l.match(/^porcje\s*:\s*(\d+)/i)) r.portions = +m[1];
-      else if (m = l.match(/^czas\s*:\s*(.*)/i)) r.time = m[1];
+      else if (m = l.match(/^czas\s*:\s*(.*)/i)) r.time = /brak w przepisie/i.test(m[1]) ? '' : m[1];
+      else if (m = l.match(/^dzia[łl]\s*:\s*(.*)/i)) { const c = cats().find(c => c.toLowerCase() === m[1].trim().replace(/[.,]$/, '').toLowerCase()); if (c) r.cat = c; }
+      else if (m = l.match(/^[źz]r[óo]d[łl]o\s*:\s*(.*)/i)) { const u = m[1].match(/(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s)\]<>"']*)?)/i); if (u) r.src = 'https://' + (u[1].includes('/') ? u[1] : u[1] + '/'); }
       else if (m = l.match(/^\(przepis na [\d½¼¾, ]+× (.+)\)$/i)) { r.yl = m[1]; r.portions = 1; }
       else if (/^składniki\s*:?$/i.test(l)) part = 'i';
       else if (/^(kroki|przygotowanie|wykonanie|sposób przygotowania)\s*:?$/i.test(l)) part = 's';
@@ -486,10 +512,21 @@
   }
   window.rcParse = parse;
   window.rcImp = () => go2({ v: 'imp' });
-  const vImp = () => bar('Wklej przepis', true) + `<p>1. Skopiuj polecenie i wklej do Gemini razem z przepisem.<br>2. Odpowiedź wklej tutaj.</p><button class="b" onclick="rcCopy()">📋 Kopiuj polecenie dla Gemini</button>
-    <textarea id="rcx" rows="12" placeholder="NAZWA: …"></textarea><button class="b pri rcst" onclick="rcImpGo()">Dalej – sprawdź i zapisz</button>`;
-  window.rcCopy = () => { navigator.clipboard && navigator.clipboard.writeText(PROMPT).then(() => toast('Skopiowane')).catch(() => prompt('Skopiuj:', PROMPT)); };
-  window.rcImpGo = () => { const r = parse($('#rcx').value); if (!r.ing && !r.steps.length) return toast('Brak nagłówków „SKŁADNIKI:” i „KROKI:”'); rcEdit(null, r); };
+  const vImp = () => bar('Wklej przepis', true) + `<div class="card"><p style="margin-top:0"><b>1.</b> Skopiuj polecenie i wklej je w Gemini. Pod nim wklej przepis: tekst, link albo zdjęcie.</p><div class="btns"><button class="b pri" id="rcPc" onclick="rcCopy()">Kopiuj polecenie</button><button class="b" onclick="rcGem()">Otwórz Gemini</button></div>
+    <details><summary class="mut" style="padding:8px 0">Pokaż treść polecenia</summary><textarea id="rcP" rows="9" readonly style="font-size:13px">${esc(promptG())}</textarea></details></div>
+    <div class="card"><p style="margin-top:0"><b>2.</b> Skopiuj odpowiedź Gemini i wklej ją tutaj. Może być kilka przepisów naraz.</p><textarea id="rcx" rows="10" placeholder="NAZWA: …"></textarea><button class="b pri rcst" onclick="rcImpGo()">Dalej: sprawdź i zapisz</button></div>`;
+  const GEM = 'https://gemini.google.com/app';
+  window.rcGem = () => N && N.openUrl ? N.openUrl(GEM) : window.open(GEM, '_blank');
+  window.rcCopy = () => { const t = promptG(), ok = () => toast('Polecenie skopiowane. Wklej je w Gemini.'), old = () => { const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(e); e.focus(); e.select(); let k = false; try { k = document.execCommand('copy'); } catch (x) { } e.remove(); k ? ok() : toast('Nie udało się skopiować. Rozwiń treść polecenia i zaznacz ją ręcznie.'); };
+    navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(ok).catch(old) : old(); };
+  window.rcImpGo = () => {
+    const t = $('#rcx').value; if (/NIE WIDZ[ĘE] PRZEPISU/i.test(t)) return toast('Gemini nie otworzył przepisu. Wklej mu treść albo zdjęcie zamiast linku.', 5000);
+    const L = t.split(/^\s*={3,}\s*$/m).filter(x => x.trim()).map(parse), good = L.filter(r => r.ing || r.steps.length);
+    if (!good.length) return toast('Brak nagłówków „SKŁADNIKI:” i „KROKI:”');
+    if (good.length === 1) return rcEdit(null, good[0]);
+    if (!confirm('Zapisać ' + good.length + ' ' + plural(good.length, 'przepis', 'przepisy', 'przepisów') + '?\n\n' + good.map(r => '• ' + (r.name || 'bez nazwy') + ' (' + r.cat + ')').join('\n'))) return;
+    good.forEach(r => put('recipes', Object.assign({ id: uid() }, r, { name: r.name || 'Bez nazwy' }))); toast('Zapisane: ' + good.length); go2({ v: 'list' });
+  };
 
   // pierwszy przepis od Alana; u = 1, więc nigdy nie nadpisze późniejszych zmian ani usunięcia
   if (!byId('recipes', 'rc_pierogi')) {
@@ -518,13 +555,14 @@
     if (byId('recipes', id)) return;
     D.recipes.push({ id, u: 1, by: '', name, cat, portions: 4, time: '', ing: '', steps: [] }); P['recipes|' + id] = 1; saveAll(); schedSync(4000);
   });
-  // śniadania, obiady i kolacje (27.12): src = ilości i czasy sprawdzone na podanej stronie, kroki własnymi słowami; bez src = proste, orientacyjne ilości; placuszki taty czekają na jego przepis
+  let RC_PLAC = null;
+  // śniadania, obiady i kolacje (27.12): src = ilości i czasy sprawdzone na podanej stronie, kroki własnymi słowami; bez src = proste, orientacyjne ilości; placuszki taty: przepis przysłany przez Alana 29.12
   [["rc_jajszynka", "Jajecznica na szynce", "Śniadania", "10 min", ["8 jajek", "150 g szynki", "20 g masła", "szczypiorek", "sól i pieprz (do smaku)"], ["Pokrój szynkę w kostkę i podsmaż ją na maśle.", "Wbij jajka i mieszaj na małym ogniu, aż się zetną.", "Dopraw i posyp szczypiorkiem."], { grp: "Jajecznica", vr: "Na szynce" }],
    ["rc_jajboczek", "Jajecznica na boczku", "Śniadania", "12 min", ["8 jajek", "150 g boczku wędzonego", "1 cebula", "pieprz (do smaku)"], ["Pokrój boczek w kostkę i wytop go na patelni.", "Dodaj pokrojoną cebulę i smaż, aż się zeszkli.", "Wbij jajka i mieszaj na małym ogniu, aż się zetną.", "Dopraw pieprzem. Boczek jest słony, więc sól dodaj dopiero po spróbowaniu."], { grp: "Jajecznica", vr: "Na boczku" }],
    ["rc_jajramsay", "Jajecznica Gordona Ramsaya", "Śniadania", "5 min", ["6 zimnych jajek", "15 g masła", "1 łyżeczka crème fraîche (albo gęstej śmietany)", "szczypiorek", "sól i pieprz (do smaku)"], ["Wbij jajka do głębokiego garnka i dodaj masło. Na razie nie sól.", "Postaw na dużym ogniu i cały czas mieszaj szpatułką.", "Po 30 sekundach zdejmij z ognia i mieszaj dalej ok. 10 sekund. Wróć na ogień i powtarzaj tak przez 3 minuty.", "Pod koniec dopraw solą i pieprzem.", "Wmieszaj śmietanę, żeby jajka przestały się ścinać. Podaj ze szczypiorkiem."], { grp: "Jajecznica", vr: "Gordona Ramsaya", src: "https://www.gordonramsayrestaurants.com/recipes/scrambled-eggs/amp" }],
    ["rc_tosty", "Tosty z serem", "Śniadania", "10 min", ["8 kromek chleba tostowego", "8 plastrów sera żółtego", "40 g masła", "ketchup (do podania)"], ["Posmaruj kromki masłem z zewnętrznej strony.", "Włóż ser między kromki i zapiekaj w tosterze, aż się zrumienią."]],
    ["rc_parowki", "Parówki", "Śniadania", "8 min", ["8 parówek", "pieczywo", "ketchup i musztarda (do podania)"], ["Zagotuj wodę i zdejmij garnek z ognia.", "Włóż parówki na ok. 5 minut do gorącej wody, żeby nie popękały.", "Małym dzieciom pokrój parówkę wzdłuż na ćwiartki, a potem na małe kawałki."]],
-   ["rc_placuszki", "Placuszki serowe taty", "Śniadania", "", [], []],
+   ["rc_placuszki", "Placuszki serowe taty", "Śniadania", "30 min", ["250 g twarogu półtłustego (w kostce)", "4 małe jajka (albo 3 duże)", "80 g mąki pszennej (8 płaskich łyżek)", "2 łyżki cukru", "1 łyżeczka proszku do pieczenia", "4 łyżki oleju (do smażenia)"], ["Wyjmij wcześniej z lodówki jajka i twaróg, żeby nie były zimne.", "Ubijaj jajka z cukrem na najwyższych obrotach co najmniej 3 minuty, aż powstanie jasna, puszysta piana.", "Wymieszaj mąkę z proszkiem do pieczenia, dodaj do piany i połącz delikatnie łyżką. Mikser już niepotrzebny.", "Rozkrusz twaróg w dłoniach, dodaj do ciasta i zamieszaj kilka razy.", "Rozgrzej dobrze patelnię i wlej 1 łyżkę oleju. Nakładaj po pełnej łyżce ciasta na placek, po 4 naraz.", "Smaż ok. 3 minuty na średnim ogniu, odwróć i smaż jeszcze ok. 2 minuty. Gdy rumienią się za szybko, zmniejsz ogień.", "Odłóż na ręcznik papierowy. Przed każdą następną partią dolej łyżkę oleju. Wychodzi ok. 16 placków."], {"src": "https://aniagotuje.pl/"}],
    ["rc_owsianka", "Owsianka", "Śniadania", "20 min", ["85 g płatków owsianych", "360 ml mleka", "1 łyżeczka miodu lub cukru", "owoce, orzechy albo cynamon (do podania)"], ["Wsyp płatki do garnka, wlej mleko i postaw na średnim ogniu.", "Gdy zacznie się gotować, zmniejsz ogień i gotuj, mieszając, aż zgęstnieje. Płatki górskie potrzebują ok. 5 minut więcej niż zwykłe.", "Osłódź i podaj z dodatkami."], {"portions": 2, "src": "https://aniagotuje.pl/przepis/owsianka-na-mleku"}],
    ["rc_platki", "Płatki śniadaniowe", "Śniadania", "2 min", ["200 g płatków śniadaniowych", "1 l mleka"], ["Wsyp płatki do misek i zalej mlekiem."]],
    ["rc_kanapki", "Kanapki", "Śniadania", "10 min", ["1 chleb", "masło", "200 g szynki", "200 g sera żółtego", "2 pomidory", "1 ogórek"], ["Posmaruj chleb masłem.", "Ułóż wędlinę, ser i warzywa."], { cat2: "Kolacje" }],
@@ -546,10 +584,16 @@
    ["rc_pizza", "Pizza domowa", "Kolacje", "2 h 10 min", ["Na ciasto:", "500 g mąki pszennej typ 550", "300 ml ciepłej wody (najwyżej 35°C)", "7 g drożdży suszonych (1 saszetka)", "2 łyżki oliwy", "1 płaska łyżeczka soli", "Na wierzch:", "1 łyżka oliwy (do blachy)", "150 g pulpy pomidorowej", "70 g koncentratu pomidorowego", "1 łyżeczka oregano", "300 g mozzarelli w kostce", "100 g salami"], ["Rozpuść drożdże w ciepłej wodzie i odczekaj kilka minut.", "Dodaj mąkę, sól i oliwę. Wyrabiaj ciasto 8–10 minut.", "Przykryj ściereczką i odstaw w ciepłe miejsce na co najmniej 1 h.", "Włącz piekarnik: 220°C, góra–dół.", "Posmaruj blachę oliwą i rozciągnij na niej ciasto (ok. 40 × 30 cm).", "Wymieszaj pulpę, koncentrat i oregano. Rozsmaruj na cieście, zostawiając brzeg.", "Posyp większością startego sera, ułóż salami i dodaj resztę sera.", "Piecz ok. 25 minut w 220°C."], {"src": "https://aniagotuje.pl/przepis/domowa-pizza"}],
    ["rc_gyros", "Sałatka gyros", "Kolacje", "45 min", ["800 g piersi z kurczaka", "2 łyżki oleju", "30 g przyprawy gyros", "2 łyżki majonezu", "4 łyżki gęstego jogurtu naturalnego", "2 małe ząbki czosnku", "3 łyżki soku z cytryny", "1 łyżka koperku", "1 duża puszka kukurydzy (400 g)", "150 g ogórków konserwowych", "150 g świeżego ogórka", "1 mała czerwona cebula", "150 g pomidorków koktajlowych", "1 duża papryka (ok. 300 g)", "150 g sałaty lodowej lub pekińskiej"], ["Pokrój kurczaka na małe kawałki i obtocz w przyprawie gyros. Nie dosalaj, jeśli przyprawa ma sól.", "Smaż na oleju ok. 10 minut, aż w środku nie będzie różowy. Ostudź do zimnego.", "Wymieszaj majonez, jogurt, czosnek, sok z cytryny i koperek.", "Odcedź kukurydzę i ogórki. Pokrój warzywa.", "Układaj warstwami: kurczak, ogórki, kukurydza, pomidorki z cebulą, sos, papryka, sałata.", "Trzymaj w lodówce i zjedz w 1–2 dni."], {"portions": 8, "src": "https://aniagotuje.pl/przepis/salatka-gyros"}]
   ].forEach(([id, name, cat, time, ing, steps, x]) => {
+    if (id === 'rc_placuszki') RC_PLAC = [id, name, cat, time, ing, steps, x];
     if (byId('recipes', id) || live('recipes').some(r => String(r.name).toLowerCase() === name.toLowerCase())) return;
     D.recipes.push(Object.assign({ id, u: 1, by: '', name, cat, portions: 4, time, ing: ing.join('\n'), steps: steps.map((t, i) => ({ id: id + '_' + i, t })) }, x || {})); if (ing.length && !(x && x.src)) byId('recipes', id).est = 1;   // ilości z głowy, nie z przepisu – oznaczone w widoku
     P['recipes|' + id] = 1; saveAll(); schedSync(4000);
   });
+  // placuszki taty były wpisane puste – uzupełnij tylko puste, niczego swojego nie nadpisuj (telefon/komputer, po pierwszej synchronizacji)
+  if (!window.FRAME) setTimeout(() => {
+    const r = byId('recipes', 'rc_placuszki'), z = RC_PLAC; if (!r || r.del || !z || String(r.ing || '').trim() || (r.steps || []).some(s => String(s.t || '').trim())) return;
+    put('recipes', Object.assign({}, r, { time: r.time || z[3], ing: z[4].join('\n'), steps: z[5].map((t, i) => ({ id: 'rc_placuszki_' + i, t })), src: z[6].src, est: 0 }));
+  }, 9000);
   // jednorazowo: bigos na kolacje, ciasto na pierogi do półproduktów (tylko telefon, po pierwszej synchronizacji)
   if (!window.FRAME) setTimeout(() => [['rc_bigos', 'Kolacje'], ['rc_pierogi', 'Półprodukty i bazy']].forEach(([id, cat]) => {
     const r = byId('recipes', id); if (r && !r.del && !r.catM && catOf(r) === 'Dania obiadowe') { r.cat = cat; r.catM = 1; put('recipes', r); }
