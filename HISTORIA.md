@@ -69,3 +69,4 @@
 - Ramka 1.6.72 (2026-12-29): własna ikona AS Ramka (domek z ramką na zdjęcia).
 - 1.9.130 / Ramka 1.6.73 (2026-12-29): naprawa – ramka nie wstawała, gdy uruchomiła się w dniu wywozu śmieci przed 10:00 lub po 16:00 dzień wcześniej (stała TRASH_E używana przed utworzeniem).
 - 1.9.131 (2026-12-29): przepis na placuszki serowe; nowe polecenie dla Gemini w Przepiśniku (dział, źródło, zakaz zgadywania, kilka przepisów naraz).
+- 1.9.132 (2026-12-29): gotowanie bez rąk (Nasluch.java, polecenia głosowe w trybie gotowania), ekran nie gaśnie przy przepisie i gotowaniu.

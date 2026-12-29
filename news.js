@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 90, d: '2026-12-29', v: '1.9.132', it: [['🎤 Gotowanie bez rąk: w trybie „Gotuję!” włącz sterowanie głosem i mów „następna strona”, „wstecz” albo „minutnik 10 minut”.', ''], ['💡 Ekran nie gaśnie już także przy samym przepisie, nie tylko w trybie gotowania.', '']] },
   { n: 89, d: '2026-12-29', v: '1.9.131', it: [['🥞 Placuszki serowe taty mają już składniki i kroki w Przepiśniku.', ''], ['✨ Nowe polecenie dla Gemini: Przepiśnik → „Wklej gotowy”. Gemini przerabia dowolny przepis na nasz format, razem z działem i źródłem, także kilka naraz.', '']] },
   { n: 88, d: '2026-12-29', v: '1.9.130', it: [['🗑️ Naprawione: ramka uruchomiona w dniu wywozu śmieci (albo wieczorem dzień wcześniej) pokazywała czerwony błąd i pusty ekran.', 'r']] },
   { n: 87, d: '2026-12-29', v: '1.9.129', it: [['⏰ Przypomnienie o następnej dawce za kilka dni: wybierasz, o której godzinie ma przyjść, i od razu widzisz dokładną datę.', ''], ['💊 Zapisane podanie można poprawić także wtedy, gdy leku nie ma już w apteczce.', '']] },

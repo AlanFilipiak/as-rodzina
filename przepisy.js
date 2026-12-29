@@ -42,9 +42,14 @@
     ov.innerHTML = `<div class="rcw">${({ what: vWhat, plan: vPlan, have: vHave, list: vList, one: vOne, cook: vCook, edit: vEdit, imp: vImp, used: vUsed })[V.v]()}</div>`;
     ov.dataset.v = V.v; ov.scrollTop = same ? top : 0; loadImgs(); if (V.v === 'cook') tick();
   }
-  const go2 = v => { if (v.v === 'cook') awake(true); else if (V.v === 'cook') awake(false); V = v; draw(); };
+  const LIT = ['one', 'cook']; let lit = 0;
+  const light = () => { const on = !!ov && ov.style.display === 'block' && LIT.includes(V.v); if (on !== !!lit) { awake(on); lit = on; } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && lit) { lit = 0; light(); } });
+  const go2 = v => { V = v; draw(); light(); hands(); };
+  // ramka: w trakcie gotowania nie włączaj wygaszacza
+  if (window.FRAME) setInterval(() => { if (lit) document.body.dispatchEvent(new Event('keydown', { bubbles: true })); }, 2e4);
   window.rcOpen = () => { if (!ov) { ov = document.createElement('div'); ov.id = 'rc'; document.body.appendChild(ov); } ov.style.display = 'block'; document.documentElement.classList.add('rcOn'); V = { v: 'list' }; draw(); };
-  window.rcClose = () => { if (V.v === 'edit') return rcBack(); awake(false); if (ov) ov.style.display = 'none'; document.documentElement.classList.remove('rcOn'); };
+  window.rcClose = () => { if (V.v === 'edit') return rcBack(); if (ov) ov.style.display = 'none'; document.documentElement.classList.remove('rcOn'); light(); hands(); };
   window.rcBack = () => {
     if (V.v === 'edit') { if (!confirm('Wyjść bez zapisywania?')) return; added.forEach(dropFile); return go2(E.id && byId('recipes', E.id) ? { v: 'one', id: E.id, p: E.portions } : { v: 'list' }); }
     if (V.v === 'have' && V.jobs) return rcClose();
@@ -391,7 +396,7 @@
     const put1 = s => s.replace(/\{([^}]+)\}/g, (m, q) => metric(scale(q + ' x', k(r))).qty), t = put1(t0);
     const m = t.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?(min|h(?![a-z])|godz)/i), min = m ? +m[1] * (/^min/i.test(m[2]) ? 1 : 60) : 0;
     const own = k(r) !== 1 && !P1.fine && /\d\s*(g|dag|kg|ml|l|łyż\S*|szkl\S*)(?![a-ząćęłńóśźż])/i.test(t);
-    return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + `<div class="rcpg"><i style="width:${Math.round((V.i + 1) / S2.length * 100)}%"></i></div><div id="rcTl"></div>`
+    return bar(`Krok ${V.i + 1} z ${S2.length}`, true) + vHands() + `<div class="rcpg"><i style="width:${Math.round((V.i + 1) / S2.length * 100)}%"></i></div><div id="rcTl"></div>`
       + (r.next && !V.i ? `<div class="card">💬 ${esc(r.next)}</div>` : '') + prep(r, refs, 'Naszykuj', V.i + '_') + `<div class="rcbig">${esc(t)}</div>${own ? '<p class="mut">Ilości wpisane w treści kroku są z oryginalnego przepisu, bez przeliczenia.</p>' : ''}${pics(src.id).map(f => img(f, 'rcm')).join('')}
       ${min ? `<button class="b rcst" onclick="rcTimer(${min})">⏱ Włącz minutnik: ${/^min/i.test(m[2]) ? min + ' min' : m[1] + ' h'}</button>` : ''}
       ${next ? `<p class="mut rcnx">Potem: ${esc(put1(next[1]))}</p>` : ''}
@@ -399,7 +404,68 @@
       <details class="card"><summary>Wszystkie składniki</summary>${ingList(r)}</details>
       <div class="rcn rcns"><button class="b" ${V.i ? '' : 'disabled'} onclick="rcStep(-1)">← Wstecz</button>${next ? '<button class="b pri" onclick="rcStep(1)">Dalej →</button>' : '<button class="b pri" onclick="rcUsed(1)">✅ Gotowe!</button>'}</div>`;
   }
-  const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .4, .8, 1.2].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .25); }); } catch (e) { } };
+  // ---- bez rąk: „następna strona”, „wstecz”, „minutnik 10 minut” ----
+  const WR = window.SpeechRecognition || window.webkitSpeechRecognition, canHear = () => N ? !!(N.handsOk && N.handsOk()) : !!WR;
+  let hOn = false, hSt = '', hTx = '', hT = 0, wr = null, wBad = 0;
+  const HMSG = { slucham: 'Słucham: „następna strona”, „wstecz”, „włącz minutnik”', zgoda: 'Zezwól aplikacji na mikrofon', siec: 'Brak internetu. Próbuję dalej…', blad: 'Mikrofon nie odpowiada. Próbuję dalej…' };
+  const vHands = () => !canHear() ? '' : `<button class="rchd${ST.get('rcVoice', 0) ? ' on' : ''}" id="rcHd" role="switch" aria-checked="${!!ST.get('rcVoice', 0)}" onclick="rcHands()">${hIn()}</button>`;
+  const hIn = () => { const on = ST.get('rcVoice', 0); return `<i>🎤</i><span><b>${on ? 'Sterowanie głosem włączone' : 'Włącz sterowanie głosem'}</b><small>${on ? esc(hTx || HMSG[hSt] || 'Uruchamiam mikrofon…') : 'Zmieniaj kroki bez dotykania ekranu'}</small></span>`; };
+  const hDraw = () => { const e = $('#rcHd'); if (e) { e.innerHTML = hIn(); e.classList.toggle('on', !!ST.get('rcVoice', 0)); e.setAttribute('aria-checked', !!ST.get('rcVoice', 0)); } };
+  const hOff = why => { ST.set('rcVoice', 0); hands(); if (why) toast(why, 6000); };
+  // jedyne miejsce, które włącza i wyłącza mikrofon: działa tylko na ekranie gotowania
+  const hands = () => {
+    const want = !!ov && ov.style.display === 'block' && V.v === 'cook' && !!ST.get('rcVoice', 0) && canHear() && !document.hidden;
+    if (want !== hOn) { hOn = want; hSt = hTx = ''; clearTimeout(hT); if (N) N.hands(want); else want ? web() : webOff(); }
+    hDraw();
+  };
+  const webOff = () => { const x = wr; wr = null; if (x) { x.onend = x.onresult = x.onerror = null; try { x.abort(); } catch (e) { } } };
+  const web = () => {
+    webOff(); const x = wr = new WR(); let id = Date.now(); x.lang = 'pl-PL'; x.interimResults = true; x.continuous = true;
+    x.onstart = () => App.hearState('slucham');
+    x.onresult = e => { wBad = 0; const q = e.results[e.results.length - 1]; App.hear(id + ':' + (e.results.length - 1), q[0].transcript, q.isFinal); };
+    x.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { webOff(); hOff('Ta przeglądarka nie pozwala aplikacji słuchać. Sprawdź zgodę na mikrofon.'); } else if (e.error === 'network' && ++wBad > 3) { webOff(); hOff('Rozpoznawanie mowy nie działa na tym urządzeniu.'); } };
+    x.onend = () => { if (hOn && wr === x) setTimeout(() => { if (hOn && wr === x) web(); }, 400); };
+    try { x.start(); } catch (e) { hOff('Nie udało się włączyć mikrofonu.'); }
+  };
+  window.rcHands = () => { ST.set('rcVoice', ST.get('rcVoice', 0) ? 0 : 1); hands(); };
+  document.addEventListener('visibilitychange', () => setTimeout(hands, document.hidden ? 0 : 500));
+  { const r0 = App.resume; App.resume = function () { const x = r0 && r0.apply(this, arguments); if (hOn && N) N.hands(true); return x; }; }   // Android wyłącza nasłuch przy każdym wyjściu z aplikacji
+  App.hearPerm = ok => { if (ok) { if (hOn && N) N.hands(true); } else hOff('Bez zgody na mikrofon sterowanie głosem nie zadziała. Włącz ją w ustawieniach aplikacji w telefonie.'); };
+  App.hearState = s => { if (s === 'brak' || s === 'jezyk') return hOff(s === 'brak' ? 'Na tym urządzeniu nie ma rozpoznawania mowy Google.' : 'Rozpoznawanie mowy nie ma języka polskiego. Dodaj go w ustawieniach głosu Google.'); hSt = s; if (s !== 'slucham') hTx = ''; hDraw(); };
+  const NUMW = { jedna: 1, jedno: 1, dwie: 2, dwa: 2, trzy: 3, cztery: 4, piec: 5, szesc: 6, siedem: 7, osiem: 8, dziewiec: 9, dziesiec: 10, dwanascie: 12, pietnascie: 15, dwadziescia: 20, trzydziesci: 30, czterdziesci: 40 };
+  // zwraca [polecenie, pewne?]; pojedyncze słowo („dalej”) liczy się tylko jako cała krótka wypowiedź, żeby zwykła rozmowa nie zmieniała kroków
+  const command = t => {
+    const s = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/), a = s.slice(-5).join(' '), few = s.length <= 2;
+    let m; if (/(zatrzymaj|wylacz|skasuj|stop) (minutnik|alarm|czas)/.test(a)) return ['tstop', 1];
+    if (m = a.match(/minutnik(?: na)? ([a-z0-9]+) minut/)) { const n = +m[1] || NUMW[m[1]]; if (n) return ['t' + n, 1]; }
+    if (/(wlacz|ustaw|nastaw|start) minutnik$/.test(a)) return ['timer', 0];
+    if (/(nastepn\w*|kolejn\w*) (strona|strone|krok)$/.test(a)) return ['next', 1];
+    if (/(poprzedni\w*) (strona|strone|krok)$/.test(a)) return ['back', 1];
+    if (/(wylacz|koniec) (mikrofon|nasluchiwani\w*|sluchani\w*)$/.test(a) || /nie sluchaj$/.test(a)) return ['off', 1];
+    if (few && /^(dalej|nastepn\w*|kolejn\w*|no dalej|ok dalej)$/.test(s.join(' '))) return ['next', 0];
+    if (few && /^(wstecz|wroc|cofnij|poprzedni\w*|do tylu)$/.test(s.join(' '))) return ['back', 0];
+    return null;
+  };
+  window.rcCommand = command;
+  let hDone = '', hLast = 0;
+  const hRun = (sid, c, t) => {
+    if (sid === hDone || Date.now() - hLast < 700 || V.v !== 'cook') return; hDone = sid; hLast = Date.now(); clearTimeout(hT);
+    const n = plan(cur()).S.length; let msg = '';
+    if (c === 'next') { if (V.i < n - 1) rcStep(1); else msg = 'To ostatni krok'; }
+    else if (c === 'back') { if (V.i) rcStep(-1); else msg = 'To pierwszy krok'; }
+    else if (c === 'tstop') { rcTimer(0); msg = 'Minutnik wyłączony'; }
+    else if (c === 'timer') { const b = $('#rc [onclick^="rcTimer("]:not([onclick="rcTimer(0)"])'); if (b) b.click(); else msg = 'Powiedz: minutnik 10 minut'; }
+    else if (c === 'off') return hOff('Sterowanie głosem wyłączone');
+    else if (/^t\d+$/.test(c)) rcTimer(+c.slice(1));
+    hTx = msg || 'Usłyszałem: „' + t + '”'; hDraw(); const e = $('#rcHd'); if (e) e.classList.add('hit'); setTimeout(() => { const e = $('#rcHd'); if (e) e.classList.remove('hit'); hTx = ''; hDraw(); }, 2500);
+    if (N) N.handsNext();
+  };
+  App.hear = (sid, text, end) => {
+    if (!hOn) return; clearTimeout(hT); const L = String(text).split('\n');
+    for (const t of L) { const c = command(t); if (!c) continue; if (c[1] || end) return hRun(sid, c[0], t.trim()); hT = setTimeout(() => hRun(sid, c[0], t.trim()), 600); return; }
+  };
+
+  const beep = () => { if (hOn && N) { N.hands(false); setTimeout(() => { if (hOn) N.hands(true); }, 2500); } try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .4, .8, 1.2].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .25); }); } catch (e) { } };
   // minutnik jest wspólny dla całego gotowania: odlicza u góry także po przejściu do następnego kroku
   let TE = 0;
   const tick = () => {
@@ -622,5 +688,5 @@ PRZEPIS:
 .rcpg{height:6px;border-radius:6px;background:var(--ln);overflow:hidden;margin:0 0 12px}.rcpg i{display:block;height:100%;border-radius:6px;background:var(--pri)}
 .rcpr h2{margin:0 0 4px}.rcw .rcpi{display:flex;align-items:center;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:inherit;font-size:20px;text-align:left}.rcw .rcpi:last-child{border-bottom:0}.rcpi b{flex:0 0 auto;margin-right:10px;font-size:24px;color:var(--pri);font-variant-numeric:tabular-nums}.rcpi span{flex:1}.rcpi i{flex:0 0 26px;height:26px;margin-right:12px;box-sizing:border-box;border:2px solid var(--mut,#8b93a7);border-radius:50%;font-style:normal;text-align:center;line-height:22px;font-size:16px}.rcpi.on{opacity:.5}.rcpi.on i{background:var(--pri);border-color:var(--pri);color:#06251a}.rcpi.on i:before{content:'✓'}
 .rctl{display:flex;align-items:center;margin:0 0 10px;font-size:20px}.rctl b{flex:1;margin-left:8px;font-size:28px;font-variant-numeric:tabular-nums}.rctl .b{flex:0 0 auto;width:auto}.rcnx{margin:4px 0 14px}
-.rcr{display:flex;align-items:center;justify-content:space-between}.rcr label{flex:1;margin-right:8px}.rcr .b{width:auto;flex:0 0 auto}.rcth{display:inline-block;position:relative;margin:6px 8px 6px 0}.rcth img{width:90px;height:90px;object-fit:cover;border-radius:10px}.rcth button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:26px;height:26px;background:var(--bad);color:#fff}</style>`);
+.rchd{display:flex;align-items:center;width:100%;margin:0 0 10px;padding:10px 14px;border:1px solid var(--ln);border-radius:16px;background:var(--card);color:var(--tx);font:inherit;text-align:left}.rchd i{font-style:normal;font-size:22px;margin-right:12px;opacity:.55}.rchd b,.rchd small{display:block}.rchd small{color:var(--mut);margin-top:2px}.rchd.on{border-color:#4cc39a}.rchd.on i{opacity:1}.rchd.hit{background:#1f6b53;color:#fff}.rchd.hit small{color:#e4fff5}.rcr{display:flex;align-items:center;justify-content:space-between}.rcr label{flex:1;margin-right:8px}.rcr .b{width:auto;flex:0 0 auto}.rcth{display:inline-block;position:relative;margin:6px 8px 6px 0}.rcth img{width:90px;height:90px;object-fit:cover;border-radius:10px}.rcth button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:26px;height:26px;background:var(--bad);color:#fff}</style>`);
 })();
