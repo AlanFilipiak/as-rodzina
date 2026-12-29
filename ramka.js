@@ -8,6 +8,9 @@ window.FRAME = /[?&]ramka=1/.test(location.search) || !!(N && N.isFrame && N.isF
 // done: {chore, who, date, pts}   rewards: {name, cost, ico}   claims: {reward, who, date, cost}
 const CH_ICO = ['🧹', '🛏️', '🍽️', '🧺', '🐶', '🪴', '🗑️', '📚', '🦷', '🧸', '👕', '🚿', '🛒', '🍳', '🚗', '⭐'];
 const RDOW = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+// używane już przy pierwszym rysowaniu ramki – muszą być nad nim (inaczej ramka nie wstaje w dniu wywozu śmieci)
+const PACK_RE = /basen|pływ|\bwf\b|w-f|wychowanie fiz|gimnast|sport/i, PACK_DN = ['poniedziałek', 'wtorek', 'środę', 'czwartek', 'piątek', 'sobotę', 'niedzielę'];
+const TRASH_E = { 'plastik': '🟡', 'metale i tworzywa': '🟡', 'papier': '🔵', 'szkło': '🟢', 'bio': '🟤', 'zmieszane': '⚫', 'gabaryty': '🛋️', 'elektro': '🔌' };
 const rDow = d => (toDate(d).getDay() + 6) % 7 + 1;   // 1 = poniedziałek
 const isAdult = k => k.adult || (ageOf(k.birth) || { y: 0 }).y >= 18;
 function whoName(w) { return w === 'all' ? 'Wspólne' : w === 'adults' ? 'Dorośli' : kidName(w); }
@@ -1224,7 +1227,8 @@ html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-
   setInterval(frTopUpd, 6e4);
 
   frApply();
-  frView = 'home'; frRender();
+  // błąd przy pierwszym rysowaniu nie może zatrzymać reszty pliku – spróbuj jeszcze raz, gdy wszystko się wczyta
+  frView = 'home'; try { frRender(); } catch (e) { console.error(e); setTimeout(() => frRender(), 0); }
   setTimeout(() => { loadWx(); loadEv(); }, 1500);
   // po synchronizacji odśwież ekran ramki
   { const r0 = render; render = function () { if (frView) { if (!ssOn) frRender(); return; } r0(); }; }
@@ -1316,7 +1320,6 @@ function leAuto() { if (!LE) return; const js = JSON.stringify([LE.bells, LE.day
   const l = lessonsOf(LE.id) || { who: LE.id }; l.bells = JSON.parse(JSON.stringify(LE.bells)); l.days = JSON.parse(JSON.stringify(LE.days)); delete l.cfg; [1, 2, 3, 4, 5].forEach(d => l['d' + d] = lesText(l, d)); put('lessons', l); packSync(LE.id); }
 window.leSave = () => { const pn = $('#leAn'); if (pn && pn.value.trim()) leActAdd(); leAuto(); LE.open = 0; LE = null; closeSheet(); refreshAll(); toast('Zapisano ✓'); };
 // ---- przypomnienia „spakuj” dzień wcześniej o 22:00 (WF, basen…) – cotygodniowe w Kalendarzu Google ----
-const PACK_RE = /basen|pływ|\bwf\b|w-f|wychowanie fiz|gimnast|sport/i, PACK_DN = ['poniedziałek', 'wtorek', 'środę', 'czwartek', 'piątek', 'sobotę', 'niedzielę'];
 const packT = {};
 function packSync(id) { if (!id) return; clearTimeout(packT[id]); packT[id] = setTimeout(() => packDo(id), 2000); }
 async function packDo(id) {
@@ -1431,7 +1434,6 @@ function cntList() {   // własne odliczania + urodziny + Wigilia
   [y, y + 1].forEach(yy => { const e = easter(yy), pop = new Date(e); pop.setDate(pop.getDate() - 46); if (td >= pop && td <= e) add('✝️', 'Pascha', e); });
   return out.sort((a, b) => a.d - b.d);
 }
-const TRASH_E = { 'plastik': '🟡', 'metale i tworzywa': '🟡', 'papier': '🔵', 'szkło': '🟢', 'bio': '🟤', 'zmieszane': '⚫', 'gabaryty': '🛋️', 'elektro': '🔌' };
 function trashDates(t) {
   const out = String(t.dates || '').split(/[\s,;]+/).map(x => { let m = x.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return x; m = x.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?$/);
     if (!m) return null; let y = m[3] ? +m[3] : new Date().getFullYear(); if (y < 100) y += 2000; return y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); }).filter(Boolean);

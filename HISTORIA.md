@@ -67,3 +67,4 @@
 - 1.9.128 (2026-12-29): nowa ikona (domek z sercem, projekt Alana) – Android (adaptacyjna + jednobarwna, powiadomienia, baner TV), iPhone/PWA, Windows, nagłówek aplikacji.
 - 1.9.129 (2026-12-29): przypomnienie o następnej dawce „za ile dni” ma wybór godziny i podgląd daty; edycja podania leku, którego nie ma już w apteczce ani w bazie, da się zapisać.
 - Ramka 1.6.72 (2026-12-29): własna ikona AS Ramka (domek z ramką na zdjęcia).
+- 1.9.130 / Ramka 1.6.73 (2026-12-29): naprawa – ramka nie wstawała, gdy uruchomiła się w dniu wywozu śmieci przed 10:00 lub po 16:00 dzień wcześniej (stała TRASH_E używana przed utworzeniem).
