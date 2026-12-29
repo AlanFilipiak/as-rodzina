@@ -70,3 +70,4 @@
 - 1.9.130 / Ramka 1.6.73 (2026-12-29): naprawa – ramka nie wstawała, gdy uruchomiła się w dniu wywozu śmieci przed 10:00 lub po 16:00 dzień wcześniej (stała TRASH_E używana przed utworzeniem).
 - 1.9.131 (2026-12-29): przepis na placuszki serowe; nowe polecenie dla Gemini w Przepiśniku (dział, źródło, zakaz zgadywania, kilka przepisów naraz).
 - 1.9.132 (2026-12-29): gotowanie bez rąk (Nasluch.java, polecenia głosowe w trybie gotowania), ekran nie gaśnie przy przepisie i gotowaniu.
+- 1.9.133 / Ramka 1.6.75 (2026-12-29): powiadomienia o wiadomościach na Androidzie – ponawianie osobno dla Androida i iPhone’a, droga zapasowa przez arkusz (Sygnal.java), automatyczne włączenie na telefonie rodzica, lista kontrolna i próbne powiadomienie.
