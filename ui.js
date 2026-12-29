@@ -11,7 +11,7 @@ html,body{background:var(--bg);color:var(--tx);font-family:PJS,system-ui,-apple-
 header,:root[data-theme] header{background:var(--bg);color:var(--tx);box-shadow:none;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;gap:12px;align-items:center}
 header h1{font-size:21px;font-weight:800;letter-spacing:-.3px;color:var(--tx)}
 .ttl{flex:1;min-width:0}#sub{font-size:13px;color:var(--mut);margin-top:1px}
-.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#4fb38a,#2f8f73);box-shadow:0 6px 14px rgba(47,158,120,.3);flex:none;font-size:16px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;color:#fff;background:#0f1d2b url(icon.png) center/cover;box-shadow:0 6px 14px rgba(0,0,0,.3);flex:none;font-size:0}
 #back{display:none;color:var(--tx);padding:0}#back svg{display:block}
 body.sub .logo{display:none}
 #theme{width:42px;height:42px;border-radius:14px;border:0;background:var(--card);box-shadow:var(--shadow);color:var(--tx);display:grid;place-items:center;flex:none}
