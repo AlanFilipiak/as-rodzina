@@ -66,3 +66,4 @@
 - 1.9.127 (2026-12-28): dolekarza.js – raport dla lekarza dla kilku osób naraz (zaznaczanie, powód, uwagi, pytania, waga, krótki/pełny, druk/PDF, tekst, zapis wizyty). Ramka bez zmian.
 - 1.9.128 (2026-12-29): nowa ikona (domek z sercem, projekt Alana) – Android (adaptacyjna + jednobarwna, powiadomienia, baner TV), iPhone/PWA, Windows, nagłówek aplikacji.
 - 1.9.129 (2026-12-29): przypomnienie o następnej dawce „za ile dni” ma wybór godziny i podgląd daty; edycja podania leku, którego nie ma już w apteczce ani w bazie, da się zapisać.
+- Ramka 1.6.72 (2026-12-29): własna ikona AS Ramka (domek z ramką na zdjęcia).
