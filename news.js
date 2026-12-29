@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 87, d: '2026-12-29', v: '1.9.129', it: [['⏰ Przypomnienie o następnej dawce za kilka dni: wybierasz, o której godzinie ma przyjść, i od razu widzisz dokładną datę.', ''], ['💊 Zapisane podanie można poprawić także wtedy, gdy leku nie ma już w apteczce.', '']] },
   { n: 86, d: '2026-12-29', v: '1.9.128', it: [['🏠 AS Rodzina ma nową ikonę: świecący domek z sercem. Jest na ekranie telefonu, w nagłówku aplikacji, w powiadomieniach i w programie na komputer.', '']] },
   { n: 85, d: '2026-12-28', v: '1.9.127', it: [['🩺 „Raport dla lekarza”: zaznaczasz, z którymi dziećmi idziesz, dopisujesz lub dyktujesz uwagi i pytania, a na jednej kartce każde dziecko ma swoją ramkę.', '']] },
   { n: 84, d: '2026-12-28', v: '1.9.126', it: [['💡 Szukanie w apteczce podpowiada nazwy leków i dolegliwości pod polem, a lupka na klawiaturze chowa klawiaturę.', '']] },

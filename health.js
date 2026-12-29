@@ -400,7 +400,9 @@ function doseDlg(o) {
   // edytowane podanie: lek, którego nie ma już w apteczce ani w bazie, też musi dać się zapisać
   const lost = d.med && !kitN.has(d.med.toLowerCase()) && !ms.some(m => m.n === d.med) ? `<option value="${esc(d.med)}" selected>${esc(d.med)}</option>` : '';
   const medOpts = '<option value="">— wybierz lek —</option>' + lost + kitO + (rest.length ? '<optgroup label="📚 Baza leków (spoza apteczki)">' + rest.map(m => `<option value="${esc(m.n)}"${m.n === d.med ? ' selected' : ''}>${esc(m.n)}${m.conc ? ' (' + esc(m.conc) + ')' : ''}</option>`).join('') + '</optgroup>' : '') + '<option value="__new">＋ Inny lek…</option>';
-  const remH = d.remAt ? Math.round((toDate(d.remAt) - toDate(d.dt)) / 36e5 * 10) / 10 : 0, remD = remH >= 24 && remH % 24 === 0, remV = remH ? fmtN(remD ? remH / 24 : remH) : '';
+  const remH = d.remAt ? Math.round((toDate(d.remAt) - toDate(d.dt)) / 36e5 * 10) / 10 : 0, remD = d.remAt ? (d.remDay ? true : remH >= 24 && remH % 24 === 0) : false, remV = remH ? fmtN(remD ? Math.max(1, Math.round((toDate(d.remAt.slice(0, 10)) - toDate(d.dt.slice(0, 10))) / 864e5)) : remH) : '';
+  // godzina przypomnienia „za ile dni”: domyślnie pora podania, a jeśli to noc – 8:00
+  const remT = remD ? d.remAt.slice(11, 16) : (h => h >= '07:00' && h < '21:00' ? h : '08:00')(String(d.dt).slice(11, 16));
   sheet(`<h2>${ex ? 'Podanie leku' : '💊 Podaj lek'}</h2>
   <div class="row" style="gap:6px;overflow-x:auto;margin:-4px 0 6px">${ks.map(k => `<button type="button" class="chip${k.id === d.child ? ' on' : ''}" data-kid="${k.id}" style="display:flex;align-items:center;gap:6px;white-space:nowrap">${avatar(k, 26)}${esc(k.name)}</button>`).join('')}</div><input type="hidden" id="d_child" value="${esc(d.child)}">
   ${(() => { const R = []; live('doses').filter(x => x.child === d.child && x.med).sort((a, b) => b.dt.localeCompare(a.dt)).forEach(x => { if (R.length < 4 && !R.some(y => y.med === x.med)) R.push(x); });
@@ -413,6 +415,7 @@ function doseDlg(o) {
   <input id="d_why" placeholder="inne objawy z ręki (po przecinku)" value="${esc(dSyms.filter(x => !DOSE_SYMS.includes(x)).join(', '))}">
   <div id="d_tempbox" style="display:${dSyms.includes('gorączka') ? 'block' : 'none'}"><label>🌡 Temperatura (°C) – trafi do monitoringu<input id="d_temp" inputmode="decimal" placeholder="np. 38,6" value="${esc(fmtN(dTemp))}"></label></div>
   <label class="row" style="margin:10px 0;color:var(--tx)"><input type="checkbox" id="d_rem"${d.remAt ? ' checked' : ''}> ⏰ Przypomnij o następnej dawce za <input id="d_remh" inputmode="decimal" style="width:64px;margin:0 6px" value="${esc(remV)}"><select id="d_remu" style="width:auto;margin:0"><option value="1">godz.</option><option value="24"${remD ? ' selected' : ''}>dni</option></select></label>
+  <div id="d_remx" style="display:none;margin:-2px 0 12px"><label id="d_remtl">O której godzinie<input type="time" id="d_remt" value="${remT}"></label><div class="mut" id="d_remi"></div></div>
   </details>
   <div id="d_warn" class="warn"></div>
   <div class="btns" style="margin-top:12px">${ex ? '<button class="b danger" id="d_del">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="d_save">Zapisz</button></div>`);
@@ -471,6 +474,14 @@ function doseDlg(o) {
   $('#d_whyc').onclick = () => setTimeout(() => { $('#d_tempbox').style.display = $('#d_whyc .chip[data-v="gorączka"].on') ? 'block' : 'none'; }, 0);
   fill();
   if (ex) $('#d_del').onclick = () => { if (!confirm('Usunąć podanie?')) return; del('doses', ex.id); closeSheet(); render(); };
+  // następna dawka: godziny liczone od podania, dni = konkretny dzień o wybranej godzinie
+  const remCalc = () => {
+    const n = num($('#d_remh').value), dt = $('#d_dt').value || nowLocal(); if (!$('#d_rem').checked || !(n > 0)) return '';
+    if ($('#d_remu').value !== '24') return msToLocal(toDate(dt).getTime() + n * 36e5);
+    const x = toDate(dt.slice(0, 10)); x.setDate(x.getDate() + Math.max(1, Math.round(n))); return msToLocal(x.getTime()).slice(0, 10) + 'T' + ($('#d_remt').value || '08:00');
+  };
+  const remShow = () => { const on = $('#d_rem').checked, day = $('#d_remu').value === '24', at = remCalc(); $('#d_remx').style.display = on ? 'block' : 'none'; $('#d_remtl').style.display = day ? '' : 'none'; $('#d_remi').innerHTML = at ? 'Przypomnę: <b>' + esc(fmtDT(at)) + '</b>' : 'Wpisz, za ile ' + (day ? 'dni' : 'godzin') + '.'; };
+  $('#d_remh').addEventListener('input', () => { if ($('#d_remh').value) $('#d_rem').checked = true; remShow(); }); ['d_rem', 'd_remu', 'd_remt', 'd_dt'].forEach(i => $('#' + i).addEventListener('change', remShow)); remShow();
   $('#d_save').onclick = () => {
     const name = med(); if (!name) { toast('Wybierz lek'); return; }
     const amt = num($('#d_amt').value); if (amt === '') { toast('Wpisz dawkę'); return; }
@@ -479,9 +490,9 @@ function doseDlg(o) {
     const syms = $$('#d_whyc .chip.on').map(x => x.dataset.v).concat($('#d_why').value.split(',').map(x => x.trim()).filter(Boolean));
     const temp = syms.includes('gorączka') ? num($('#d_temp').value) : '';
     if (temp !== '' && (temp < 34 || temp > 43)) { toast('Sprawdź temperaturę (34–43 °C)'); return; }
-    const dtv = $('#d_dt').value || nowLocal(), rh = num($('#d_remh').value), rem = $('#d_rem').checked && rh > 0 ? msToLocal(toDate(dtv).getTime() + rh * (+$('#d_remu').value || 1) * 36e5) : '';
+    const dtv = $('#d_dt').value || nowLocal(), rh = num($('#d_remh').value), rem = remCalc();
     if ($('#d_rem').checked && !(rh > 0)) { toast('Wpisz, za ile godzin lub dni przypomnieć'); return; }
-    const r = put('doses', Object.assign(ex || {}, { child: $('#d_child').value, med: name, sub: String((medBy(name) || {}).s || name).toLowerCase(), amt, unit: $('#d_unit').value, dt: dtv, syms, why: syms.join(', '), remAt: rem }));
+    const r = put('doses', Object.assign(ex || {}, { child: $('#d_child').value, med: name, sub: String((medBy(name) || {}).s || name).toLowerCase(), amt, unit: $('#d_unit').value, dt: dtv, syms, why: syms.join(', '), remAt: rem, remDay: rem && $('#d_remu').value === '24' ? 1 : 0 }));
     if (!ex && window.kitUseDose) kitUseDose(r);
     if (rem) { if (N && N.notifPerm) N.notifPerm(); reAlarms(); if (!N) setTimeout(() => calEvent({ id: 'r' + r.id, title: '💊 ' + kidName(r.child) + ': można podać ' + name, desc: 'Poprzednio ' + fmtN(amt) + ' ' + r.unit + ' o ' + dtv.slice(11, 16), start: toDate(rem).getTime(), min: 10 }), 300); }
     if (temp !== '' || tRec) {
