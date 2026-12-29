@@ -47,7 +47,7 @@ if (!window.FRAME) {
   document.addEventListener('pointerdown', e => { const el = e.target.closest('.pchip,.sick,.sickmini .sm'); if (!el) return;
     const id = ((el.getAttribute('onclick') || '').match(/(?:setPerson\(|S\.person=)'([^']+)'/) || [])[1]; if (!id || !byId('children', id)) return;
     lp = setTimeout(() => { lp = 0; if (navigator.vibrate) navigator.vibrate(30); const k = byId('children', id);
-      sheet(`<h2>${avatar(k, 30)} ${esc(k.name)}</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="b" onclick="closeSheet();tempDlg('${id}')">🌡 Temperatura</button><button class="b" onclick="closeSheet();doseDlg({child:'${id}'})">💊 Podaj lek</button><button class="b" onclick="closeSheet();S.person='${id}';go('kids')">📝 Objaw / uraz</button><button class="b" onclick="closeSheet();reportDlg('${id}')">📄 Raport</button></div>`); }, 520); });
+      sheet(`<h2>${avatar(k, 30)} ${esc(k.name)}</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="b" onclick="closeSheet();tempDlg('${id}')">🌡 Temperatura</button><button class="b" onclick="closeSheet();doseDlg({child:'${id}'})">💊 Podaj lek</button><button class="b" onclick="closeSheet();S.person='${id}';go('kids')">📝 Objaw / uraz</button><button class="b" onclick="closeSheet();reportDlg('${id}')">📄 Raport</button></div>${window.quickStrip ? '<div style="margin-top:12px">' + quickStrip(id) + '</div>' : ''}`); }, 520); });
   ['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, e => { if (lp && (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6)) { clearTimeout(lp); lp = 0; } }));
 
   // 6) Puste ekrany: „Brak …” → przycisk dodania obok

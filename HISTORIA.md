@@ -71,3 +71,4 @@
 - 1.9.131 (2026-12-29): przepis na placuszki serowe; nowe polecenie dla Gemini w Przepiśniku (dział, źródło, zakaz zgadywania, kilka przepisów naraz).
 - 1.9.132 (2026-12-29): gotowanie bez rąk (Nasluch.java, polecenia głosowe w trybie gotowania), ekran nie gaśnie przy przepisie i gotowaniu.
 - 1.9.133 / Ramka 1.6.75 (2026-12-29): powiadomienia o wiadomościach na Androidzie – ponawianie osobno dla Androida i iPhone’a, droga zapasowa przez arkusz (Sygnal.java), automatyczne włączenie na telefonie rodzica, lista kontrolna i próbne powiadomienie.
+- 1.9.134 / Ramka 1.6.76 (2026-12-29): imieniny.js – imieniny, zakończenie choroby z szybkiego okna i Pulpitu, przypomnienie o nowych pomiarach (domyślnie co 2 miesiące).

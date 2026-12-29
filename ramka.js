@@ -314,6 +314,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   function bdays(from, to) {   // urodziny jako wydarzenia całodniowe
     const out = []; kids().forEach(k => { if (!k.birth) return; const b = toDate(k.birth);
       for (let y = from.getFullYear(); y <= to.getFullYear(); y++) { const d = new Date(y, b.getMonth(), b.getDate()); if (d >= from && d < to) out.push({ cal: '_bd', t: '🎂 ' + k.name + ' – ' + (y - b.getFullYear()) + ' ' + pl(y - b.getFullYear(), 'rok', 'lata', 'lat'), s: d.getTime(), e: d.getTime() + 864e5, all: 1 }); } });
+    if (window.nextNday) kids().forEach(k => { const m = String(k.nday || '').split('-'); if (m.length === 2) for (let y = from.getFullYear(); y <= to.getFullYear(); y++) { const d = new Date(y, m[0] - 1, +m[1]); if (d >= from && d < to) out.push({ cal: '_bd', t: '💐 Imieniny: ' + k.name, s: d.getTime(), e: d.getTime() + 864e5, all: 1 }); } });
     return out;
   }
   function evRange(from, to) {
@@ -1428,6 +1429,7 @@ function cntList() {   // własne odliczania + urodziny + Wigilia
   const td = toDate(today()), out = [], add = (e, n, d) => { const dd = Math.round((d - td) / 864e5); if (dd >= 0 && dd <= 400) out.push({ e, n, d: dd }); };
   live('cnt').forEach(c => { if (c.date) add(c.e || '⏳', c.name, toDate(c.date)); });
   kids().forEach(k => { if (!k.birth) return; const b = toDate(k.birth); let d = new Date(td.getFullYear(), b.getMonth(), b.getDate()); if (d < td) d.setFullYear(d.getFullYear() + 1); add('🎂', k.name, d); });
+  if (window.nextNday) kids().forEach(k => { const b = nextNday(k.nday); if (b && b.days <= 30) add('💐', 'Imieniny: ' + k.name, b.date); });
   // Wigilia – od 1. niedzieli Adwentu; Pascha – od Środy Popielcowej
   const y = td.getFullYear(), w = new Date(y, 11, 24), adw = new Date(y, 11, 24 - w.getDay() - 21);
   if (td >= adw && td <= w) add('🎄', 'Wigilia', w);
