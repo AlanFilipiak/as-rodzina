@@ -1,4 +1,4 @@
-// ---------- Ramka: pełnoekranowa mapa opadów (radar RainViewer, mapa CARTO/OpenStreetMap) ----------
+// ---------- Ramka: pełnoekranowa mapa opadów (radar RainViewer, podkład własny z mapa.js) ----------
 (() => {
   if (!window.FRAME || !window.L) return;
   let box = null, map = null, layers = [], frames = [], cur = 0, play = null, reload = null, idle = null;
@@ -13,7 +13,7 @@
       layers.forEach(l => map.removeLayer(l));
       frames = j.radar.past;
       // darmowe kafle radaru są do powiększenia 7 – dalej mapa tylko je rozciąga
-      layers = frames.map(f => L.tileLayer(j.host + f.path + '/256/{z}/{x}/{y}/2/1_1.png', { opacity: 0, maxNativeZoom: 7, maxZoom: 12, zIndex: 5 }).addTo(map));
+      layers = frames.map(f => radarLayer(j.host + f.path, { opacity: 0, maxZoom: 10 }).addTo(map));
       box.querySelector('#rnR').max = frames.length - 1; show(frames.length - 1);
     } catch (e) { if (box) box.querySelector('#rnT').textContent = 'Brak internetu – nie pobrałem radaru'; }
   }
@@ -25,8 +25,8 @@
     box.innerHTML = `<div id="rnM"></div><button class="rnx" onclick="rainClose()">⌂ Ramka</button><div class="rnb"><button id="rnP">▶ Odtwórz</button><input id="rnR" type="range" min="0" max="0" value="0"><span id="rnT">pobieram radar…</span></div>`;
     document.body.appendChild(box);
     const c = S.rCity;
-    map = L.map('rnM', { zoomControl: true, minZoom: 4, maxZoom: 12 }).setView([c.lat, c.lon], 8);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap, © CARTO · radar: RainViewer', maxZoom: 12 }).addTo(map);
+    map = L.map('rnM', { zoomControl: true, minZoom: 6, maxZoom: 10 }).setView([c.lat, c.lon], 8);
+    mapBase(map, 0); map.attributionControl.addAttribution('mapa: Natural Earth · radar: RainViewer');
     L.circleMarker([c.lat, c.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#4ea1ff', fillOpacity: 1 }).addTo(map);
     box.querySelector('#rnP').onclick = () => { if (play) return stop(); box.querySelector('#rnP').textContent = '⏸ Pauza'; play = setInterval(() => show(cur + 1), 600); };
     box.querySelector('#rnR').oninput = e => { stop(); show(+e.target.value); };

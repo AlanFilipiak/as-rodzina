@@ -22,7 +22,11 @@
   // średnie zachmurzenie dnia (7–19) z prognozy godzinowej
   const cloud = day => { const h = W().hourly; if (!h || !h.cloud_cover) return null; const L = h.time.map((t, i) => t.slice(0, 10) === day && +t.slice(11, 13) >= 7 && +t.slice(11, 13) <= 19 ? h.cloud_cover[i] : null).filter(x => x != null); return L.length ? r0(L.reduce((a, b) => a + b, 0) / L.length) : null; };
   // kiedy zacznie / przestanie padać (prognoza co 15 minut)
-  const rain = () => { const m = W() && W().minutely_15; if (!m || !m.time) return ''; const n = Date.now(), P = m.time.map((t, i) => [new Date(t).getTime(), +m.precipitation[i] || 0]).filter(x => x[0] > n - 9e5); if (!P.length) return '';
+  let near, nearT = 0;
+  // radar pokazuje, co jest teraz; prognoza – co będzie. Napis nie może przeczyć mapce obok.
+  const rain = () => { const f = model(); if (near === undefined || Date.now() - nearT > 30 * 6e4) return f; const wet = /^(Pada|Przest)/.test(f);
+    if (near && near.km <= 3) return wet ? f : 'Pada w okolicy'; if (/^Opady/.test(f)) return f; return near ? `Deszcz ${near.km} km · ${near.dir}` : 'Bez opadów'; };
+  const model = () => { const m = W() && W().minutely_15; if (!m || !m.time) return ''; const n = Date.now(), P = m.time.map((t, i) => [new Date(t).getTime(), +m.precipitation[i] || 0]).filter(x => x[0] > n - 9e5); if (!P.length) return '';
     const wet = P[0][1] >= .1, j = P.findIndex(x => wet ? x[1] < .1 : x[1] >= .1), min = j < 0 ? 0 : Math.max(5, r0((P[j][0] - n) / 3e5) * 5), t = min >= 120 ? '~' + r0(min / 60) + ' h' : '~' + min + ' min';
     return wet ? (j < 0 ? 'Pada, bez przerwy' : 'Przestanie za ' + t) : j < 0 ? 'Bez opadów' : 'Opady za ' + t; };
 
@@ -31,13 +35,14 @@
   async function radar(force) {
     if (!map || !force && Date.now() - at < 9 * 6e4) return; at = Date.now();
     try { const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(), f = j.radar.past[j.radar.past.length - 1];
-      const l = L.tileLayer(j.host + f.path + '/256/{z}/{x}/{y}/2/1_1.png', { opacity: .8, maxNativeZoom: 7, maxZoom: 9, zIndex: 5 }).addTo(map); if (lay) map.removeLayer(lay); lay = l;
+      const l = radarLayer(j.host + f.path, { opacity: .85, maxZoom: 9 }).addTo(map); if (lay) map.removeLayer(lay); lay = l;
       const d = new Date(f.time * 1000); at0 = pad(d.getHours()) + ':' + pad(d.getMinutes()); document.querySelectorAll('.wxrt').forEach(e => { e.textContent = at0; });
+      near = await radarNear(j.host + f.path, S.rCity.lat, S.rCity.lon); nearT = f.time * 1000; document.querySelectorAll('.wxrb span').forEach(e => { e.textContent = rain(); });
     } catch (e) { at = Date.now() - 8 * 6e4; } }
   function mini(slot, z) { if (!slot || !window.L) return; const c = S.rCity;
     if (!el) { el = document.createElement('div'); el.className = 'wxmap'; slot.insertBefore(el, slot.firstChild);
       map = L.map(el, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false, fadeAnimation: false, zoomAnimation: false }).setView([c.lat, c.lon], z);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', { maxZoom: 9 }).addTo(map); mark = L.circleMarker([c.lat, c.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#4ea1ff', fillOpacity: 1 }).addTo(map); }
+      mapBase(map, 0); mark = L.circleMarker([c.lat, c.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#4ea1ff', fillOpacity: 1 }).addTo(map); }
     else if (el.parentNode !== slot) slot.insertBefore(el, slot.firstChild);
     map.invalidateSize(false); map.setView([c.lat, c.lon], z, { animate: false }); mark.setLatLng([c.lat, c.lon]); radar(); }
   setInterval(() => radar(), 6e4);
