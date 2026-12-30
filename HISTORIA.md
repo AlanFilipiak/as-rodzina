@@ -73,3 +73,4 @@
 - 1.9.133 / Ramka 1.6.75 (2026-12-29): powiadomienia o wiadomościach na Androidzie – ponawianie osobno dla Androida i iPhone’a, droga zapasowa przez arkusz (Sygnal.java), automatyczne włączenie na telefonie rodzica, lista kontrolna i próbne powiadomienie.
 - 1.9.134 / Ramka 1.6.76 (2026-12-29): imieniny.js – imieniny, zakończenie choroby z szybkiego okna i Pulpitu, przypomnienie o nowych pomiarach (domyślnie co 2 miesiące).
 - 1.9.135 (2026-12-29): stan nasłuchu telefonu zapisywany w arkuszu (diagnostyka), ostrzeżenie na Pulpicie, gdy powiadomienia nie mogą dojść.
+- 1.9.136 / Ramka 1.6.77 (2026-12-30): ksiezyc.js – faza księżyca na ramce (kafel pogody, pokaz zdjęć, widok miesiąca), liczona bez internetu.

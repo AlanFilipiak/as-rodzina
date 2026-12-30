@@ -496,7 +496,7 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   let nPos = 0;
   function ssOv() {
     const n = new Date(), bi = bdayInfo(), o = $('#ssO'), c = wx && wx.current;
-    o.innerHTML = `<span class="c">${hm(n)}</span><span class="a">${n.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>${c ? `<span class="w">${(WX[c.weather_code] || [''])[0]} ${Math.round(c.temperature_2m)}° ${esc(S.rCity.n)}</span>` : ''}`;
+    o.innerHTML = `<span class="c">${hm(n)}</span><span class="a">${n.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>${c ? `<span class="w">${(WX[c.weather_code] || [''])[0]} ${Math.round(c.temperature_2m)}° ${esc(S.rCity.n)}</span>` : ''}${window.moonNow && !$('#ss').classList.contains('night') ? (m => `<span class="w mnw">${moonSvg(m.e, 30)} ${m.name}</span>`)(moonNow()) : ''}`;
     $('#ssBd').textContent = bi.now.length ? '🎉 Sto lat, ' + bi.now.map(x => x[0].name).join(' i ') + '! 🎂' : '';
     // noc: mała szara godzina, przesuwana co 3 min (ochrona ekranu)
     if ($('#ss').classList.contains('night')) { if (Date.now() - nPos > 18e4) { nPos = Date.now(); o.style.left = (5 + Math.random() * 75) + '%'; o.style.top = (5 + Math.random() * 80) + '%'; } }

@@ -2,6 +2,7 @@
 /* „Co nowego” – pokazuje się raz po aktualizacji; dostępne też w Więcej / Opcjach ramki.
    Nowy wpis dodawaj NA GÓRZE z kolejnym n. Pozycje: [tekst, 'r' = tylko ramka | 't' = tylko telefon/komputer | '' = wszędzie] */
 const NEWS = [
+  { n: 94, d: '2026-12-30', v: '1.9.136', it: [['🌙 Ramka pokazuje fazę księżyca pod pogodą i na pokazie zdjęć. Po stuknięciu widać najbliższą pełnię i nów z godziną oraz cały miesiąc.', 'r']] },
   { n: 93, d: '2026-12-29', v: '1.9.135', it: [['📡 Pulpit ostrzega, gdy wiadomości od dzieci mogą nie dochodzić na ten telefon, i prowadzi do naprawy.', 't']] },
   { n: 92, d: '2026-12-29', v: '1.9.134', it: [['💐 Imieniny: dodasz je w okienku osoby. Pokazują się na Pulpicie i w kalendarzu ramki, a telefon przypomni dzień wcześniej i w sam dzień.', ''], ['🤒 Chorobę zakończysz od razu na Pulpicie albo po przytrzymaniu zdjęcia osoby, bez szukania w „Medyczne”.', 't'], ['📏 Aplikacja przypomina o nowych pomiarach wzrostu i wagi, domyślnie co 2 miesiące od ostatniego pomiaru.', 't']] },
   { n: 91, d: '2026-12-29', v: '1.9.133', it: [['💬 Wiadomości od dzieci na Androidzie mają drugą, zapasową drogę przez arkusz rodziny. Gdy szybkie powiadomienie nie dojdzie, przyjdzie po kilku minutach.', 't'], ['🔎 Więcej → „Wiadomości i telefon”: widać, co blokuje powiadomienia, i można wysłać próbne.', 't'], ['📡 Ramka ponawia sygnał osobno dla każdego telefonu. Wcześniej przestawała, gdy odebrał choć jeden.', 'r']] },
