@@ -75,3 +75,4 @@
 - 1.9.135 (2026-12-29): stan nasłuchu telefonu zapisywany w arkuszu (diagnostyka), ostrzeżenie na Pulpicie, gdy powiadomienia nie mogą dojść.
 - 1.9.136 / Ramka 1.6.77 (2026-12-30): ksiezyc.js – faza księżyca na ramce (kafel pogody, pokaz zdjęć, widok miesiąca), liczona bez internetu.
 - 1.9.137 / Ramka 1.6.78 (2026-12-30): pasek leków na dole pulpitu (grupowanie osób), dawka „za X dni” widoczna dopiero w dniu podania i nie znika po dobie.
+- 1.9.138 / Ramka 1.6.79 (2026-12-30): pogoda.js – kafel z radarem, księżycem i 7 dniami, pełny ekran parametrów, strony InfoMeteo i Pogoda & Radar w okienku (Strona.java); pasek leków na górze, zawsze z datą; zegar sam dopasowuje się do kafla.

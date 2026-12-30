@@ -290,10 +290,15 @@ html.ramka #ov{z-index:50}html.ramka #toast{z-index:95}
   let wx = ST.get('rWx', null);
   async function loadWx() {
     try {
-      const c = S.rCity, u = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FWarsaw&forecast_days=4`;
-      wx = await (await fetch(u)).json(); wx.at = Date.now(); ST.set('rWx', wx); if (frView === 'home') frRender();
+      const c = S.rCity, b = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&timezone=Europe%2FWarsaw&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m`, dd = '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
+      const full = b + ',wind_gusts_10m,wind_direction_10m,relative_humidity_2m,dew_point_2m,pressure_msl,cloud_cover,visibility' + dd + ',precipitation_sum,sunrise,sunset,sunshine_duration,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=temperature_2m,precipitation,weather_code,cloud_cover,pressure_msl&minutely_15=precipitation&forecast_minutely_15=24&forecast_days=8';
+      let x = null; try { x = await (await fetch(full)).json(); } catch (e) { }
+      if (!x || !x.current) x = await (await fetch(b + dd + '&forecast_days=8')).json();   // gdyby serwis nie znał któregoś parametru
+      if (!x || !x.current) return;
+      wx = x; wx.at = Date.now(); ST.set('rWx', wx); if (frView === 'home') frRender();
     } catch (e) { }
   }
+  window.frWx = () => wx; window.frWX = WX; window.frLoadWx = loadWx;
   function wxHtml() {
     if (!wx || !wx.current) return `<div class="wx"><span class="sub">${esc(S.rCity.n)} – pogoda się wczytuje…</span></div>`;
     const c = wx.current, w = WX[c.weather_code] || ['🌡️', ''], d = wx.daily;
@@ -1126,7 +1131,7 @@ html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-
 #morn{z-index:93;background:linear-gradient(160deg,#1d3b5c,#6a3f6f 60%,#c9773b)}#morn h1{font-size:8vh;margin:0}#morn .w{font-size:5vh;margin:1vh 0 3vh}#morn .g{display:flex;justify-content:center;align-items:stretch;width:96%}#morn .p{background:#0006;border-radius:28px;padding:2vh 1.4vw;margin:0 .6vw;flex:1;max-width:420px}#morn .p b{display:block;font-size:4.2vh;margin:1vh 0}#morn .p div{font-size:3vh;margin:.8vh 0;line-height:1.3}#morn .p .av{margin:0 auto}#morn small{font-size:2.6vh;opacity:.75;margin-top:3vh}
 #stars{z-index:94;background:#0d0f18f2}#stars h1{font-size:7vh;margin:0 0 3vh}#stars .r{display:flex;align-items:center;width:80%;margin:1vh 0}#stars .r b{font-size:4vh;width:20%;text-align:left;margin-left:2vw}#stars .r .s{flex:1;text-align:left;font-size:4.4vh;line-height:1.1}#stars .r .s i{font-style:normal;display:inline-block;animation:stin .5s backwards}#stars .r em{font-style:normal;font-size:5vh;font-weight:800;color:#f5b544;width:10%}
 @keyframes stin{from{opacity:0;transform:scale(3) rotate(-90deg)}}
-#fr .dots{order:9}#doseBar{order:8;flex:none;display:flex;align-items:center;margin:0 14px 12px;padding:9px 16px;border-radius:18px;background:rgba(62,76,108,.42);border:1px solid rgba(255,255,255,.15);color:#f4f6fb;font-size:18px;overflow:hidden}#doseBar .dsi{flex:none;color:#7ee0c0;margin-right:14px;line-height:0}#doseBar .ds{display:flex;align-items:baseline;min-width:0;padding-right:18px;margin-right:18px;border-right:1px solid rgba(255,255,255,.14)}#doseBar .ds:last-child{border:0;margin:0;padding:0}#doseBar .dst{flex:none;font-weight:600;color:#7ee0c0;font-variant-numeric:tabular-nums;margin-right:10px}#doseBar .dsm{flex:none;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px}#doseBar .dsw{color:#b6bfd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#doseBar .now .dst{color:#ffc46b}
+#doseBar{order:-1;flex:none;display:flex;align-items:center;box-sizing:border-box;height:52px;margin:14px 14px 0;padding:0 18px;border-radius:18px;background:rgba(62,76,108,.42);border:1px solid rgba(255,255,255,.15);color:#f4f6fb;font-size:20px;overflow:hidden}#doseBar .dsz{flex:none;color:#b6bfd3;margin-right:14px}#doseBar .dsi{flex:none;color:#7ee0c0;margin-right:14px;line-height:0}#doseBar .ds{display:flex;align-items:baseline;min-width:0;padding-right:18px;margin-right:18px;border-right:1px solid rgba(255,255,255,.14)}#doseBar .ds:last-child{border:0;margin:0;padding:0}#doseBar .dst{flex:none;font-weight:600;color:#7ee0c0;font-variant-numeric:tabular-nums;margin-right:10px}#doseBar .dsm{flex:none;font-weight:600;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:14px}#doseBar .dsw{color:#b6bfd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#doseBar .now .dst{color:#ffc46b}
 </style>`);
   if (!S.rNight) S.rNight = { on: true, from: '21:00', to: '07:00' };
   if (!S.rMorn) S.rMorn = { on: true, from: '07:45' };
@@ -1151,22 +1156,24 @@ html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-
     const btn = (id, on, html, title, fn) => { let b = $('#' + id); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = id; b.title = title; b.innerHTML = html; b.onclick = fn; box.insertBefore(b, box.firstChild); } };
     btn('frMicB', micExt(), '🎤', 'Kartka głosem', () => frVoice()); btn('frStarB', !!S.rStars, '⭐', 'Tablica gwiazdek', () => frStars()); }
   // --- następna dawka leku ---
-  // Zaplanowana dawka może być za wiele dni: na ramce widać ją dopiero w dniu podania. Najnowsze podanie leku zastępuje wcześniejsze.
+  // Zaplanowana dawka może być za wiele dni: pokazujemy ją od razu, zawsze z dniem. Najnowsze podanie leku zastępuje wcześniejsze.
   function doseNext() {
-    const out = [], now = Date.now(), today = dstr(new Date());
+    const out = [], now = Date.now();
     kids().forEach(k => { const last = {}; live('doses').filter(x => x.child === k.id && x.dt && toDate(x.dt).getTime() <= now + 6e4).sort((a, b) => a.dt.localeCompare(b.dt)).forEach(d => { last[subOf(d)] = d; });
       const sick = live('episodes').some(e => e.child === k.id && !e.end);
       Object.entries(last).forEach(([sub, d]) => {   // „przypomnij” przy dawce, a w chorobie także odstęp wpisany przy leku
         const gap = sick && now - toDate(d.dt).getTime() < 864e5 ? Math.max(0, ...medsAll().filter(x => String(x.s || x.n).toLowerCase() === sub).map(x => +x.gap || 0)) : 0;
         const at = d.remAt ? toDate(d.remAt).getTime() : gap ? toDate(d.dt).getTime() + gap * 36e5 : 0;
         if (!at) return;
-        const day = d.remAt && d.remDay, soon = dstr(new Date(at)) === today || at > now && at - now < 12 * 36e5, late = now - at < (day ? 24 : 2) * 36e5;
-        if (soon && late || day && at <= now && late) out.push({ k, d, at }); }); });
+        if (now - at < (d.remAt && d.remDay ? 24 : 2) * 36e5) out.push({ k, d, at }); }); });
     return out.sort((a, b) => a.at - b.at);
   }
   // ten sam lek o tej samej porze = jedna pozycja z listą osób
   function doseGrp(L, now) {
-    const G = {}; L.forEach(x => { const t = x.at <= now ? 'now' : hm(new Date(x.at)), w = String(x.d.med).split(' ')[0], g = G[t + '|' + w.toLowerCase()] || (G[t + '|' + w.toLowerCase()] = { t, w, meds: new Set(), who: [], tom: dstr(new Date(x.at)) > dstr(new Date(now)) }); g.meds.add(x.d.med); g.who.push(x.k.name); });
+    const G = {}, d0 = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
+    L.forEach(x => { const n = Math.round((d0(x.at) - d0(now)) / 864e5), dt = new Date(x.at), h = hm(dt), past = x.at <= now, w = String(x.d.med).split(' ')[0], key = (past ? 'now' : x.at) + '|' + w.toLowerCase();
+      const g = G[key] || (G[key] = { past, w, meds: new Set(), who: [], t: past ? 'Do podania' : n === 0 ? 'dziś ' + h : n === 1 ? 'jutro ' + h : dt.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' }) + ', ' + h, za: n > 1 ? 'za ' + n + ' dni' : '' });
+      g.meds.add(x.d.med); g.who.push(x.k.name); });
     return Object.values(G);
   }
   const DOSE_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.2 9.2l5.6 5.6"/></svg>';
@@ -1176,8 +1183,9 @@ html.ramka #fr .nk-pad{grid-template-columns:repeat(6,190px)}html.ramka #fr .nk-
     const L = doseNext(), now = Date.now(), G = doseGrp(L, now), fr = $('#fr'); let box = $('#doseBar');
     if (frView !== 'home' || !G.length || !fr) { if (box) box.remove(); }
     else {
-      if (!box || box.parentNode !== fr) { if (box) box.remove(); box = document.createElement('div'); box.id = 'doseBar'; const dots = fr.querySelector('.dots'); dots ? fr.insertBefore(box, dots) : fr.appendChild(box); }
-      const h = `<span class="dsi">${DOSE_IC}</span>` + G.slice(0, 3).map(g => `<div class="ds${g.t === 'now' ? ' now' : ''}"><b class="dst">${g.t === 'now' ? 'Do podania' : (g.tom ? 'jutro ' : '') + g.t}</b><span class="dsm">${esc(g.meds.size > 1 ? g.w : [...g.meds][0])}</span><span class="dsw">${esc(g.who.join(', '))}</span></div>`).join('') + (G.length > 3 ? `<span class="dsw">+${G.length - 3}</span>` : '');
+      if (!box || box.parentNode !== fr) { if (box) box.remove(); box = document.createElement('div'); box.id = 'doseBar'; fr.insertBefore(box, fr.firstChild); }
+      const ft = $('#frTop'); box.style.marginRight = (ft ? ft.offsetWidth + 28 : 14) + 'px';
+      const h = `<span class="dsi">${DOSE_IC}</span>` + G.slice(0, 3).map(g => `<div class="ds${g.past ? ' now' : ''}"><span class="dsm">${esc(g.meds.size > 1 ? g.w : [...g.meds][0])}</span><b class="dst">${g.t}</b>${g.za ? `<span class="dsz">${g.za}</span>` : ''}<span class="dsw">${esc(g.who.join(', '))}</span></div>`).join('') + (G.length > 3 ? `<span class="dsw">+${G.length - 3}</span>` : '');
       if (box._h !== h) { box._h = h; box.innerHTML = h; }
     }
     L.forEach(x => { const key = x.d.id + x.at; if (x.at <= now && now - x.at < 6e4 * 2 && !doseRang[key] && !isNight()) { doseRang[key] = 1; beep(); toast(`💊 ${x.k.name}: można podać ${x.d.med}`, 8000); if (ssOn) ssHide(); } });
