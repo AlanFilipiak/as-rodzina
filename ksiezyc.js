@@ -23,7 +23,7 @@
 
   const chip = () => { const c = document.querySelector('#fr .wxk'); if (!c || c.querySelector('.mnk')) return; const n = Date.now(), m = moonNow(n);
     const w = c.querySelector('.row .wi'); (w || c).insertAdjacentHTML(w ? 'beforebegin' : 'beforeend', `<button class="mnk" onclick="event.stopPropagation();moonOpen()">${moonSvg(m.e, 58)}<span><b>${m.name}</b><small>${m.name === 'Pełnia' || m.name === 'Nów' ? 'oświetlone ' + Math.round(m.lit * 100) + '%' : line(m, n)}</small></span></button>`); };
-  const f0 = window.frRender; window.frRender = function () { const x = f0.apply(this, arguments); try { chip(); } catch (e) { } return x; }; setTimeout(chip, 0);
+  const f0 = window.frRender; window.frRender = function () { const x = f0.apply(this, arguments); try { chip(); if (window.doseDraw) doseDraw(); } catch (e) { } return x; }; setTimeout(chip, 0);
   let mo = 0; const box = () => document.getElementById('mnO');
   const draw = () => { const n = Date.now(), m = moonNow(n), b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + mo); const y = b.getFullYear(), q = b.getMonth(), days = new Date(y, q + 1, 0).getDate(), off = (new Date(y, q, 1).getDay() + 6) % 7; let g = '<i></i>'.repeat(off);
     for (let i = 1; i <= days; i++) { const t = new Date(y, q, i, 21).getTime(), p = Q.find(x => d0(next(d0(t) - 1, x[0])) === d0(t)); g += `<div class="${d0(t) === d0(n) ? 'td' : ''}${p ? ' pp' : ''}">${moonSvg(elong(t), 34)}<b>${i}</b><small>${p ? { 0: 'nów', 90: 'I kw.', 180: 'pełnia', 270: 'III kw.' }[p[0]] : ''}</small></div>`; }
