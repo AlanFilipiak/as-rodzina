@@ -55,16 +55,18 @@ if (!window.FRAME) {
 // 3) Pulpit: foldery, kartka, „Powiedz”, zwinięta karta chorych
 if (!window.FRAME && typeof TILES !== 'undefined') {
   const FOLD = {
-    f_zdr: { ic: '🩺', c: '#e5484d', t: 'Zdrowie', it: ['health', 'stock', 'vacc'] },
-    f_edu: { ic: '🎒', c: '#7c3aed', t: 'Edu', it: ['school', 'terms', 'bus', 'contacts'] },
-    f_dom: { ic: '🏠', c: '#d97706', t: 'Dom', it: ['wardrobe', 'exp', 'menu', 'acts', 'chores', 'house', 'gifts', 'pick'] }
+    f_zdr: { ic: '🩺', c: '#e5484d', t: 'Zdrowie', it: ['dok', 'health', 'stock', 'vacc'] },
+    f_edu: { ic: '🎒', c: '#7c3aed', t: 'Dzieci', it: ['school', 'acts', 'chores', 'pick', 'bus', 'wardrobe', 'gifts', 'contacts'] },
+    f_dom: { ic: '🏠', c: '#d97706', t: 'Dom', it: ['menu', 'recipes', 'spiz', 'ulot', 'smieci', 'bony', 'house', 'terms', 'exp'] },
+    f_ram: { ic: '🖼️', c: '#4f7cff', t: 'Ramka', it: ['wiad', 'note', 'odl', 'tabl', 'ramka'] }
   };
   TILES.push({ k: 'chores', ic: '⭐', c: '#eab308', t: 'Obowiązki i nagrody', on: "openP({t:'chores'})" },
     { k: 'note', ic: '📝', c: '#f59e0b', t: 'Kartka na ramkę', on: 'noteDlg()' });
   Object.keys(FOLD).forEach(k => TILES.push({ k, ic: FOLD[k].ic, c: FOLD[k].c, t: FOLD[k].t, on: `foldOpen('${k}')` }));
+  window.FOLDS = FOLD;
   const INF = Object.values(FOLD).flatMap(f => f.it);
-  const ord0 = ['f_zdr', 'f_edu', 'f_dom', 'ramka', 'note'];
-  tilesAll = function () { const o = (S.tiles && S.tiles.order) || ord0; return TILES.slice().sort((a, b) => { const r = x => { const i = o.indexOf(x); return i >= 0 ? i : ord0.includes(x) ? ord0.indexOf(x) - 20 : 99; }; return r(a.k) - r(b.k); }); };
+  const ord0 = ['f_zdr', 'f_edu', 'f_dom', 'f_ram'];
+  tilesAll = function () { const o = (S.tiles && S.tiles.order) || ord0; return TILES.slice().sort((a, b) => { const r = x => { const i = o.indexOf(x); return i >= 0 ? i : ord0.includes(x) ? 90 + ord0.indexOf(x) : 99; }; return r(a.k) - r(b.k); }); };
   tilesOn = function () { const hd = (S.tiles && S.tiles.hide) || []; return tilesAll().filter(t => !INF.includes(t.k) && !['shop', 'pack'].includes(t.k) && !hd.includes(t.k)); };
   const sub0 = window.dashSub;
   window.dashSub = function () {

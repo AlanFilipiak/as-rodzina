@@ -4,7 +4,7 @@
   const PHONE_DOWN = [/Przewodnik/, /Arkusz rodziny/, /Synchronizacja/, /Kalendarz/, /Kopia zapasowa/, /Automatyczna kopia/, /Skrypt arkusza/, /Raport/];
   const FR = [/^Aktualizacje/, /Co nowego/, /Samouczek/, /Motyw/, /Tryb nocny/, /Wygaszacz/, /Dzień dobry/, /gwiazd/i, /Pogoda/, /SOS/, /głosem/];
   const FR_DOWN = [/Połączenie z telefonami/, /Kalendarze/, /Ułożenie/, /Co potrafi/, /Połączenie z komputerem/];
-  const RAM = [/^Ramka/, /Odliczanie do godziny/, /Karteczka/, /Niespodziank/, /^Osoby/, /Ile dni do/, /Wygaszacz/, /Wygląd/, /Blokada/, /śmieci/];
+  const RAM = [/^Ramka/, /Odliczanie do godziny/, /Karteczka/, /Niespodziank/, /^Osoby/, /Ile dni do/, /Wygaszacz/, /Wygląd/, /Blokada/];
   const RAM_DOWN = [/Nowa ramka/, /Kalendarze/, /Wi-Fi/, /Smart Life/, /SOS/, /Aktualizac/];
   let OPEN = []; try { OPEN = JSON.parse(localStorage.getItem('rd_belki') || '[]'); } catch (e) { }
   const titleOf = c => { if (/Skrypt arkusza:/.test(c.textContent) && !c.querySelector('h2')) return 'Skrypt arkusza'; const h = c.querySelector('h2,h3,b,button'); return ((h || c).textContent || '').replace(/^[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+/, '').trim().replace(/\s+/g, ' ').slice(0, 48); };

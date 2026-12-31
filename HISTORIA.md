@@ -78,3 +78,4 @@
 - 1.9.138 / Ramka 1.6.79 (2026-12-30): pogoda.js – kafel z radarem, księżycem i 7 dniami, pełny ekran parametrów, strony InfoMeteo i Pogoda & Radar w okienku (Strona.java); pasek leków na górze, zawsze z datą; zegar sam dopasowuje się do kafla.
 - 1.9.139 / Ramka 1.6.80 (2026-12-31): mapa.js – własny podkład mapy (Natural Earth) zamiast CARTO, które wymaga klucza; ślady radaru jako delikatna mgiełka; odległość i kierunek najbliższego deszczu.
 - 1.9.140 (2026-12-31): bony.js – bony ze sklepów (skan, ekran przy kasie, stare/nowe, przypomnienia na zakupach i z widżetu, termin ważności).
+- 1.9.141 (2026-12-31): szukaj.js – lupka i wyszukiwarka funkcji; smieci.js – osobny ekran Śmieci w folderze Dom (z ekranu Ramka w domu usunięte); foldery pulpitu: Zdrowie, Dzieci, Dom, Ramka; daty wywozu bez roku liczone do najbliższego terminu.

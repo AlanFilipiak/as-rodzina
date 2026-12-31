@@ -1460,7 +1460,7 @@ function cntList() {   // własne odliczania + urodziny + Wigilia
 }
 function trashDates(t) {
   const out = String(t.dates || '').split(/[\s,;]+/).map(x => { let m = x.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return x; m = x.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?$/);
-    if (!m) return null; let y = m[3] ? +m[3] : new Date().getFullYear(); if (y < 100) y += 2000; return y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); }).filter(Boolean);
+    if (!m) return null; let y; if (m[3]) y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; else { const b = new Date(+t.u || Date.now()); y = b.getFullYear(); if (new Date(y, m[2] - 1, +m[1]) < b.getTime() - 60 * 864e5) y++; } return y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); }).filter(Boolean);
   if (t.every && t.from) { const d = toDate(t.from), end = new Date(); end.setDate(end.getDate() + 60); for (; d <= end; d.setDate(d.getDate() + 7 * +t.every)) out.push(dstr(d)); }
   return out;
 }
@@ -1572,11 +1572,6 @@ PAGES.ramka = {
     h += `<div class="card"><h2>📆 Ile dni do…</h2><div class="grid2"><label>Na co<input id="cnN" placeholder="np. Wakacje"></label><label>Dzień<input id="cnD" type="date"></label></div><label>Emoji<input id="cnE" placeholder="🏖️"></label>
       <div class="btns"><button class="b pri" onclick="const n=$('#cnN').value.trim(),d=$('#cnD').value;if(!n||!d)return toast('Nazwa i dzień');put('cnt',{name:n,date:d,e:$('#cnE').value.trim()});render()">＋ Dodaj</button></div>
       ${live('cnt').map(c => `<div class="prow"><b>${esc(c.e || '⏳')} ${esc(c.name)}</b><span class="mut">${esc(fmtD(c.date))}</span><button class="b sm" onclick="del('cnt','${c.id}');render()">✕</button></div>`).join('')}<p class="mut">Urodziny i Wigilia liczą się same.</p></div>`;
-    h += `<div class="card"><h2>🗑️ Wywóz śmieci</h2><p class="mut">Przepisz daty z harmonogramu gminy (np. 5.01, 19.01, 2.02) albo podaj „co ile tygodni” od pierwszej daty. Ramka przypomni wieczorem dzień wcześniej.</p>
-      <label>Rodzaj<select id="trT">${Object.keys(TRASH_E).map(k => `<option>${k}</option>`).join('')}</select></label><label>Daty<textarea id="trD" rows="2" placeholder="5.01, 19.01, 2.02, 16.02"></textarea></label>
-      <div class="grid2"><label>albo co ile tygodni<input id="trE" type="number" min="1" max="8" placeholder="2"></label><label>od dnia<input id="trF" type="date"></label></div>
-      <div class="btns"><button class="b pri" onclick="const t=$('#trT').value;put('trash',{type:t,dates:$('#trD').value.trim(),every:+$('#trE').value||0,from:$('#trF').value});render()">＋ Dodaj</button></div>
-      ${live('trash').map(t => `<div class="prow"><b>${TRASH_E[t.type] || '🗑️'} ${esc(t.type)}</b><span class="mut">${esc(t.every ? 'co ' + t.every + ' tyg.' : (t.dates || '').slice(0, 40))}</span><button class="b sm" onclick="del('trash','${t.id}');render()">✕</button></div>`).join('')}</div>`;
     const wf = r.rWifi || {};
     h += `<div class="card"><h2>📶 Wi-Fi dla gości</h2><p class="mut">Ramka pokaże kod QR – gość skanuje aparatem i od razu się łączy.</p>${wifiPick()}<label>Nazwa sieci<input id="wfS" value="${esc(wf.s || '')}" onchange="frSet('rWifi',Object.assign({},frRec().rWifi,{s:this.value.trim()}))"></label><label>Hasło<input value="${esc(wf.p || '')}" onchange="frSet('rWifi',Object.assign({},frRec().rWifi,{p:this.value}))"></label></div>`;
     h += `<div class="card"><h2>💡 Smart Life (Tuya)</h2><p class="mut">Klucze z <b>iot.tuya.com</b> (Cloud → Twój projekt → Overview: Access ID i Access Secret; projekt musi mieć połączone konto Smart Life: Devices → Link App Account). Zapisują się w skrypcie arkusza, nie w danych rodziny.</p>
