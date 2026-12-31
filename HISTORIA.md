@@ -80,3 +80,4 @@
 - 1.9.140 (2026-12-31): bony.js – bony ze sklepów (skan, ekran przy kasie, stare/nowe, przypomnienia na zakupach i z widżetu, termin ważności).
 - 1.9.141 (2026-12-31): szukaj.js – lupka i wyszukiwarka funkcji; smieci.js – osobny ekran Śmieci w folderze Dom (z ekranu Ramka w domu usunięte); foldery pulpitu: Zdrowie, Dzieci, Dom, Ramka; daty wywozu bez roku liczone do najbliższego terminu.
 - 1.9.142 (2026-12-31): bony – kod Aztec (bony Kauflandu) rysowany z siatki odczytanej z bonu, wycinek i całe zdjęcie do powiększenia, data wydania oddzielona od ważności, naprawa wcześniej zapisanych bonów.
+- 1.9.143 / Ramka 1.6.81 (2027-01-01): niebo.js – nocne niebo w grach (1756 gwiazd, 60 gwiazdozbiorów, planety, Księżyc, Droga Mleczna, zagadka); dane gwiazd: d3-celestial, licencja BSD-3.
