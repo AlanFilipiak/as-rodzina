@@ -77,3 +77,4 @@
 - 1.9.137 / Ramka 1.6.78 (2026-12-30): pasek leków na dole pulpitu (grupowanie osób), dawka „za X dni” widoczna dopiero w dniu podania i nie znika po dobie.
 - 1.9.138 / Ramka 1.6.79 (2026-12-30): pogoda.js – kafel z radarem, księżycem i 7 dniami, pełny ekran parametrów, strony InfoMeteo i Pogoda & Radar w okienku (Strona.java); pasek leków na górze, zawsze z datą; zegar sam dopasowuje się do kafla.
 - 1.9.139 / Ramka 1.6.80 (2026-12-31): mapa.js – własny podkład mapy (Natural Earth) zamiast CARTO, które wymaga klucza; ślady radaru jako delikatna mgiełka; odległość i kierunek najbliższego deszczu.
+- 1.9.140 (2026-12-31): bony.js – bony ze sklepów (skan, ekran przy kasie, stare/nowe, przypomnienia na zakupach i z widżetu, termin ważności).

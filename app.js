@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = window.A || null;
-const WEB_VER = '1.9.139';
+const WEB_VER = '1.9.140';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -21,7 +21,7 @@ const ST = {
   get(k, def) { try { const v = N ? N.load(k) : localStorage.getItem('rd_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { const s = JSON.stringify(v); try { N ? N.save(k, s) : localStorage.setItem('rd_' + k, s); } catch (e) { } }
 };
-const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes', 'pantry', 'todos', 'workouts', 'pocket', 'pickups', 'jobs', 'menus', 'orders', 'msgs'];
+const COLS = ['wardrobe', 'contacts', 'expenses', 'terms', 'school', 'vitals', 'children', 'measures', 'visits', 'symptoms', 'shop', 'catalog', 'shops', 'trips', 'doses', 'meds', 'courses', 'stock', 'vaccines', 'episodes', 'docs', 'files', 'family', 'menu', 'acts', 'cycle', 'whist', 'chores', 'done', 'rewards', 'claims', 'lessons', 'wishes', 'frame', 'alerts', 'words', 'notes', 'cnt', 'trash', 'draws', 'bus', 'poop', 'recipes', 'pantry', 'todos', 'workouts', 'pocket', 'pickups', 'jobs', 'menus', 'orders', 'msgs', 'bony'];
 const PAGES = {}, TABS = {};
 let D = ST.get('data', {}); COLS.forEach(c => { if (!Array.isArray(D[c])) D[c] = []; });
 let S = Object.assign({ me: '', url: '', key: '', rev: 0, calId: '', calKw: 'lekarz, wizyta, przychodnia, pediatra, szczepienie, dentysta, bilans', remind: 60, lastSync: 0, syncErr: '' }, ST.get('set', {}));
@@ -766,6 +766,8 @@ function startTab() { if (N) goTab(N.startTab()); }
 function goTab(t) {
   t = String(t || '');
   if (t.startsWith('setup:')) { const [u, k] = t.slice(6).split('\n'); applyCfg(u, k); go('more'); return; }
+  if (t === 'bony') { go('shop'); const L = window.bonPend ? bonPend() : []; if (L.length) bonKasa((L.find(b => b.shop === 'Kaufland') || L[0]).shop); return; }   // z powiadomienia o bonach
+  if (t.startsWith('bony:')) { go('shop'); if (window.bonKasa) bonKasa(t.slice(5)); return; }
   if (t === 'wsync') {   // 🔄 z widżetu: odhaczone → kupione, wyślij do arkusza i wróć na pulpit
     applyWidgetOps(); pushWidget(); toast('🔄 Odświeżam listę…');
     Promise.resolve(sync(false)).catch(() => { }).then(() => setTimeout(() => { pushWidget(); if (N.toBack) N.toBack(); }, 2500));
