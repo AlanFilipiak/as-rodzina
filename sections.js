@@ -214,7 +214,7 @@ function sitterHtml(print) {
   });
   return h;
 }
-function sitterEdit() { const f = fam(); form('Karta dla opiekunki', [{ k: 'sitter', l: 'Zasady, plan dnia, pory snu i posiłków', t: 'area', r: 6, ph: 'np. Noemi śpi 13–15, bez słodyczy przed obiadem…' }, { k: 'contacts', l: 'Telefony rodziców (Imię: numer, każdy w nowej linii)', t: 'area', r: 3 }, { k: 'addr', l: 'Adres domowy' }], f, v => { put('family', Object.assign(f, v)); }); }
+function sitterEdit() { const f = fam(); form('Karta dla opiekunki', [{ k: 'sitter', l: 'Zasady, plan dnia, pory snu i posiłków', t: 'area', r: 6, ph: 'np. Ola śpi 13–15, bez słodyczy przed obiadem…' }, { k: 'contacts', l: 'Telefony rodziców (Imię: numer, każdy w nowej linii)', t: 'area', r: 3 }, { k: 'addr', l: 'Adres domowy' }], f, v => { put('family', Object.assign(f, v)); }); }
 function pSitter() { return `<div class="btns"><button class="b" onclick="sitterEdit()">✏️ Uzupełnij</button><button class="b pri" onclick="printHtml('<!doctype html><meta charset=utf-8><style>'+PRINT_CSS+'</style>'+sitterHtml(true),'Dla opiekunki')">🖨 Drukuj</button><button class="b" onclick="shareText('Dla opiekunki',$('#sitT').innerText)">📤 Wyślij</button></div><div class="card" id="sitT">${sitterHtml()}</div><p class="mut">Kontakty z zaznaczonym „Pokaż na karcie dla opiekunki” trafiają tu same.</p>`; }
 
 // ---------- Wydatki na dzieci ----------
@@ -245,7 +245,7 @@ function pExp() {
 const TTYPES = ['Dowód osobisty', 'Paszport', 'Karta Dużej Rodziny', 'Legitymacja szkolna', 'Ubezpieczenie', 'Przegląd auta', 'OC auta', 'Abonament / umowa', 'Bilans / badanie', 'Inne'];
 function termEdit(id) {
   const t = id ? byId('terms', id) : { type: 'Dowód osobisty', remind: 30, person: '' };
-  form(id ? t.title || t.type : 'Nowy dokument / termin', [{ k: 'type', l: 'Rodzaj', t: 'sel', o: TTYPES }, { k: 'title', l: 'Opis', ph: 'np. Paszport Noemi, Ubezpieczenie domu' }, { k: 'person', l: 'Kogo dotyczy', t: 'sel', o: [['', 'Rodzina / dom']].concat(kids().map(k => [k.id, k.name])) }, { k: 'exp', l: 'Ważne do / termin', t: 'date', req: 1 }, { k: 'remind', l: 'Przypomnij ile dni wcześniej', t: 'number' }, { k: 'note', l: 'Uwagi (np. gdzie leży, numer polisy)' }, { k: 'cal', l: 'Dodaj przypomnienie do kalendarza', t: 'chk' }],
+  form(id ? t.title || t.type : 'Nowy dokument / termin', [{ k: 'type', l: 'Rodzaj', t: 'sel', o: TTYPES }, { k: 'title', l: 'Opis', ph: 'np. Paszport Oli, Ubezpieczenie domu' }, { k: 'person', l: 'Kogo dotyczy', t: 'sel', o: [['', 'Rodzina / dom']].concat(kids().map(k => [k.id, k.name])) }, { k: 'exp', l: 'Ważne do / termin', t: 'date', req: 1 }, { k: 'remind', l: 'Przypomnij ile dni wcześniej', t: 'number' }, { k: 'note', l: 'Uwagi (np. gdzie leży, numer polisy)' }, { k: 'cal', l: 'Dodaj przypomnienie do kalendarza', t: 'chk' }],
     t, v => { const c = v.cal; delete v.cal; const r = put('terms', Object.assign(t, v)); if (c) { const d = toDate(r.exp); d.setDate(d.getDate() - (+r.remind || 30)); d.setHours(9, 0, 0, 0); calEvent({ id: 't' + r.id, title: '📄 ' + (r.title || r.type) + ' – ważne do ' + fmtD(r.exp), desc: r.note || '', start: Math.max(d.getTime(), Date.now() + 36e5), min: 30 }); } },
     id ? { del: () => del('terms', id) } : {});
 }

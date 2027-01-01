@@ -28,7 +28,7 @@ async function checkUpd(manual) {
     if (N && N.get) {
       const r = await pubUpd(); pubOk = r.ok;
       if (r.ok) { UPD = r.apk && cmpV(r.apk.v, appVer()) > 0 ? { kind: 'pub', v: r.apk.v, fid: r.apk.fid, name: r.apk.name } : null; }
-      else if (!S.url || !S.key) { if (manual) toast('Aktualizacje: ' + r.err); return; }
+      else if (!S.url || !S.key || !(S.updLink || UPD_LINK)) { if (manual) toast('Aktualizacje: ' + r.err, 6000); return; }
     }
     if (N && !pubOk) {
       if (!S.url || !S.key || !N.installApk) { if (manual) toast('Najpierw połącz aplikację z arkuszem'); return; }
@@ -37,7 +37,7 @@ async function checkUpd(manual) {
       UPD = r.apk && cmpV(r.apk.v, appVer()) > 0 ? { kind: 'apk', v: r.apk.v, fid: r.apk.fid } : null;
     } else if (!N && DESK && DESK.pubCheck && !S.updDir) {
       const r = await DESK.pubCheck(S.updLink || UPD_LINK);
-      if (!r.ok) { if (manual) toast('Aktualizacje: ' + r.err); return; }
+      if (!r.ok) { if (manual) toast('Aktualizacje: ' + (S.updLink || UPD_LINK ? r.err : 'nową wersję dostaniesz jako plik od osoby, od której masz program'), 6000); return; }
       UPD = r.newer ? { kind: 'pubexe', v: r.v, fid: r.fid, name: r.name } : null;
     } else if (!N && DESK) {
       if (!S.updDir) { if (manual) toast('Wybierz folder z aktualizacjami'); return; }
@@ -93,6 +93,7 @@ function openUpdDir() { const u = ($('#sUpdL') && $('#sUpdL').value.trim()) || S
 const nget = url => new Promise(res => { const id = ++cbN; CB[id] = (ok, t) => res({ ok, t }); N.get(url, id); });
 async function pubUpd() {
   const link = S.updLink || UPD_LINK, m = String(link).match(/folders\/([\w-]{10,})|[?&]id=([\w-]{10,})/);
+  if (!link) return { ok: false, err: 'nową wersję dostaniesz jako plik od osoby, od której masz aplikację' };
   if (!m) return { ok: false, err: 'zły adres folderu' };
   const r = await nget('https://drive.google.com/embeddedfolderview?id=' + (m[1] || m[2]));
   if (!r.ok) return { ok: false, err: r.t };

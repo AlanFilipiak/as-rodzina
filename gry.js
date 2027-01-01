@@ -4,7 +4,7 @@
 const gxWords = () => String(fam().words || '').split(/[\n,;]+/).map(w => w.trim().toUpperCase().replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/g, '')).filter(w => w.length > 1);
 function gxWordsDlg() {
   sheet(`<h2>🔤 Hasła do wykreślanki</h2><p class="mut">Każde hasło w osobnej linii albo po przecinku. Najlepiej do 10 liter. Puste pole = hasła domyślne.</p>
-  <textarea id="gxW" rows="10" placeholder="Noemi, Jeremi, kotek, wakacje">${esc(fam().words || '')}</textarea>
+  <textarea id="gxW" rows="10" placeholder="Ola, Kuba, kotek, wakacje">${esc(fam().words || '')}</textarea>
   <div class="btns" style="margin-top:12px"><button class="b" onclick="closeSheet()">Anuluj</button><span style="flex:1"></span><button class="b pri" id="gxWok">Zapisz</button></div>`);
   $('#gxWok').onclick = () => { const f = fam(); f.words = $('#gxW').value.trim(); put('family', f); closeSheet(); toast('Zapisano haseł: ' + gxWords().length); };
 }

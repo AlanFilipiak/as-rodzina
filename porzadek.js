@@ -111,7 +111,7 @@ if (!window.FRAME && typeof TILES !== 'undefined') {
   };
   // 🎤 Powiedz – jedno polecenie głosowe do wszystkiego
   const who = t => { const w = t.toLowerCase(); return live('children').find(k => { const n = (k.name || '').toLowerCase(); return n.length > 1 && w.split(/[\s,.]+/).some(x => x.startsWith(n.slice(0, Math.max(3, n.length - 2)))); }); };
-  window.sayCmd = () => listen('Powiedz, np. „Noemi 38,3”, „Jeremi Nebbud”, „kup mleko”, „kartka obiad o 14”', t => {
+  window.sayCmd = () => listen('Powiedz, np. „Ola 38,3”, „Kuba Nebbud”, „kup mleko”, „kartka obiad o 14”', t => {
     const w = t.toLowerCase().trim();
     if (/^(kartk|karteczk|na ramk|notatk)/.test(w)) return noteDlg(t.replace(/^\S+(\s+na ramkę)?[:,]?\s*/i, ''));
     if (/^(kup|kupić|dopisz|zakup)/.test(w)) { const rest = t.replace(/^\S+\s*(do zakupów)?\s*/i, ''); const L = parseShopSpeech(rest); L.forEach(x => { if (!live('shop').some(s => !s.done && s.name.toLowerCase() === x.name.toLowerCase())) put('shop', { name: x.name, qty: x.qty, shop: x.shop || '', cat: 'Inne', done: 0 }); }); render(); return toast('Dopisano: ' + L.map(x => x.name).join(', ')); }

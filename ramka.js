@@ -170,7 +170,6 @@ if (window.FRAME) {
   { const at0 = applyTheme; applyTheme = function () { const t = S.theme; S.theme = 'dark'; try { at0(); } finally { S.theme = t; } }; applyTheme(); }
   S.rCity = S.rCity || { n: 'Giżycko', lat: 54.0383, lon: 21.7666 };
   if (!S.me) S.me = 'Ramka';
-  if (!S.rDrive) S.rDrive = 'https://drive.google.com/drive/folders/1C1fXvBjt7fvFrzc3Wj2LGArtEsvJEZti';   // folder zdjęć rodziny (domyślny)
   if (S.rIdle == null) S.rIdle = 5;          // minut bez dotyku → wygaszacz
   if (S.rSlide == null) S.rSlide = 12;       // sekund na zdjęcie
   if (!S.rOff) S.rOff = { on: true, from: '00:00', to: '06:30' };
@@ -1480,7 +1479,7 @@ PAGES.words = { title: () => '🎈 Hasła do gry', r: () => {
 
 // ---------- AS Rodzina (telefon): sterowanie ramką ----------
 function frPing() { const p = byId('frame', 'ping'); return p ? { seen: p.seen, ver: p.ver } : {}; }
-function frRec() { return byId('frame', 'frame') || { id: 'frame', rDrive: 'https://drive.google.com/drive/folders/1C1fXvBjt7fvFrzc3Wj2LGArtEsvJEZti', rIdle: 5, rSlide: 12, rOff: { on: true, from: '22:30', to: '06:30' }, rCals: [], rCity: { n: 'Giżycko', lat: 54.0383, lon: 21.7666 }, theme: 'auto', rClock: 1 }; }
+function frRec() { return byId('frame', 'frame') || { id: 'frame', rDrive: '', rIdle: 5, rSlide: 12, rOff: { on: true, from: '22:30', to: '06:30' }, rCals: [], rCity: { n: 'Giżycko', lat: 54.0383, lon: 21.7666 }, theme: 'auto', rClock: 1 }; }
 function frSet(k, v) { const r = frRec(); r[k] = v; put('frame', r); }
 function frOff(k, v) { const r = frRec(); r.rOff = Object.assign({ on: true, from: '22:30', to: '06:30' }, r.rOff, { [k]: v }); put('frame', r); }
 function noteSend() { const t = $('#ntT').value.trim(); if (!t) return toast('Wpisz treść'); const c = ($('.nc.on') || {}).dataset ? $('.nc.on').dataset.c : '#fde68a';
@@ -1561,12 +1560,13 @@ PAGES.ramka = {
       <div class="btns">${[['l', '▭ Poziomo'], ['p', '▯ Pionowo']].map(([k, l]) => `<button class="b${(r.rOri || 'l') === k ? ' pri' : ''}" onclick="frSet('rOri','${k}');render()">${l}</button>`).join('')}</div>
       <label>Pogoda – miejscowość<input value="${esc((r.rCity || {}).n || 'Giżycko')}" onchange="frCityPhone(this.value)"></label></div>`;
     const L = r.rLock || {}, LI = [['opts', '⚙️ Opcje'], ['rodzina', '🏠 AS Rodzina'], ['shop', '🛒 Zakupy'], ['games', '🎮 Gry'], ['cal', '📅 Kalendarz'], ['plan', '⭐ Obowiązki'], ['dom', '💡 Dom (Smart Life)'], ['ice', '⛑️ Pierwsza pomoc'], ['sos', '🆘 SOS']];
+    h += `<div class="card"><h2>🔐 PIN do prywatnych danych</h2><p class="mut">Kalendarzyk, wypróżnienia i historia zdrowia są na ramce ukryte. Odsłoni je ten PIN.</p><div class="addbar"><input id="hpI" inputmode="numeric" maxlength="4" placeholder="${r.hpin ? 'PIN ustawiony, wpisz nowy' : '4 cyfry'}"><button class="b pri" onclick="const v=$('#hpI').value;if(!/^\\d{4}$/.test(v))return toast('PIN ma 4 cyfry');frSet('hpin',pinHash(v));toast('PIN zapisany');render()">Zapisz</button></div></div>`;
     h += `<div class="card"><h2>🔒 Blokada ramki (dzieci)</h2><label><input type="checkbox" ${L.on ? 'checked' : ''} onchange="frLock('on',this.checked)"> Włącz blokadę</label>
       <div class="prow"><b>PIN rodzica</b><span>${L.pin ? '🔒 ustawiony' : 'brak'}</span><button class="b sm" onclick="pinSet('PIN rodzica do ramki',p=>frLock('pin',p))">${L.pin ? 'Zmień' : 'Ustaw'}</button></div>
       <p class="mut">Co wymaga PIN-u (PIN rodzica otwiera wszystko, także strony osób):</p>${LI.map(([k, l]) => k === 'games' ? lockTree(L) : `<label style="display:block"><input type="checkbox" ${(L.items || { opts: 1, rodzina: 1 })[k] ? 'checked' : ''} onchange="frLockItem('${k}',this.checked)"> ${l}</label>`).join('')}
       <p class="mut">PIN dla każdej osoby ustawisz na jej stronie (dotknij osoby wyżej).</p></div>`;
     if (window.santaCard) h += santaCard();
-    h += `<div class="card"><h2>📝 Karteczka na ramkę</h2><textarea id="ntT" rows="2" placeholder="np. Obiad o 14! 🍝  /  Brawo Noemi! ⭐"></textarea>
+    h += `<div class="card"><h2>📝 Karteczka na ramkę</h2><textarea id="ntT" rows="2" placeholder="np. Obiad o 14! 🍝  /  Brawo Ola! ⭐"></textarea>
       <div class="btns">${['#fde68a', '#fbcfe8', '#bfdbfe', '#bbf7d0', '#fed7aa'].map((c, i) => `<button class="b nc${i ? '' : ' on'}" data-c="${c}" style="background:${c};width:44px" onclick="$$('.nc').forEach(x=>x.classList.remove('on'));this.classList.add('on')">&nbsp;</button>`).join('')}<button class="b pri" onclick="noteSend()">Przyklej na ramce</button></div>
       ${live('notes').map(n => `<div class="prow"><span style="background:${n.c};color:#222;padding:2px 8px;border-radius:6px">${esc(n.t)}</span><button class="b sm" onclick="del('notes','${n.id}');render()">✕</button></div>`).join('')}</div>`;
     h += `<div class="card"><h2>📆 Ile dni do…</h2><div class="grid2"><label>Na co<input id="cnN" placeholder="np. Wakacje"></label><label>Dzień<input id="cnD" type="date"></label></div><label>Emoji<input id="cnE" placeholder="🏖️"></label>

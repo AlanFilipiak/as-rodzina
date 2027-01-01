@@ -36,7 +36,9 @@ function aptState(p, d) {
   return { open: true, txt: 'otwarta do ' + b + (B - now <= 45 ? ' – zamyka za ' + (B - now) + ' min!' : '') + (star ? ' *' : ''), star, ...x };
 }
 function aptCall(t) { const u = 'tel:' + t.replace(/\s/g, ''); if (window.N && N.openUrl) N.openUrl(u); else location.href = u; }
+// lista dotyczy Giżycka: nowym rodzinom z innych miejscowości jej nie pokazujemy (S.apGz = 0)
 function aptCard(full) {
+  if (S.apGz === 0) return '';
   const d = new Date(), L = APT.map(p => ({ p, s: aptState(p, d) })), open = L.filter(x => x.s.open).sort((a, b) => aptMin(b.s.h.replace('*', '').split('-')[1]) - aptMin(a.s.h.replace('*', '').split('-')[1]));
   const next = L.filter(x => !x.s.open && /otwiera/.test(x.s.txt)).sort((a, b) => aptMin(a.s.h.replace('*', '').split('-')[0]) - aptMin(b.s.h.replace('*', '').split('-')[0]));
   const row = x => `<div class="it" style="align-items:center"><span class="grow"><b>${esc(x.p.n)}</b> <span class="mut">· ${esc(x.p.a)}</span><br><span style="color:${x.s.open ? '#22c55e' : 'var(--mut)'};font-size:13px">${x.s.open ? '🟢 ' : '⚪ '}${esc(x.s.txt)}</span></span>${window.FRAME ? `<span class="mut" style="font-size:13px">${esc(x.p.t)}</span>` : `<button class="b sm" onclick="aptCall('${x.p.t}')">📞</button>`}</div>`;

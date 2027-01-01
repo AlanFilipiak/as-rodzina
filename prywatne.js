@@ -5,12 +5,12 @@
   let until = 0;
   const open = () => Date.now() < until;
   window.hiddenCol = c => !open() && COLS.includes(c);
-  // PIN siedzi tylko w aplikacji (nie w publicznym kodzie strony); bez niego nic nie odblokujemy
-  const pin = () => (N && N.healthPin ? N.healthPin() : '');
+  // PIN ustawia się w telefonie (Ramka w domu); bez niego nic nie odblokujemy
+  const pin = () => { const r = byId('frame', 'frame'), b = N && N.healthPin ? N.healthPin() : ''; return (r && r.hpin) || (b ? pinHash(b) : ''); };
   function ask(ok) {
     if (open()) return ok();
-    if (!pin()) return toast('Te dane są ukryte. Zaktualizuj AS Ramka, żeby odblokować je PIN-em.');
-    pinAsk('Prywatne – PIN', [pinHash(pin())], () => { until = Date.now() + 2 * 6e4; ok(); });
+    if (!pin()) return toast('Te dane są ukryte. Ustaw PIN w telefonie: Ramka w domu → PIN do prywatnych danych.', 6000);
+    pinAsk('Prywatne – PIN', [pin()], () => { until = Date.now() + 2 * 6e4; ok(); });
   }
   function lock() {
     if (!until) return;

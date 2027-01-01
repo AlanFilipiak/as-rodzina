@@ -18,37 +18,34 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #wiz input{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;margin-top:6px}
 #wiz .code{font:900 84px/1 monospace;letter-spacing:.12em;color:#7dff8a;text-align:center;margin:22px 0}
 #wiz .lnk{word-break:break-all;background:#111;border-radius:10px;padding:8px 10px;font-size:14px;margin:6px 0}
-#wiz kbd{background:#34353c;border-radius:6px;padding:1px 7px;font:inherit;font-weight:700}
+#wiz li,#wiz .lnk,#wiz label,#wiz p{color:#f2f2f4}#wiz p.m,#wiz .m{color:#a9b2c6}#wiz{background:radial-gradient(70% 40% at 0 0,#1b3550,transparent),#0b1020!important}#wiz .wzc{display:block;width:100%;text-align:left;background:#24304f;border:1px solid rgba(255,255,255,.14);padding:18px 20px;margin:12px 0;border-radius:20px}#wiz .wzc b{display:block;font-size:20px}#wiz .wzc span{color:#b9c4dd;font-weight:400;font-size:16px}#wiz label{display:block;margin-top:14px}#wiz kbd{background:#34353c;border-radius:6px;padding:1px 7px;font:inherit;font-weight:700}
 </style>`);
 
 // ---- kroki ----
+// strona z aplikacją dla iPhone'a: ta, z której aplikacja działa, albo wpisana w Synchronizacji, albo domyślna (w paczce dla innych rodzin jest pusta)
+const WEB_HOME = 'https://alanfilipiak.github.io/as-rodzina/';
+function webBase() { return !N && !window.AS_DESK && /^https:/.test(location.protocol) ? location.origin + location.pathname.replace(/[^\/]*$/, '') : /^https:\/\/\S+/.test(S.web || '') ? S.web.trim().replace(/[#?].*$/, '').replace(/\/?$/, '/') : WEB_HOME; }
+let wzHow = 'new';
+function wzPick(h) { wzHow = h; wz.s = wzSteps(); wzGo(1); }
 function wzSteps() {
   const p = wzPlat();
   if (p === 'ramka') return ['hi', 'perm', 'pair', 'end'];
-  return ['hi', 'acc', 'sheet', ...(p === 'android' ? ['perm'] : []), 'me', 'end'];
+  return ['hi', ...(wzHow === 'solo' ? [] : [wzHow === 'join' ? 'join' : 'sheet']), ...(p === 'android' ? ['perm'] : []), 'me', 'end'];
 }
-function wzOpen(force) { if (!force && (S.url || S.wizDone)) return; wz = { i: 0, s: wzSteps() }; wzR(); clearInterval(wzT); wzT = setInterval(() => { if (wz && /perm|sheet/.test(wz.s[wz.i])) wzR(); }, 2000); }
+function wzOpen(force) { if (!force && (S.url || S.wizDone)) return; if (!S.url && !S.wizDone && S.apGz === undefined) { S.apGz = 0; saveAll(); } wz = { i: 0, s: wzSteps() }; wzR(); clearInterval(wzT); wzT = setInterval(() => { if (wz && /perm|sheet|join/.test(wz.s[wz.i]) && !(document.activeElement && document.activeElement.tagName === 'INPUT')) wzR(); }, 2000); }
 function wzClose() { S.wizDone = 1; saveAll(); clearInterval(wzT); wzStopPair(); wz = null; const e = $('#wiz'); if (e) e.remove(); if (typeof render === 'function') try { render(); } catch (x) { } if (window.FRAME && typeof frGo === 'function') frGo('home'); }
-function wzGo(d) { const me = $('#wzMe'); if (me) { S.me = me.value.trim() || S.me; saveAll(); } wz.i = Math.max(0, Math.min(wz.s.length - 1, wz.i + d)); if (wz.s[wz.i] === 'pair') wzStartPair(); else wzStopPair(); wzR(); const w = $('#wiz'); if (w) w.scrollTop = 0; }
+function wzGo(d) { const me = $('#wzMe'); if (me) { S.me = me.value.trim() || S.me; const c = $('#wzCity') ? $('#wzCity').value.trim() : ''; if (c && c !== S.city) { S.city = c; S.apGz = /^gi[zż]ycko$/i.test(c) ? 1 : 0; if (typeof frCityPhone === 'function') frCityPhone(c); } saveAll(); } wz.i = Math.max(0, Math.min(wz.s.length - 1, wz.i + d)); if (wz.s[wz.i] === 'pair') wzStartPair(); else wzStopPair(); wzR(); const w = $('#wiz'); if (w) w.scrollTop = 0; }
 function wzR() {
   if (!wz) return; let w = $('#wiz'); if (!w) { w = document.createElement('div'); w.id = 'wiz'; document.body.appendChild(w); }
   const k = wz.s[wz.i], n = wz.s.length, last = wz.i === n - 1;
   const body = WZ[k]();
-  const nav = `<div class="nav"><div>${wz.i ? '<button onclick="wzGo(-1)">← Wstecz</button>' : '<button onclick="wzClose()">Pomiń</button>'}</div><div>${last ? '<button class="p" onclick="wzClose()">Zaczynamy! ✓</button>' : '<button class="p" onclick="wzGo(1)">Dalej →</button>'}</div></div>`;
-  const keep = document.activeElement && document.activeElement.id === 'wzMe';
+  const nav = `<div class="nav"><div>${wz.i ? '<button onclick="wzGo(-1)">← Wstecz</button>' : '<button onclick="wzClose()">Pomiń</button>'}</div><div>${last ? '<button class="p" onclick="wzClose()">Zaczynamy! ✓</button>' : k === 'hi' && wzPlat() !== 'ramka' ? '' : `<button class="p" onclick="wzGo(1)">${/sheet|join/.test(k) && !S.url ? 'Zrobię to później' : 'Dalej'} →</button>`}</div></div>`;
+  const keep = document.activeElement && /^wz(Me|City)$/.test(document.activeElement.id);
   if (keep) return; // nie przerywaj pisania
   w.innerHTML = `<div class="wb"><div class="st">Krok ${wz.i + 1} z ${n}</div>${body}${nav}</div>`;
 }
 const permRow = (ico, name, why, ok, fn) => `<div class="pr"><span style="font-size:30px">${ico}</span><div class="g"><b>${name}</b><div class="m" style="font-size:14px">${why}</div></div>${ok ? '<span class="ok">✓</span>' : `<button class="p" onclick="${fn}">Zezwól</button>`}</div>`;
 
-// link do szablonu arkusza: plik „AS Rodzina – szablon” w publicznym folderze z aktualizacjami
-let wzTpl = '';
-async function wzFindTpl() {
-  if (wzTpl) return; const m = String(S.updLink || UPD_LINK).match(/folders\/([\w-]{10,})|[?&]id=([\w-]{10,})/); if (!m) return;
-  const t = await wzGet('https://drive.google.com/embeddedfolderview?id=' + (m[1] || m[2]));
-  const re = /id="entry-([\w-]{15,})"[\s\S]*?flip-entry-title">([^<]+)</g; let x;
-  while ((x = re.exec(t || ''))) if (/szablon/i.test(x[2]) && /rodzin/i.test(x[2])) { wzTpl = 'https://docs.google.com/spreadsheets/d/' + x[1] + '/copy'; wzR(); return; }
-}
 function wzSend(u) { if (N && N.share) N.share('AS Rodzina – link', u); else if (navigator.share) navigator.share({ text: u }).catch(() => { }); else { try { navigator.clipboard.writeText(u); toast('Skopiowano link'); } catch (e) { } } }
 
 const WZ = {
@@ -56,35 +53,29 @@ const WZ = {
     if (wzPlat() === 'ramka') return `<h1>👋 Witaj w AS Ramka</h1><p>Ramka pokazuje kalendarz, pogodę, obowiązki dzieci, zdjęcia i gry. Dane bierze z <b>AS Rodzina</b> na telefonie.</p>
       <div class="bx">⚠️ <b>Najpierw skonfiguruj AS Rodzina na telefonie</b> (przewodnik w aplikacji przeprowadzi Cię przez to). Potem wróć tutaj.</div>
       <p class="m">Ramka musi mieć internet: jeśli nie ma, stuknij <button onclick="N&&N.sysSettings('android.settings.WIFI_SETTINGS')">📶 Wi-Fi</button> i połącz z domową siecią (najlepiej tą bez „5G” w nazwie).</p>`;
-    return `<h1>👋 Witaj w AS Rodzina</h1><p>Aplikacja dla całej rodziny: zdrowie dzieci, leki, wizyty, zakupy, wyjazdy, obowiązki. Dane obu rodziców synchronizują się przez <b>Twój własny arkusz Google</b> – nikt inny ich nie widzi.</p>
-      <div class="bx"><b>Co będzie potrzebne (ok. 15 minut, robi się raz):</b><ol><li>Konto Google (Gmail).</li><li><b>Komputer</b> z przeglądarką Chrome – tylko do jednego kroku z arkuszem.</li><li>Ten telefon.</li></ol></div>
-      <p class="m">Masz już arkusz (np. drugi rodzic go założył)? Przejdź dalej do kroku z arkuszem i wybierz „Mam już arkusz”.</p>`;
-  },
-  acc() {
-    return `<h1>🔑 Konto Google</h1><p>Arkusz rodziny będzie na Twoim koncie Google. Jeśli masz Gmaila – masz konto, przejdź dalej.</p>
-      <div class="bx"><b>Nie masz konta?</b><ol><li>Na komputerze wejdź na <b>accounts.google.com/signup</b>.</li><li>Wpisz imię, nazwisko, datę urodzenia.</li><li>Wybierz adres Gmail i hasło – <b>zapisz je na kartce</b>.</li><li>Podaj numer telefonu do odzyskiwania konta.</li></ol></div>
-      <p>Na komputerze <b>zaloguj się</b> tym kontem w Chrome (prawy górny róg na google.pl → „Zaloguj się”).</p>`;
+    const B = (h, t, d) => `<button class="wzc" onclick="wzPick('${h}')"><b>${t}</b><span>${d}</span></button>`;
+    return `<h1>👋 Witaj w AS Rodzina</h1><p>Zdrowie dzieci, leki, wizyty, zakupy, wyjazdy i obowiązki w jednym miejscu. Jak chcesz zacząć?</p>
+      ${B('new', 'Zakładam dla mojej rodziny', 'Połączę telefony w domu. Potrzebny komputer i około 10 minut, robi się to raz.')}
+      ${B('join', 'Ktoś w domu już ma tę aplikację', 'Dołączę do niego. Zajmie to minutę.')}
+      ${B('solo', 'Najpierw się rozejrzę', 'Aplikacja działa od razu na tym jednym urządzeniu. Połączyć można później.')}
+      <p class="m">Dane trzymasz u siebie, na własnym koncie Google. Nikt spoza rodziny ich nie widzi.</p>`;
   },
   sheet() {
-    wzFindTpl();
-    const tpl = wzTpl || (S.updLink || UPD_LINK), done = !!S.url;
-    if (done) return `<h1>✅ Połączono z arkuszem</h1><p>Aplikacja jest połączona z arkuszem rodziny. Możesz iść dalej.</p><p class="m">Adres: ${esc(S.url.slice(0, 60))}…</p>`;
-    return `<h1>📄 Arkusz rodziny (na komputerze)</h1>
-      <div class="bx"><b>1. Otwórz ten link na komputerze</b> – najprościej wyślij go sobie e-mailem:<div class="lnk">${esc(tpl)}</div><button class="p" onclick="wzSend('${esc(tpl)}')">📧 Wyślij link</button>
-      ${wzTpl ? '' : '<div class="m" style="font-size:14px">W folderze otwórz plik <b>AS Rodzina – szablon</b>, potem menu <kbd>Plik</kbd> → <kbd>Utwórz kopię</kbd>.</div>'}</div>
-      <ol start="2">
-      <li>Kliknij <kbd>Utwórz kopię</kbd>. Otworzy się Twój własny arkusz.</li>
-      <li>W arkuszu kliknij menu <kbd>Rozszerzenia</kbd> → <kbd>Apps Script</kbd>. Otworzy się nowa karta z kodem – nic w nim nie zmieniaj.</li>
-      <li>Po prawej u góry niebieski przycisk <kbd>Wdróż</kbd> → <kbd>Nowe wdrożenie</kbd>.</li>
-      <li>Przy „Wybierz typ” kliknij koło zębate ⚙ → <kbd>Aplikacja internetowa</kbd>.</li>
-      <li>Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <kbd>Wdróż</kbd>.</li>
-      <li>Kliknij <kbd>Autoryzuj dostęp</kbd> → wybierz swoje konto. Pojawi się ostrzeżenie „Google nie zweryfikował tej aplikacji” – to normalne, to Twój własny skrypt: kliknij <kbd>Zaawansowane</kbd> → <kbd>Przejdź do … (niebezpieczne)</kbd> → <kbd>Zezwól</kbd>.</li>
-      <li>Kliknij <kbd>Gotowe</kbd> i zamknij kartę z kodem.</li>
-      <li>Wróć do karty z arkuszem i odśwież stronę (klawisz <kbd>F5</kbd>). Po ok. 10 sekundach przy menu pojawi się <kbd>Rodzina</kbd>.</li>
-      <li><kbd>Rodzina</kbd> → <kbd>📱 Połącz telefon (kod QR)</kbd>. Za pierwszym razem znów zezwól (jak w kroku 7) i wybierz menu jeszcze raz.</li>
-      <li><b>Aparatem tego telefonu</b> zeskanuj kod z ekranu komputera, stuknij link, potem <kbd>Otwórz aplikację AS Rodzina</kbd>.</li></ol>
-      <div class="bx">Gdy się uda, ten ekran sam zmieni się na „Połączono”.<br><button onclick="pasteCfg()">📋 Wklej konfigurację</button><span class="m" style="font-size:14px">– gdy skanowanie nie działa (tekst z okienka „Nie działa?” w arkuszu).</span></div>
-      <p class="m">Masz już arkusz założony przez drugiego rodzica? Niech on otworzy arkusz i wybierze <kbd>Rodzina</kbd> → <kbd>📱 Połącz telefon</kbd>, a Ty zeskanuj kod.</p>`;
+    if (S.url) return `<h1>✅ Połączono</h1><p>Most działa, a dane będą się synchronizować między telefonami. Możesz iść dalej.</p>`;
+    const win = wzPlat() !== 'android';
+    return `<h1>🌉 Most dla rodziny</h1><p>Most to Twój własny arkusz Google, przez który telefony wymieniają dane. Instrukcja z obrazkami poprowadzi Cię krok po kroku.</p>
+      <div class="bx"><b>1. Na komputerze otwórz plik</b><div class="lnk" style="font-size:19px;font-weight:700">ZACZNIJ-TUTAJ.html</div><div class="m">Jest w paczce, z której masz tę aplikację. Kliknij go dwa razy.</div></div>
+      <div class="bx"><b>2. Zrób to, co pokazuje</b><div class="m">Wszystko się klika, a kod kopiuje jeden przycisk.</div></div>
+      <div class="bx" style="border:1px solid #ffc46b"><b>⚠️ Google pokaże ostrzeżenie. To normalne.</b><div class="m">Napisze, że „nie zweryfikował tej aplikacji”. Google sprawdza tylko aplikacje zgłoszone publicznie, a to jest Twój własny, prywatny skrypt na Twoim koncie. Kliknij <kbd>Zaawansowane</kbd> i przejdź dalej.</div></div>
+      <div class="bx"><b>3. ${win ? 'Na końcu skopiuj konfigurację i wklej ją tutaj' : 'Na końcu zeskanuj kod QR aparatem telefonu'}</b><div class="m">${win ? 'Strona „Most działa” ma na dole przycisk Kopiuj.' : 'Stuknij link, a potem „Połącz aplikację AS Rodzina”. Ten ekran sam zmieni się na „Połączono”.'}</div><button ${win ? 'class="p" ' : ''}onclick="pasteCfg()">📋 Wklej konfigurację</button></div>
+      <p class="m">Nie masz teraz komputera? Wybierz „Zrobię to później”. To, co wpiszesz wcześniej, wyśle się samo po połączeniu. Do tego kroku wrócisz przez <kbd>Więcej</kbd> → <kbd>Przewodnik</kbd>.</p>`;
+  },
+  join() {
+    if (S.url) return `<h1>✅ Połączono</h1><p>Jesteś w rodzinie, dane już się pobierają. Możesz iść dalej.</p>`;
+    return `<h1>🤝 Dołącz do rodziny</h1><p>Poproś osobę, która ma już aplikację, o jedną z tych rzeczy:</p>
+      <div class="bx"><b>Najprościej: link</b><div class="m">Ona wybiera <kbd>Więcej</kbd> → Synchronizacja → <kbd>Wyślij link do drugiego telefonu</kbd>, a Ty otwierasz ten link tutaj.</div></div>
+      <div class="bx"><b>Kod QR z komputera</b><div class="m">W arkuszu rodziny: menu <kbd>Rodzina</kbd> → <kbd>Połącz telefon (kod QR)</kbd>. Zeskanuj go aparatem.</div></div>
+      <div class="bx"><b>Tekst konfiguracji</b><div class="m">Skopiuj go z wiadomości i wklej:</div><button class="p" onclick="pasteCfg()">📋 Wklej konfigurację</button></div>`;
   },
   perm() {
     if (wzPlat() === 'ramka') {
@@ -102,8 +93,8 @@ const WZ = {
       ${permRow('⬆️', 'Instalowanie aktualizacji', 'nowe wersje instalują się jednym stuknięciem – włącz „Zezwalaj z tego źródła”', N.canInstall && N.canInstall(), 'N.askInstall()')}`;
   },
   me() {
-    return `<h1>🙂 Kim jesteś?</h1><p>Twoje imię pokaże się przy rzeczach, które dodasz (np. na liście zakupów).</p><input id="wzMe" value="${esc(S.me || '')}" placeholder="np. Jacek">
-      <div class="bx"><b>Domownicy</b> – dzieci (i dorosłych) dodasz na pierwszym ekranie przyciskiem <kbd>＋</kbd>. Wystarczy imię i data urodzenia, resztę uzupełnisz później.</div>`;
+    return `<h1>🙂 Kilka słów o Tobie</h1><label>Twoje imię<input id="wzMe" value="${esc(S.me || '')}" placeholder="np. Ania"></label><p class="m">Pokaże się przy rzeczach, które dodasz, np. na liście zakupów.</p>
+      <label>Miejscowość<input id="wzCity" value="${esc(S.city || '')}" placeholder="np. Olsztyn"></label><p class="m">Potrzebna do pogody na ramce. Możesz zostawić puste.</p>`;
   },
   pair() {
     if (S.url) return `<h1>✅ Ramka połączona</h1><p>Dane z telefonu już płyną. Możesz iść dalej.</p>`;
@@ -114,11 +105,8 @@ const WZ = {
   end() {
     const p = wzPlat();
     if (p === 'ramka') return `<h1>🎉 Gotowe!</h1><ul><li>Kalendarze, zdjęcia z Dysku, SOS i resztę ustawisz z telefonu: kafelek <kbd>🖼️ Ramka w domu</kbd> na głównym ekranie AS Rodzina.</li><li>Aktualizacje ramka sprawdza sama (<kbd>Opcje</kbd> → <kbd>Sprawdź aktualizację</kbd>).</li></ul>`;
-    return `<h1>🎉 Gotowe!</h1><ul>
-      <li><b>Drugi telefon</b> (np. żony): zainstaluj na nim aplikację, a w arkuszu znów wybierz <kbd>Rodzina</kbd> → <kbd>📱 Połącz telefon</kbd>. Na iPhonie kod QR otworzy wersję w Safari.</li>
-      <li><b>Ramka</b>: zainstaluj na niej AS Ramka – pokaże kod, który wpiszesz tutaj w <kbd>Więcej</kbd> → <kbd>📺 Połącz ramkę</kbd>.</li>
-      <li><b>Aktualizacje</b> przychodzą same – gdy będzie nowa wersja, na górze pojawi się zielony pasek „Dostępna wersja”.</li>
-      <li>Ten przewodnik otworzysz ponownie w <kbd>Więcej</kbd> → <kbd>🧭 Przewodnik</kbd>.</li></ul>`;
+    return `<h1>🎉 Gotowe!</h1><p>Zacznij od dodania domowników. Wystarczą imię i data urodzenia.</p><button class="p" onclick="wzClose();editChild()">＋ Dodaj pierwszą osobę</button>
+      <div class="bx"><ul style="padding-left:20px;margin:0"><li><b>Lupka na górze</b> znajdzie każdą funkcję. Wpisz np. „lek” albo „śmieci”.</li>${S.url ? '<li><b>Drugi telefon:</b> <kbd>Więcej</kbd> → Synchronizacja → <kbd>Wyślij link do drugiego telefonu</kbd>.</li>' : '<li><b>Połączenie z rodziną</b> dokończysz w <kbd>Więcej</kbd> → <kbd>Przewodnik</kbd>.</li>'}<li><b>Ekran na ścianę:</b> zainstaluj AS Ramka na starym tablecie. Pokaże kod, który wpiszesz w <kbd>Więcej</kbd> → <kbd>Połącz ramkę</kbd>.</li><li><b>Samouczek</b> włączysz w <kbd>Więcej</kbd> → Samouczek. Objaśnia każde miejsce na ekranie.</li></ul></div>`;
   }
 };
 

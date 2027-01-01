@@ -30,7 +30,7 @@ nav button.on{color:var(--pri)}
 
 // ---------- kto wpisuje (widać „Ania podała / Alan podał”) ----------
 function askMe() {
-  sheet(`<h2>👋 Jak masz na imię?</h2><p class="mut">Przy każdym wpisie (lek, temperatura, zakupy) będzie widać, kto go dodał – przydaje się, gdy oboje rodzice prowadzą aplikację.</p><input id="meIn" placeholder="np. Alan" value="${esc(S.me || '')}"><div class="btns" style="margin-top:12px"><span style="flex:1"></span><button class="b pri" id="meOk">Zapisz</button></div>`);
+  sheet(`<h2>👋 Jak masz na imię?</h2><p class="mut">Przy każdym wpisie (lek, temperatura, zakupy) będzie widać, kto go dodał – przydaje się, gdy oboje rodzice prowadzą aplikację.</p><input id="meIn" placeholder="np. Ania" value="${esc(S.me || '')}"><div class="btns" style="margin-top:12px"><span style="flex:1"></span><button class="b pri" id="meOk">Zapisz</button></div>`);
   $('#meOk').onclick = () => { const v = $('#meIn').value.trim(); if (!v) { toast('Wpisz imię'); return; } S.me = v; saveAll(); closeSheet(); render(); };
 }
 

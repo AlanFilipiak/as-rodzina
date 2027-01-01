@@ -1,6 +1,6 @@
 // AS-RODZINA-WIDGET 1 – skrypt dla aplikacji Scriptable na iPhonie (widżety, Siri/Skróty, szybkie otwieranie aplikacji).
 // Uruchamia go mały program startowy z danymi rodziny (CFG); ten plik jest publiczny i nie zawiera żadnych haseł.
-const APP = 'https://alanfilipiak.github.io/as-rodzina/';
+const APP = (typeof CFG !== 'undefined' && CFG.web) || 'https://alanfilipiak.github.io/as-rodzina/';
 const fm = FileManager.local(), DBF = fm.joinPath(fm.documentsDirectory(), 'as-rodzina-dane.json');
 const KEEP = ['children', 'shop', 'doses', 'symptoms', 'episodes', 'msgs', 'frame'], DAY = 864e5;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

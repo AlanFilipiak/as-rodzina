@@ -158,7 +158,7 @@ function actEdit(id) {
   <label>Dni</label><div class="chips">${DOW.map((d, i) => `<button class="chip${(a.days || []).includes(i) ? ' on' : ''}" data-w="${i}">${d}</button>`).join('')}</div>
   <div class="row" style="gap:8px"><label style="flex:1">Godzina<input id="at" type="time" value="${esc(a.time)}"></label><label style="flex:2">Gdzie<input id="ap" value="${esc(a.place)}" placeholder="np. Pływalnia"></label></div>
   <label>Co spakować<input id="ak" value="${esc(a.pack)}" placeholder="np. strój, czepek, ręcznik"></label>
-  ${ridesOn() ? `<label>Kto wozi / odbiera<input id="aw" list="dlWho" value="${esc(a.who)}" placeholder="np. Alan, dziadek"><datalist id="dlWho">${[...new Set(live('acts').map(x => x.who).filter(Boolean).concat(S.me ? [S.me] : []))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>` : ''}
+  ${ridesOn() ? `<label>Kto wozi / odbiera<input id="aw" list="dlWho" value="${esc(a.who)}" placeholder="np. tata, dziadek"><datalist id="dlWho">${[...new Set(live('acts').map(x => x.who).filter(Boolean).concat(S.me ? [S.me] : []))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>` : ''}
   <div class="btns" style="margin-top:12px">${id ? '<button class="b danger" id="ax">Usuń</button>' : ''}<span style="flex:1"></span><button class="b" onclick="closeSheet()">Anuluj</button><button class="b pri" id="aok">Zapisz</button></div>`);
   $$('#sheet [data-w]').forEach(b => b.onclick = () => b.classList.toggle('on'));
   $('#aok').onclick = () => {
